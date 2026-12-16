@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Efros AM · Реестр активов · DS v2.2</title>
+<style>
+:root{
+--bg:#0F111A;--surface:#141925;--surface2:#1E2536;--overlay:#1C2333;--input:#0B0D14;--scrim:rgba(8,11,16,.74);
+--txt:#F1F5F9;--txt2:#94A3B8;--label:#64748B;--muted:#475569;
+--line:rgba(241,245,249,.08);--line2:rgba(241,245,249,.15);--line3:rgba(241,245,249,.04);
+--line-calm:rgba(241,245,249,.10);--accent-line:rgba(99,102,241,.22);
+--btn:#1E3A8A;--btn-hi:#26479E;--btn-soft:rgba(30,58,138,.22);
+--indigo:#6366F1;--indigo-hi:#818CF8;--ok:#10B981;--warn:#F59E0B;--bad:#F43F5E;--info:#38BDF8;--purple:#8B5CF6;--cyan:#22D3EE;--rose:#FB7185;
+--ch-ok:#3F9E7C;--ch-warn:#C0913C;--ch-bad:#C25F6B;--ch-info:#4E90B4;--ch-pur:#7C6DAE;--ch-cyan:#48949E;--ch-ind:#6C7BB4;
+--link:#7FB0DC;--link-hi:#A9CDEB;--link-bg:rgba(127,176,220,.12);
+--r-card:8px;--r-btn:6px;--r-chip:4px;
+--shadow:0 4px 6px -1px rgba(0,0,0,.3),0 2px 4px -1px rgba(0,0,0,.2);
+--sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+--mono:'JetBrains Mono','SF Mono',Consolas,monospace;
+--cy:10px;--cx:12px;--dur:.17s}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+*{scrollbar-width:thin;scrollbar-color:#2A3342 var(--input)}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:var(--input)}
+::-webkit-scrollbar-thumb{background:#2A3342;border-radius:6px;border:2px solid var(--input)}
+::-webkit-scrollbar-thumb:hover{background:var(--btn-hi)}
+::-webkit-scrollbar-corner{background:var(--input)}
+svg{display:block}button,input,select,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;border-radius:3px}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+@keyframes drop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+.wrap{max-width:1720px;margin:0 auto;padding:20px 22px 80px}
+.ph{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ph h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.ph p{margin:4px 0 0;font-size:13px;color:var(--label);max-width:88ch}
+.bc{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--label);margin-bottom:8px}
+.sp{flex:1}
+.pnl{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);margin-bottom:12px}
+.pnl-h{display:flex;align-items:center;gap:9px;padding:12px 16px;border-bottom:1px solid var(--line3);flex-wrap:wrap}
+.pnl-h h3{margin:0;font-size:13px;font-weight:700}
+.pnl-b{padding:16px}.pnl-b.t{padding:0}
+.fb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px}
+.mono{font-family:var(--mono)}.dim{color:var(--label)}.mut{color:var(--txt2)}
+.lbl{font-size:11px;letter-spacing:.02em;text-transform:uppercase;color:var(--label);font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:var(--r-chip);font-size:11px;font-weight:600;border:1px solid;white-space:nowrap;line-height:1.6}
+.sd{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
+.ib{position:relative;display:inline-grid;place-items:center;width:32px;height:32px;flex:none;border-radius:var(--r-btn);border:1px solid var(--line2);background:transparent;color:var(--txt2);cursor:pointer;transition:background var(--dur) ease-out,color var(--dur) ease-out,border-color var(--dur) ease-out,transform var(--dur) ease-out}
+.ib:hover{background:var(--btn-soft);color:var(--indigo-hi);border-color:var(--accent-line)}
+.ib:active{transform:translateY(1px)}
+.ib.pri{background:var(--btn);border-color:transparent;color:#fff}
+.ib.pri:hover{background:var(--btn-hi);color:#fff}
+.ib.gh{border-color:transparent}
+.ib.del:hover,.ib.del:focus-visible{background:rgba(244,63,94,.14);color:var(--bad);border-color:rgba(244,63,94,.45)}
+.ib.xs{width:24px;height:24px;border-radius:var(--r-chip)}
+.ib.sm{width:28px;height:28px}
+.ib[disabled]{opacity:.38;cursor:not-allowed;transform:none}
+.ib.on{background:var(--btn-soft);border-color:var(--accent-line);color:var(--indigo-hi)}
+.ib .nb{position:absolute;top:-6px;right:-7px;min-width:16px;height:15px;padding:0 3px;border-radius:8px;background:var(--btn);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:1px solid var(--surface);font-style:normal}
+.ibgrp{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:calc(var(--r-btn) + 3px);background:var(--input);flex:none}
+.ibgrp .ib{border-color:transparent}
+.cntb{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 8px;border-radius:var(--r-chip);border:1px solid var(--line-calm);background:var(--input);color:var(--txt2);font:700 11px/1 var(--mono);cursor:pointer;transition:background var(--dur) ease-out,color var(--dur) ease-out,border-color var(--dur) ease-out}
+.cntb:hover,.cntb:focus-visible{background:var(--btn-soft);color:var(--indigo-hi);border-color:var(--accent-line)}
+#tip{position:fixed;z-index:220;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .13s ease-out,transform .13s ease-out;background:var(--overlay);color:var(--txt);border:1px solid var(--line2);border-radius:var(--r-chip);box-shadow:var(--shadow);padding:5px 9px;font-size:11.5px;font-weight:600;white-space:nowrap;max-width:300px}
+#tip.on{opacity:1;transform:none}
+#tip .arw{position:absolute;width:7px;height:7px;background:var(--overlay);transform:rotate(45deg)}
+.inp,select.inp,textarea.inp{height:32px;border-radius:var(--r-btn);border:1px solid var(--line);background:var(--input);color:var(--txt);padding:0 10px;font-size:13px;outline:none;width:100%}
+textarea.inp{height:auto;padding:8px 10px;resize:vertical}
+.inp:focus{border-color:var(--indigo)}
+select.inp{appearance:none;cursor:pointer;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+label.fl{display:block;font-size:11px;letter-spacing:.02em;text-transform:uppercase;color:var(--label);font-weight:700;margin-bottom:5px}
+.srch{position:relative;flex:1 1 240px;max-width:340px}
+.srch i{position:absolute;left:10px;top:8px;color:var(--muted);font-style:normal}
+.srch input{padding-left:32px}
+.tw{overflow-x:auto}
+table.tbl{width:100%;min-width:1290px;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:13px;line-height:1.4}
+table.tbl thead th{background:var(--surface);color:var(--label);font-size:11px;letter-spacing:.02em;text-transform:uppercase;font-weight:700;text-align:left;padding:var(--cy) var(--cx);border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:2;vertical-align:middle}
+table.tbl thead th.num{text-align:right}
+table.tbl thead th .th{display:inline-flex;align-items:center;gap:4px}
+table.tbl tbody td{padding:var(--cy) var(--cx);border-bottom:1px solid var(--line3);vertical-align:middle}
+table.tbl tbody td.num{text-align:right;white-space:nowrap}
+table.tbl tbody td.act{white-space:nowrap}
+table.tbl tbody tr{transition:background var(--dur) ease-out}
+table.tbl tbody tr:hover{background:var(--surface2)}
+table.tbl tbody tr.sel{background:var(--btn-soft)}
+table.tbl tbody tr.cl{cursor:pointer}
+table.tbl tbody tr:last-child td{border-bottom:none}
+.clip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts{font-size:11px;color:var(--label);margin-top:2px}
+.lk{display:inline-flex;align-items:center;color:var(--link);font-weight:500;font-size:12.5px;text-decoration:none;cursor:pointer;padding:1px 4px;margin:-1px -4px;border-radius:var(--r-chip);max-width:100%;transition:color var(--dur) ease-out,background var(--dur) ease-out}
+.lk:hover{color:var(--link-hi);background:var(--link-bg)}
+.lk .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.osb{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 6px;border-radius:var(--r-chip);border:1px solid;white-space:nowrap;letter-spacing:.02em}
+.osb.linux{color:var(--ok);border-color:rgba(16,185,129,.26);background:rgba(16,185,129,.10)}
+.osb.windows{color:var(--info);border-color:rgba(56,189,248,.26);background:rgba(56,189,248,.10)}
+.pill{font-family:var(--mono);font-size:11px;padding:2px 6px;border-radius:var(--r-chip);border:1px solid var(--line);color:var(--txt2);background:var(--input)}
+input[type=checkbox]{appearance:none;width:15px;height:15px;border-radius:var(--r-chip);border:1.5px solid var(--line2);background:var(--input);cursor:pointer;position:relative;flex:none;display:block}
+input[type=checkbox]:checked{background:var(--btn);border-color:var(--accent-line)}
+input[type=checkbox]:checked::after{content:'';position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+input[type=checkbox][disabled]{opacity:.45;cursor:not-allowed}
+.bulk{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line3);flex-wrap:wrap;background:var(--btn-soft)}
+.views{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.vc{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 9px;border-radius:var(--r-btn);font-size:11.5px;border:1px solid var(--line-calm);color:var(--txt2);user-select:none;background:transparent}
+.vc:hover{border-color:var(--line2);color:var(--txt)}
+.vc.on{background:var(--btn-soft);border-color:var(--accent-line);color:var(--txt)}
+.vc.drag{opacity:.35}.vc.over{border-color:var(--accent-line)}
+.vc .nm{cursor:grab}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:3px 5px 3px 9px;border-radius:var(--r-btn);font-size:11.5px;border:1px solid var(--line-calm);background:var(--surface2);color:var(--txt)}
+.tag b{font-weight:600}
+.tag u{text-decoration:none;color:var(--label)}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:100;animation:fade .15s both}
+.mw{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:16px}
+.mdl{width:min(520px,100%);background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r-card);box-shadow:var(--shadow);animation:pop .16s ease-out both;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.mdl-h{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px;flex:none}
+.mdl-h h3{margin:0;font-size:14px;font-weight:700;flex:1}
+.mdl-b{padding:16px;overflow-y:auto}
+.mdl-f{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex:none}
+.collist{display:flex;flex-direction:column;gap:4px}
+.colrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line-calm);border-radius:var(--r-btn);background:var(--surface);cursor:grab;user-select:none}
+.colrow:hover{border-color:var(--line2);background:var(--surface2)}
+.colrow.drag{opacity:.35}
+.colrow.over{border-color:var(--accent-line);background:var(--btn-soft)}
+.colrow .grip{color:var(--muted);display:flex;flex:none}
+.colrow .nm{flex:1;font-size:12.5px}
+.colrow .rq{font-size:11px;color:var(--label)}
+.al{display:flex;gap:10px;padding:11px 12px;border-radius:var(--r-card);border:1px solid;margin-bottom:12px;font-size:12.5px}
+.al b{display:block;margin-bottom:2px}
+.al.i{border-color:rgba(56,189,248,.24);background:rgba(56,189,248,.06);color:var(--txt2)}
+.al.w{border-color:rgba(245,158,11,.24);background:rgba(245,158,11,.06);color:var(--txt2)}
+.al.d{border-color:rgba(244,63,94,.24);background:rgba(244,63,94,.06);color:var(--txt2)}
+.al.s{border-color:rgba(16,185,129,.24);background:rgba(16,185,129,.06);color:var(--txt2)}
+#rel{position:fixed;z-index:150;width:340px;max-width:calc(100vw - 16px);background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r-card);box-shadow:var(--shadow);display:none;flex-direction:column;animation:drop .14s ease-out both}
+#rel.on{display:flex}
+#rel .arw{position:absolute;width:8px;height:8px;background:var(--overlay);transform:rotate(45deg)}
+.rel-h{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.rel-h b{font-size:12px;flex:1}
+.rel-s{padding:8px 10px;border-bottom:1px solid var(--line3);position:relative}
+.rel-s i{position:absolute;left:19px;top:16px;color:var(--muted);font-style:normal}
+.rel-s input{height:30px;padding-left:30px;font-size:12.5px}
+.rel-l{max-height:256px;overflow-y:auto;padding:5px}
+.rel-i{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:var(--r-btn);cursor:pointer;color:var(--txt2);font-size:12.5px}
+.rel-i:hover{background:var(--surface2);color:var(--txt)}
+.rel-i.sel{background:var(--btn-soft);color:var(--txt)}
+.rel-i .nm{flex:1;min-width:0}
+.rel-i .nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel-i .nm u{display:block;text-decoration:none;font-size:11px;color:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel-f{padding:8px 10px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.rel-f .c{font-size:11px;color:var(--label);flex:1}
+.rel-e{padding:18px 12px;text-align:center;color:var(--label);font-size:12px}
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(660px,100%);z-index:110;background:var(--overlay);border-left:1px solid var(--line2);box-shadow:var(--shadow);animation:slide .18s ease-out both;display:flex;flex-direction:column}
+.dw-h{flex:none;padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dw-h h2{margin:0;font-size:15px;font-weight:700;min-width:0}
+.dw-b{flex:1;overflow-y:auto;padding:16px}
+.desc{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.dr{display:flex;border-bottom:1px solid var(--line3)}.dr:last-child{border-bottom:none}
+.dk{width:186px;flex:none;padding:9px 12px;background:var(--input);font-size:11px;color:var(--label);font-weight:700}
+.dv{flex:1;padding:9px 12px;font-size:13px;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.rset{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.rlk{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:2px 5px 2px 8px;border:1px solid var(--line-calm);border-radius:var(--r-chip);background:var(--input);color:var(--link);font-size:11.5px;font-weight:500}
+.rlk .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(4,1fr);margin-top:12px}
+.kpi{padding:12px;border-radius:var(--r-card);border:1px solid var(--line);background:var(--surface)}
+.kl{font-size:11px;letter-spacing:.02em;text-transform:uppercase;color:var(--label);font-weight:700}
+.kv{font-size:22px;font-weight:700;margin-top:5px;line-height:1;font-variant-numeric:tabular-nums}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:160;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px))}
+.toast{display:flex;gap:10px;padding:11px 12px;border-radius:var(--r-card);border:1px solid var(--line2);background:var(--overlay);box-shadow:var(--shadow);animation:rise .16s both;font-size:12.5px}
+.toast b{display:block;margin-bottom:2px}.toast span{color:var(--txt2);font-size:11.5px}
+.empty{padding:36px 16px;text-align:center;color:var(--label)}
+.empty b{display:block;color:var(--txt2);font-size:13px;margin-top:8px}
+.note{font-size:11.5px;color:var(--label);padding:9px 12px;border-left:2px solid var(--accent-line);background:var(--input);border-radius:0 var(--r-chip) var(--r-chip) 0}
+.note code{font-family:var(--mono);color:var(--link)}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.dk{width:124px}.srch{max-width:none}}
+</style>
+</head>
+<body>
+<div id="tip" role="tooltip"></div>
+<div id="rel" role="dialog" aria-label="Список связанных объектов"></div>
+<div class="wrap" id="app"></div>
+<div id="lay"></div>
+<div class="toasts" id="toasts"></div>
+<script>
+(function(){
+'use strict';
+const P={grid:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',server:'M3 4h18v6H3zM3 14h18v6H3zM6.5 7h.01M6.5 17h.01',layers:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',bp:'M3 3h18v4H3zM3 10h18v4H3zM3 17h18v4H3z',is:'M4 4h16v16H4zM8 8h8v8H8z',net:'M4 12h16M4 6h16M4 18h16',rtr:'M3 9h18v6H3zM7 9V6h10v3M7 15v3h10v-3M12 12h.01',gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-2.7 1.1V21a2 2 0 11-4 0v-.1A1.6 1.6 0 007.5 19.4l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.6 1.6 0 003 15a2 2 0 110-4h.1A1.6 1.6 0 004.6 7.5l-.1-.1a2 2 0 112.8-2.8l.1.1A1.6 1.6 0 009 3.6V3a2 2 0 114 0v.1a1.6 1.6 0 002.7 1.1l.1-.1a2 2 0 112.8 2.8l-.1.1A1.6 1.6 0 0021 9a2 2 0 110 4',x:'M18 6L6 18M6 6l12 12',check:'M20 6L9 17l-5-5',copy:'M9 9h10v12H9zM5 15H3V3h12v2',dl:'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3',refresh:'M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5',plus:'M12 5v14M5 12h14',trash:'M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6',edit:'M11 4H4v16h16v-7M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4 9.5-9.5z',eye:'M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7zM12 9a3 3 0 100 6 3 3 0 000-6z',drag:'M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01',arrow:'M5 12h14M13 6l6 6-6 6',back:'M19 12H5M11 18l-6-6 6-6',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4.2-4.2',star:'M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3z',undo:'M3 7v6h6M3.5 13a9 9 0 102.6-6.4L3 9',filter:'M3 4h18l-7 8v7l-4 2v-9L3 4z',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',cols:'M3 3h18v18H3zM9 3v18M15 3v18',sortA:'M11 5h10M11 9h7M11 13h4M3 17l3 3 3-3M6 4v16',sortD:'M11 5h4M11 9h7M11 13h10M3 7l3-3 3 3M6 4v16',more:'M12 5h.01M12 12h.01M12 19h.01',save:'M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8',warn:'M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L14.7 3.9a2 2 0 00-3.4 0zM12 9v4M12 17h.01',radar:'M12 3a9 9 0 109 9M12 12l6-6M12 12v-4',zap:'M13 2L3 14h8l-1 8 10-12h-8l1-8z'};
+const ic=(n,s)=>'<svg width="'+(s||16)+'" height="'+(s||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+(P[n]||P.grid)+'"/></svg>';
+const C={ok:'#10B981',warn:'#F59E0B',bad:'#F43F5E',info:'#38BDF8',pur:'#8B5CF6',cyan:'#22D3EE',rose:'#FB7185',ind:'#6366F1',dim:'#475569'};
+const CH={ok:'#3F9E7C',warn:'#C0913C',bad:'#C25F6B',info:'#4E90B4',pur:'#7C6DAE',cyan:'#48949E',ind:'#6C7BB4'};
+const $=s=>document.querySelector(s);
+const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Math.random().toString(36).slice(2,7).toUpperCase();
+const uniq=a=>a.filter((v,i)=>a.indexOf(v)===i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const NOW=Date.now(),mins=n=>new Date(NOW-n*6e4).toISOString(),now=()=>new Date().toISOString();
+const rel=t=>{if(!t)return'—';const s=Math.max(0,(Date.now()-new Date(t))/1e3);return s<60?Math.floor(s)+' с':s<3600?Math.floor(s/60)+' мин':s<86400?Math.floor(s/3600)+' ч':Math.floor(s/86400)+' дн'};
+function dl(n,t,ty){try{const b=new Blob([t],{type:ty||'text/plain;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),400)}catch(e){}}
+/* ---------- data ---------- */
+const BPS=[{id:'bp1',n:'Финансовый учёт',o:'Финансовый директор'},{id:'bp2',n:'Клиентский веб-канал',o:'Директор по цифровым каналам'},{id:'bp3',n:'Аутентификация и доступ',o:'Директор по ИТ'},{id:'bp4',n:'Управление техпроцессом',o:'Директор производства'},{id:'bp5',n:'Складская логистика',o:'Директор по логистике'}];
+const OKS=[{id:'ok1',bp:'bp1',cat:'1',n:'ОКИИ Финансовый контур'},{id:'ok2',bp:'bp2',cat:'2',n:'ОКИИ Веб-каналы'},{id:'ok3',bp:'bp3',cat:'1',n:'ОКИИ Идентификация'},{id:'ok4',bp:'bp4',cat:'1',n:'ОКИИ АСУ ТП'},{id:'ok5',bp:'bp5',cat:'3',n:'ОКИИ Складской контур'}];
+const ISS=[{id:'is1',ok:'ok1',n:'ИС 1С:Предприятие',d:'Учётная система финансового блока'},{id:'is2',ok:'ok2',n:'ИС Корпоративный портал',d:'Публичный веб-сервис'},{id:'is3',ok:'ok3',n:'ИС Active Directory',d:'Каталог и сертификаты'},{id:'is4',ok:'ok4',n:'ИС Шлюз Modbus',d:'Промышленный шлюз АСУ ТП'},{id:'is5',ok:'ok5',n:'ИС WMS Склад',d:'Складская система и ТСД'},{id:'is6',ok:'ok1',n:'ИС Хранилище отчётности',d:'Витрины для регуляторов'}];
+const NETS=[{id:'n1',n:'DMZ / Database',cidr:'10.10.5.0/24',vlan:50,gw:'d1'},{id:'n2',n:'Internal / AD',cidr:'10.10.1.0/24',vlan:10,gw:'d2'},{id:'n3',n:'Office / VLAN 8',cidr:'10.10.8.0/24',vlan:8,gw:'d2'},{id:'n4',n:'Legacy / VLAN 9',cidr:'10.10.9.0/24',vlan:9,gw:'d2'},{id:'n5',n:'OT / Cell 3',cidr:'10.10.20.0/24',vlan:20,gw:'d3'}];
+const DEVS=[{id:'d1',n:'fw-dmz-01',role:'Межсетевой экран DMZ'},{id:'d2',n:'sw-core-01',role:'Ядро L3'},{id:'d3',n:'gw-ot-01',role:'Шлюз OT-периметра'}];
+const CRIT={critical:{l:'Критическая',c:C.bad,ch:CH.bad},high:{l:'Высокая',c:C.rose,ch:CH.warn},medium:{l:'Средняя',c:C.warn,ch:CH.info},low:{l:'Низкая',c:C.info,ch:CH.cyan}};
+const SEV={critical:{l:'Критическая',c:C.bad,w:4},high:{l:'Высокая',c:C.rose,w:3},medium:{l:'Средняя',c:C.warn,w:2},low:{l:'Низкая',c:C.info,w:1}};
+const SRC={agent:{l:'Агент',c:C.ok},ssh:{l:'SSH',c:C.info},wmi:{l:'WMI',c:C.cyan},winrm:{l:'WinRM',c:C.ind},collector:{l:'Коллектор',c:C.pur}};
+const ST={running:{l:'Запущена',c:C.ok},stopped:{l:'Остановлена',c:C.dim},failed:{l:'Сбой',c:C.bad}};
+const derive=iss=>{const oks=uniq(iss.map(i=>{const x=ISS.find(y=>y.id===i);return x?x.ok:null}).filter(Boolean));return{oks:oks,bps:uniq(oks.map(o=>{const x=OKS.find(y=>y.id===o);return x?x.bp:null}).filter(Boolean))}};
+const SEED=[
+{id:'a1',host:'srv-db-01.corp.local',ip:'10.10.5.20',os:'linux',osn:'Ubuntu 20.04 LTS',crit:'critical',own:'Иванов И.И.',unit:'Отдел БД',src:'agent',seen:mins(7),edr:true,nets:['n1','n2'],iss:['is1','is6'],svc:6,risk:67},
+{id:'a2',host:'srv-app-01.corp.local',ip:'10.10.5.21',os:'linux',osn:'Ubuntu 22.04 LTS',crit:'high',own:'Петров П.П.',unit:'Отдел приложений',src:'ssh',seen:mins(23),edr:true,nets:['n1'],iss:['is1','is2','is3'],svc:6,risk:63},
+{id:'a3',host:'srv-web-01.corp.local',ip:'10.10.5.22',os:'linux',osn:'CentOS 7',crit:'medium',own:'Сидоров С.С.',unit:'Отдел веб',src:'ssh',seen:mins(96),edr:false,nets:['n1'],iss:['is2'],svc:5,risk:58},
+{id:'a4',host:'dc-01.corp.local',ip:'10.10.1.10',os:'windows',osn:'Windows Server 2019',crit:'critical',own:'Администраторы AD',unit:'ИТ-инфраструктура',src:'wmi',seen:mins(12),edr:true,nets:['n2','n3'],iss:['is3'],svc:6,risk:88},
+{id:'a5',host:'ca-01.corp.local',ip:'10.10.1.11',os:'windows',osn:'Windows Server 2022',crit:'critical',own:'Администраторы PKI',unit:'ИТ-инфраструктура',src:'winrm',seen:mins(41),edr:true,nets:['n2'],iss:['is3','is1'],svc:6,risk:71},
+{id:'a6',host:'ws-042.corp.local',ip:'10.10.8.42',os:'windows',osn:'Windows 10 22H2',crit:'low',own:'Кузнецова А.В.',unit:'Бухгалтерия',src:'agent',seen:mins(4),edr:true,nets:['n3'],iss:['is1'],svc:5,risk:34},
+{id:'a7',host:'legacy-app.corp.local',ip:'10.10.9.15',os:'windows',osn:'Windows Server 2008 R2',crit:'high',own:'Николаев Д.А.',unit:'Производство',src:'wmi',seen:mins(2140),edr:false,nets:['n4'],iss:['is5','is1','is4'],svc:5,risk:79},
+{id:'a8',host:'plc-gw-01.ot.local',ip:'10.10.20.5',os:'linux',osn:'Debian 11 embedded',crit:'critical',own:'Служба АСУ ТП',unit:'Производство',src:'collector',seen:mins(180),edr:false,nets:['n5'],iss:['is4'],svc:4,risk:74},
+{id:'a9',host:'wms-tsd-07.corp.local',ip:'10.10.8.77',os:'windows',osn:'Windows CE 6.0',crit:'medium',own:'Склад №2',unit:'Логистика',src:'collector',seen:mins(320),edr:false,nets:['n3'],iss:['is5'],svc:1,risk:41}];
+SEED.forEach(a=>{const d=derive(a.iss);a.oks=d.oks;a.bps=d.bps;a.fnd=0});
+const SVSEED=[
+['a1','sshd.service','linux','running','enabled','root',[22],66],['a1','postgresql@13-main.service','linux','running','enabled','postgres',[5432],82],['a1','auditd.service','linux','running','masked','root',[],74],['a1','rsyslog.service','linux','running','enabled','root',[],12],['a1','node_exporter.service','linux','running','enabled','node_exporter',[9100],24],['a1','backup-agent.service','linux','running','enabled','root',[],71],
+['a2','nginx.service','linux','running','enabled','www-data',[80,443],48],['a2','tomcat.service','linux','running','enabled','tomcat',[8080],63],['a2','telnet.socket','linux','running','enabled','root',[23],79],['a2','redis-server.service','linux','running','enabled','redis',[6379],88],['a2','auditd.service','linux','running','enabled','root',[],10],['a2','docker.service','linux','running','enabled','root',[],41],
+['a3','httpd.service','linux','running','enabled','apache',[80,443],91],['a3','cups.service','linux','running','enabled','root',[631],34],['a3','sshd.service','linux','running','enabled','root',[22],58],['a3','kworker-helper.service','linux','running','enabled','root',[],86],['a3','rsyslog.service','linux','running','enabled','root',[],12],
+['a4','NTDS','windows','running','automatic','LocalSystem',[389,636,88,445],54],['a4','Spooler','windows','running','automatic','LocalSystem',[],46],['a4','EventLog','windows','running','automatic','LOCAL SERVICE',[],8],['a4','WinDefend','windows','stopped','disabled','LocalSystem',[],88],['a4','DNS','windows','running','automatic','LocalSystem',[53],31],['a4','Sysmon64','windows','running','automatic','LocalSystem',[],9],
+['a5','CertSvc','windows','running','automatic','LocalSystem',[135,445],52],['a5','W3SVC','windows','running','automatic','LocalSystem',[80,443],44],['a5','AppHelper','windows','running','automatic','LocalSystem',[],93],['a5','WindowsUpdateSvc','windows','running','automatic','LocalSystem',[],87],['a5','EventLog','windows','running','automatic','LOCAL SERVICE',[],8],['a5','WinDefend','windows','running','automatic','LocalSystem',[],11],
+['a6','BackupSvc','windows','running','automatic','LocalSystem',[],68],['a6','TermService','windows','running','automatic','NETWORK SERVICE',[3389],39],['a6','TlntSvr','windows','running','automatic','LocalSystem',[23],76],['a6','WinDefend','windows','running','automatic','LocalSystem',[],10],['a6','mrxsmb10','windows','running','automatic','LocalSystem',[],62],
+['a7','LegacyERP','windows','running','automatic','CORP\\Administrator',[8090],79],['a7','MSSQLSERVER','windows','running','automatic','CORP\\svc-sql',[1433],74],['a7','BackupExec','windows','running','automatic','LocalSystem',[],66],['a7','RemoteRegistry','windows','running','automatic','LOCAL SERVICE',[],43],['a7','WinDefend','windows','stopped','manual','LocalSystem',[],81],
+['a8','modbus-gw.service','linux','running','enabled','root',[502],74],['a8','sshd.service','linux','running','enabled','root',[22],58],['a8','auditd.service','linux','stopped','disabled','root',[],83],['a8','ntpd.service','linux','running','enabled','ntp',[123],18],
+['a9','WMSClient','windows','running','automatic','LocalSystem',[],41]];
+const SVC=SVSEED.map((r,i)=>({id:'s'+(i+1),a:r[0],n:r[1],os:r[2],st:r[3],au:r[4],ac:r[5],ports:r[6],risk:r[7]}));
+const FDSEED=[
+['a1','auditd.service','SEC-004','running / masked'],['a1','backup-agent.service','SEC-003','/tmp/backup-agent.sh'],['a1','backup-agent.service','SEC-005','root'],['a1','postgresql@13-main.service','SEC-008','NoNewPrivileges=no'],['a1','backup-agent.service','SEC-008','NoNewPrivileges=no'],
+['a2','telnet.socket','SEC-006','running / enabled'],['a2','tomcat.service','SEC-008','NoNewPrivileges=no'],['a2','redis-server.service','SEC-008','NoNewPrivileges=no'],
+['a3','kworker-helper.service','SEC-003','/dev/shm/.kworker'],['a3','kworker-helper.service','SEC-005','root'],['a3','kworker-helper.service','SEC-009','.kworker'],['a3','cups.service','SEC-010','running / enabled'],['a3','httpd.service','SEC-008','NoNewPrivileges=no'],
+['a4','WinDefend','SEC-004','stopped / disabled'],['a4','Spooler','SEC-010','running / automatic'],
+['a5','AppHelper','SEC-002','D:(A;;…WDWO;;;AU)'],['a5','WindowsUpdateSvc','SEC-003','C:\\Users\\Public\\svchost.exe'],['a5','WindowsUpdateSvc','SEC-009','svchost.exe'],['a5','AppHelper','SEC-005','LocalSystem'],['a5','AppHelper','SEC-007','restart 60s; run helper.cmd'],
+['a6','BackupSvc','SEC-001','C:\\Program Files\\Backup Agent\\backup service.exe'],['a6','BackupSvc','SEC-007','restart 60s; run notify.cmd'],['a6','TlntSvr','SEC-006','running / automatic'],['a6','mrxsmb10','SEC-006','running / automatic'],['a6','BackupSvc','SEC-005','LocalSystem'],
+['a7','LegacyERP','SEC-001','D:\\ERP Server\\erp svc.exe'],['a7','LegacyERP','SEC-005','CORP\\Administrator'],['a7','BackupExec','SEC-007','restart 30s; run be-notify.cmd'],['a7','WinDefend','SEC-004','stopped / manual'],['a7','RemoteRegistry','SEC-006','running / automatic'],['a7','LegacyERP','SEC-002','D:(A;;…GA;;;AU)'],['a7','BackupExec','SEC-005','LocalSystem'],
+['a8','auditd.service','SEC-004','stopped / disabled'],['a8','modbus-gw.service','SEC-005','root'],['a8','modbus-gw.service','SEC-008','NoNewPrivileges=no'],
+['a9','WMSClient','SEC-001','C:\\Program Files\\WMS\\wms client.exe'],['a9','WMSClient','SEC-005','LocalSystem']];
+const RULES={'SEC-001':{n:'Unquoted Service Path',sev:'high',exp:'Путь в кавычках либо без пробелов',rec:'Заключить ImagePath в кавычки или перенести бинарник в каталог без пробелов.'},'SEC-002':{n:'Слабые права на службу (SDDL)',sev:'critical',exp:'Запись только SY / BA',rec:'Сбросить дескриптор безопасности службы к эталонному через sc sdset.'},'SEC-003':{n:'Бинарник вне доверенного каталога',sev:'critical',exp:'Системный доверенный каталог',rec:'Перенести исполняемый файл в доверенный каталог и ограничить права на запись.'},'SEC-004':{n:'Средство защиты отключено',sev:'critical',exp:'running + enabled / automatic',rec:'Запустить службу и перевести автозапуск в enabled / automatic.'},'SEC-005':{n:'Избыточные привилегии УЗ',sev:'high',exp:'Сервисная УЗ из whitelist',rec:'Перевести службу на выделенную сервисную учётную запись или gMSA.'},'SEC-006':{n:'Запрещённая служба активна',sev:'high',exp:'absent / disabled',rec:'Отключить и удалить службу согласно перечню запрещённых.'},'SEC-007':{n:'Persistence через failure actions',sev:'high',exp:'Только restart / reboot',rec:'Удалить команду запуска из действий при сбое службы.'},'SEC-008':{n:'Нет флагов усиления systemd',sev:'medium',exp:'NoNewPrivileges=yes, ProtectSystem≥full',rec:'Добавить NoNewPrivileges=yes и ProtectSystem=full в unit-файл.'},'SEC-009':{n:'Имя-двойник системной службы',sev:'critical',exp:'Точное совпадение с эталоном',rec:'Проверить происхождение файла, переименовать или удалить двойник.'},'SEC-010':{n:'Лишняя служба на сервере',sev:'low',exp:'disabled / absent',rec:'Отключить службу, не требуемую для роли узла.'}};
+const FND=FDSEED.map((r,i)=>{const s=SVC.find(x=>x.a===r[0]&&x.n===r[1]);return{id:'f'+(i+1),a:r[0],svc:s?s.id:null,rule:r[2],val:r[3],sev:RULES[r[2]].sev}});
+FND.forEach(f=>{const a=SEED.find(x=>x.id===f.a);if(a)a.fnd++});
+const BP=id=>BPS.find(x=>x.id===id),OK=id=>OKS.find(x=>x.id===id),IS=id=>ISS.find(x=>x.id===id),NT=id=>NETS.find(x=>x.id===id),DV=id=>DEVS.find(x=>x.id===id),SV=id=>SVC.find(x=>x.id===id),FD=id=>FND.find(x=>x.id===id);
+const META={bp:{arr:BPS,get:BP,l:'Бизнес-процессы',one:'Бизнес-процесс'},ok:{arr:OKS,get:OK,l:'Объекты КИИ',one:'ОКИИ'},is:{arr:ISS,get:IS,l:'Информационные системы',one:'Информационная система'},net:{arr:NETS,get:NT,l:'Сети',one:'Сеть'},dev:{arr:DEVS,get:DV,l:'Устройства',one:'Устройство'},svc:{arr:SVC,get:SV,l:'Службы ОС',one:'Служба'},fnd:{arr:FND,get:FD,l:'Нарушения',one:'Нарушение'}};
+const COLS=[
+{k:'host',l:'Хост',min:224,req:true},{k:'ip',l:'IP',min:118},{k:'os',l:'ОС',min:80},
+{k:'crit',l:'Критичность',min:132},{k:'bp',l:'Бизнес-процессы',min:132},{k:'ok',l:'ОКИИ',min:118},
+{k:'is',l:'Информационные системы',min:150,off:true},{k:'net',l:'Сети',min:150},
+{k:'svc',l:'Служб',min:78,num:true},{k:'fnd',l:'Наруш.',min:88,num:true},
+{k:'seen',l:'Данные',min:106,off:true},{k:'act',l:'Действия',min:112,req:true}];
+const DEF_ORDER=COLS.map(c=>c.k),DEF_VIS=COLS.reduce((o,c)=>(o[c.k]=!c.off,o),{});
+const FIELDS=[
+{k:'os',l:'Платформа',vals:()=>[['linux','Linux'],['windows','Windows']]},
+{k:'crit',l:'Критичность',vals:()=>Object.keys(CRIT).map(k=>[k,CRIT[k].l])},
+{k:'edr',l:'Покрытие EDR',vals:()=>[['y','Агент активен'],['n','Без EDR']]},
+{k:'net',l:'Сеть',vals:()=>NETS.map(n=>[n.id,n.n])},
+{k:'bp',l:'Бизнес-процесс',vals:()=>BPS.map(b=>[b.id,b.n])},
+{k:'ok',l:'ОКИИ',vals:()=>OKS.map(o=>[o.id,o.n])},
+{k:'is',l:'Информационная система',vals:()=>ISS.map(i=>[i.id,i.n])},
+{k:'src',l:'Источник данных',vals:()=>Object.keys(SRC).map(k=>[k,SRC[k].l])},
+{k:'own',l:'Владелец',vals:()=>uniq(S.assets.map(a=>a.own)).map(v=>[v,v])},
+{k:'unit',l:'Подразделение',vals:()=>uniq(S.assets.map(a=>a.unit)).map(v=>[v,v])}];
+const FLD=k=>FIELDS.find(f=>f.k===k);
+const valLabel=(k,v)=>{const f=FLD(k);if(!f)return v;const p=f.vals().find(x=>x[0]===v);return p?p[1]:v};
+let S={assets:SEED.map(a=>({...a,nets:a.nets.slice(),iss:a.iss.slice(),oks:a.oks.slice(),bps:a.bps.slice()})),acc:{},
+q:'',tags:[],sort:{k:'host',d:1},sel:[],views:[],av:null,addingView:false,
+cols:{...DEF_VIS},order:DEF_ORDER.slice(),density:'normal',
+drawer:null,edit:false,draft:null,modal:null,rel:null,undo:null};
+const KEY='efros-assets-ds22';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({assets:S.assets,acc:S.acc,views:S.views,cols:S.cols,order:S.order,density:S.density}))}catch(e){}}
+function load(){try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(!p)return;if(p.assets&&p.assets.length)S.assets=p.assets;if(p.acc)S.acc=p.acc;if(p.views)S.views=p.views;if(p.cols)S.cols={...DEF_VIS,...p.cols};if(p.order&&p.order.length===DEF_ORDER.length)S.order=p.order;if(p.density)S.density=p.density}catch(e){}}
+const A=id=>S.assets.find(x=>x.id===id);
+const svcOf=id=>SVC.filter(s=>s.a===id);
+const fndOf=id=>FND.filter(f=>f.a===id&&!S.acc[f.id]);
+const fndOfSvc=id=>FND.filter(f=>f.svc===id&&!S.acc[f.id]);
+const hostsOfNet=nid=>S.assets.filter(a=>a.nets.includes(nid));
+const maxSev=list=>list.reduce((m,f)=>!m||SEV[f.sev].w>SEV[m].w?f.sev:m,null);
+const rc=v=>v>=75?CH.bad:v>=45?CH.warn:v>=20?CH.info:CH.ok;
+const subOf=(k,o)=>{if(!o)return'';if(k==='bp')return o.o;if(k==='ok')return'Категория значимости '+o.cat;if(k==='is'){const x=OK(o.ok);return x?x.n:''}if(k==='net')return o.cidr+' · VLAN '+o.vlan+' · шлюз '+((DV(o.gw)||{}).n||'—');if(k==='dev')return o.role;if(k==='svc')return ST[o.st].l+' · '+o.ac+(o.ports.length?' · '+o.ports.join(', '):'');if(k==='fnd')return o.rule+' · '+SEV[o.sev].l;return''};
+/* ---------- ui ---------- */
+function B(o){return '<button type="button" class="ib'+(o.v?' '+o.v:'')+(o.sz?' '+o.sz:'')+(o.on?' on':'')+'" data-act="'+o.act+'"'+(o.id!=null?' data-id="'+H(o.id)+'"':'')+(o.val!=null?' data-val="'+H(o.val)+'"':'')+(o.kind?' data-kind="'+H(o.kind)+'"':'')+(o.field?' data-field="'+H(o.field)+'"':'')+' data-tip="'+H(o.tip)+'" aria-label="'+H(o.tip)+'"'+(o.dis?' disabled':'')+'>'+ic(o.i,o.sz==='xs'?13:o.sz==='sm'?15:16)+(o.cnt?'<em class="nb">'+o.cnt+'</em>':'')+'</button>'}
+const chip=(c,t)=>'<span class="chip" style="color:'+c+';border-color:'+c+'40;background:'+c+'1c">'+H(t)+'</span>';
+const osb=o=>'<span class="osb '+o+'">'+(o==='linux'?'LINUX':'WIN')+'</span>';
+const opt=(v,l,c)=>'<option value="'+H(v)+'"'+(c===v?' selected':'')+'>'+H(l)+'</option>';
+const clip=(t,w,cls)=>'<span class="clip'+(cls?' '+cls:'')+'" style="max-width:'+w+'px">'+t+'</span>';
+const LK=(kind,id,label)=>'<span class="lk" data-nav="'+kind+':'+H(id)+'" role="link" tabindex="0" data-tip="'+H(label)+'"><span class="t">'+H(label)+'</span></span>';
+function cntBtn(kind,ids,color){if(!ids.length)return '<span class="dim">0</span>';
+const lbl=kind==='svc'?'Показать службы: '+ids.length:kind==='fnd'?'Показать нарушения: '+ids.length:'Показать все '+ids.length;
+return '<button type="button" class="cntb"'+(color?' style="color:'+color+'"':'')+' data-act="rel" data-kind="'+kind+'" data-id="'+ids.join(',')+'" data-tip="'+H(lbl)+' · список с поиском" aria-label="'+H(lbl)+'">'+ids.length+'</button>'}
+function relCell(kind,ids){const list=(ids||[]).filter(id=>META[kind].get(id));
+if(!list.length)return '<span class="dim">—</span>';
+if(list.length===1)return LK(kind,list[0],META[kind].get(list[0]).n);
+return cntBtn(kind,list)}
+function ring(v,sz){sz=sz||30;const r=sz/2-3,c=2*Math.PI*r,col=rc(v);
+return '<svg width="'+sz+'" height="'+sz+'" role="img" aria-label="Risk '+v+'"><circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" fill="none" stroke="var(--surface2)" stroke-width="3.5"/><circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="'+(v/100*c).toFixed(1)+' '+c+'" transform="rotate(-90 '+sz/2+' '+sz/2+')"/><text x="'+sz/2+'" y="'+(sz/2+4)+'" text-anchor="middle" fill="'+col+'" font-size="11" font-weight="700" font-family="var(--mono)">'+v+'</text></svg>'}
+function toast(t,d,k,u){const id=uid('T'),col=k==='d'?C.bad:k==='w'?C.warn:k==='s'?C.ok:C.info,e=document.createElement('div');e.className='toast';e.id=id;
+e.innerHTML='<span style="color:'+col+';flex:none;margin-top:1px">'+ic(k==='d'?'warn':k==='s'?'check':'zap',16)+'</span><div style="flex:1;min-width:0"><b>'+H(t)+'</b><span>'+H(d)+'</span></div>'+(u?B({act:'undo',i:'undo',tip:'Отменить изменение',v:'gh',sz:'sm'}):'')+B({act:'tclose',id:id,i:'x',tip:'Закрыть уведомление',v:'gh',sz:'sm'});
+$('#toasts').appendChild(e);setTimeout(()=>{const x=document.getElementById(id);if(x){x.style.transition='opacity .2s';x.style.opacity='0';setTimeout(()=>x.remove(),220)}},u?9000:3600)}
+/* ---------- tooltip ---------- */
+const tip=$('#tip');let tipT=null,tipCur=null;
+function place(el){const r=el.getBoundingClientRect();tip.style.visibility='hidden';tip.classList.add('on');
+const tw=tip.offsetWidth,th=tip.offsetHeight,gap=9;let side=r.top-th-gap<6?'bottom':'top';
+const x=clamp(r.left+r.width/2-tw/2,8,innerWidth-tw-8),y=clamp(side==='top'?r.top-th-gap:r.bottom+gap,6,innerHeight-th-6);
+tip.style.left=x+'px';tip.style.top=y+'px';tip.style.visibility='';
+let a=tip.querySelector('.arw');if(!a){a=document.createElement('span');a.className='arw';tip.appendChild(a)}
+a.style.left=(clamp(r.left+r.width/2-x,10,tw-10)-3.5)+'px';
+if(side==='top'){a.style.bottom='-4px';a.style.top='';a.style.borderRight='1px solid var(--line2)';a.style.borderBottom='1px solid var(--line2)';a.style.borderLeft='none';a.style.borderTop='none'}
+else{a.style.top='-4px';a.style.bottom='';a.style.borderLeft='1px solid var(--line2)';a.style.borderTop='1px solid var(--line2)';a.style.borderRight='none';a.style.borderBottom='none'}}
+function showTip(el,inst){const l=el.getAttribute('data-tip');if(!l)return;hideTip();tipCur=el;tip.textContent=l;const run=()=>{if(tipCur===el)place(el)};inst?run():tipT=setTimeout(run,120)}
+function hideTip(){clearTimeout(tipT);tipT=null;tipCur=null;tip.classList.remove('on')}
+document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(el&&el!==tipCur)showTip(el,false)});
+document.addEventListener('mouseout',e=>{const el=e.target.closest('[data-tip]');if(el&&el===tipCur)hideTip()});
+document.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]');if(el)showTip(el,true)});
+document.addEventListener('focusout',e=>{if(e.target.closest('[data-tip]'))hideTip()});
+document.addEventListener('scroll',()=>{hideTip();if(S.rel)closeRel()},true);
+window.addEventListener('resize',()=>{hideTip();if(S.rel)closeRel()});
+/* ---------- anchored relation list ---------- */
+const relEl=$('#rel');
+function relItems(){const p=S.rel,m=META[p.kind];
+let items=p.mode==='pick'?m.arr:p.ids.map(m.get).filter(Boolean);
+if(p.kind==='fnd'&&p.mode!=='pick')items=items.filter(f=>!S.acc[f.id]);
+const q=p.q.trim().toLowerCase();
+return items.filter(x=>!q||((x.n||RULES[x.rule].n)+' '+subOf(p.kind,x)).toLowerCase().includes(q))}
+function relListHTML(){const p=S.rel,flt=relItems();
+const sel=p.mode==='pick'&&S.draft?(S.draft[p.field]||[]):[];
+if(!flt.length)return '<div class="rel-e">Ничего не найдено</div>';
+return flt.map(x=>{const on=sel.includes(x.id);
+const nm=p.kind==='fnd'?RULES[x.rule].n:x.n;
+const lead=p.mode==='pick'?'<input type="checkbox"'+(on?' checked':'')+' tabindex="-1" aria-hidden="true">':
+p.kind==='fnd'?'<span class="sd" style="background:'+SEV[x.sev].c+'"></span>':
+p.kind==='svc'?'<span class="sd" style="background:'+ST[x.st].c+'"></span>':'';
+return '<div class="rel-i'+(on?' sel':'')+'" data-act="'+(p.mode==='pick'?'rel-pick':'rel-go')+'" data-id="'+H(x.id)+'" role="button" tabindex="0">'+lead+
+'<span class="nm"><b>'+H(nm)+'</b><u>'+H(subOf(p.kind,x))+'</u></span>'+
+(p.mode==='pick'?'':'<span style="color:var(--label);flex:none">'+ic('arrow',12)+'</span>')+'</div>'}).join('')}
+function renderRel(){const p=S.rel;if(!p)return;const m=META[p.kind];
+const sel=p.mode==='pick'&&S.draft?(S.draft[p.field]||[]):[];
+const total=p.mode==='pick'?m.arr.length:(p.kind==='fnd'?p.ids.filter(i=>!S.acc[i]).length:p.ids.length);
+relEl.innerHTML='<span class="arw"></span><div class="rel-h"><b>'+H(p.mode==='pick'?'Выбор: '+m.l:m.l)+(p.asset?' · '+H(p.asset):'')+'</b>'+B({act:'rel-close',i:'x',tip:'Закрыть список',v:'gh',sz:'xs'})+'</div>'+
+'<div class="rel-s"><i>'+ic('search',13)+'</i><input class="inp" id="relq" placeholder="Поиск по названию…" value="'+H(p.q)+'" autocomplete="off" aria-label="Поиск по списку"></div>'+
+'<div class="rel-l" id="relList">'+relListHTML()+'</div>'+
+'<div class="rel-f"><span class="c" id="relCount">'+(p.mode==='pick'?'Выбрано '+sel.length+' из '+total:'Всего '+total)+'</span>'+
+(p.mode==='pick'?B({act:'rel-close',i:'check',tip:'Готово',v:'pri',sz:'xs'}):(p.assetId?B({act:'rel-asset',id:p.assetId,i:'server',tip:'Открыть карточку актива',v:'gh',sz:'xs'}):'')+
+(FLD(p.kind)?B({act:'rel-filter',kind:p.kind,id:p.ids.join(','),i:'filter',tip:'Фильтровать реестр по первой связи',v:'gh',sz:'xs'}):''))+'</div>';
+relEl.classList.add('on');a11y(relEl)}
+function openRel(o,trigger){S.rel={q:'',...o};renderRel();
+const r=trigger.getBoundingClientRect(),w=relEl.offsetWidth,h=relEl.offsetHeight;
+const x=clamp(r.left,8,innerWidth-w-8);let y=r.bottom+8,side='top';
+if(y+h>innerHeight-8&&r.top-h-8>8){y=r.top-h-8;side='bottom'}
+relEl.style.left=x+'px';relEl.style.top=Math.max(8,y)+'px';
+const a=relEl.querySelector('.arw');const ax=clamp(r.left+r.width/2-x,12,w-12);
+a.style.left=(ax-4)+'px';
+if(side==='top'){a.style.top='-4px';a.style.bottom='';a.style.borderLeft='1px solid var(--line2)';a.style.borderTop='1px solid var(--line2)';a.style.borderRight='none';a.style.borderBottom='none'}
+else{a.style.bottom='-4px';a.style.top='';a.style.borderRight='1px solid var(--line2)';a.style.borderBottom='1px solid var(--line2)';a.style.borderLeft='none';a.style.borderTop='none'}
+setTimeout(()=>{const i=$('#relq');if(i)i.focus()},30)}
+function closeRel(){S.rel=null;relEl.classList.remove('on');relEl.innerHTML=''}
+relEl.addEventListener('input',e=>{if(e.target.id==='relq'&&S.rel){S.rel.q=e.target.value;const l=$('#relList');if(l){l.innerHTML=relListHTML();a11y(l)}const c=$('#relCount');if(c&&S.rel.mode!=='pick')c.textContent='Всего '+relItems().length}});
+/* ---------- rows / table ---------- */
+function rows(){let r=S.assets.slice();
+if(S.q){const q=S.q.toLowerCase();r=r.filter(a=>a.host.toLowerCase().includes(q)||a.ip.includes(q)||a.own.toLowerCase().includes(q)||a.unit.toLowerCase().includes(q))}
+S.tags.forEach(t=>{const v=t.value;
+if(t.field==='os')r=r.filter(a=>a.os===v);
+else if(t.field==='crit')r=r.filter(a=>a.crit===v);
+else if(t.field==='edr')r=r.filter(a=>v==='y'?a.edr:!a.edr);
+else if(t.field==='net')r=r.filter(a=>a.nets.includes(v));
+else if(t.field==='bp')r=r.filter(a=>a.bps.includes(v));
+else if(t.field==='ok')r=r.filter(a=>a.oks.includes(v));
+else if(t.field==='is')r=r.filter(a=>a.iss.includes(v));
+else if(t.field==='src')r=r.filter(a=>a.src===v);
+else if(t.field==='own')r=r.filter(a=>a.own===v);
+else if(t.field==='unit')r=r.filter(a=>a.unit===v)});
+const k=S.sort.k,d=S.sort.d;
+r.sort((a,b)=>{let x,y;
+if(k==='crit'){x=Object.keys(CRIT).indexOf(a.crit);y=Object.keys(CRIT).indexOf(b.crit)}
+else if(k==='bp'){x=a.bps.length;y=b.bps.length}
+else if(k==='ok'){x=a.oks.length;y=b.oks.length}
+else if(k==='is'){x=a.iss.length;y=b.iss.length}
+else if(k==='net'){x=a.nets.length;y=b.nets.length}
+else if(k==='svc'){x=svcOf(a.id).length;y=svcOf(b.id).length}
+else if(k==='fnd'){x=fndOf(a.id).length;y=fndOf(b.id).length}
+else if(k==='seen'){x=new Date(a.seen);y=new Date(b.seen)}
+else if(k==='os'){x=a.os;y=b.os}
+else{x=a[k];y=b[k]}
+return x<y?-d:x>y?d:0});
+return r}
+const visCols=()=>S.order.map(k=>COLS.find(c=>c.k===k)).filter(c=>c&&(S.cols[c.k]||c.req));
+function cell(a,k){switch(k){
+case 'host':return clip(LK('asset',a.id,a.host),214)+clip(H(a.own),214,'ts');
+case 'ip':return '<span class="mono">'+H(a.ip)+'</span>';
+case 'os':return osb(a.os);
+case 'crit':return chip(CRIT[a.crit].c,CRIT[a.crit].l);
+case 'bp':return relCell('bp',a.bps);
+case 'ok':return relCell('ok',a.oks);
+case 'is':return relCell('is',a.iss);
+case 'net':return relCell('net',a.nets);
+case 'svc':return cntBtn('svc',svcOf(a.id).map(s=>s.id));
+case 'fnd':{const fl=fndOf(a.id),ms=maxSev(fl);return cntBtn('fnd',fl.map(f=>f.id),ms?SEV[ms].c:null)}
+case 'seen':{const h=(Date.now()-new Date(a.seen))/36e5;return '<span style="font-size:11.5px;color:'+(h<24?CH.ok:h<72?CH.warn:CH.bad)+'">'+rel(a.seen)+'</span>'}
+case 'act':return '<div class="ibgrp">'+B({act:'open',id:a.id,i:'eye',tip:'Быстрый просмотр',v:'gh',sz:'sm'})+B({act:'edit',id:a.id,i:'edit',tip:'Редактировать актив',v:'gh',sz:'sm'})+B({act:'del',id:a.id,i:'trash',tip:'Удалить актив',v:'gh del',sz:'sm'})+'</div>';
+}return ''}
+function tableHTML(){const rs=rows(),vis=visCols(),all=rs.length>0&&rs.every(r=>S.sel.includes(r.id));
+const minW=vis.reduce((s,c)=>s+c.min,0)+36;
+const head='<thead><tr><th style="width:36px"><input type="checkbox" data-act="sel-all"'+(all?' checked':'')+' aria-label="Выбрать все"></th>'+
+vis.map(c=>'<th'+(c.num?' class="num"':'')+'><span class="th"><span>'+H(c.l)+'</span>'+(c.k==='act'?'':B({act:'sort',id:c.k,i:S.sort.k===c.k?(S.sort.d>0?'sortA':'sortD'):'sortD',tip:'Сортировать: '+c.l.toLowerCase(),v:'gh',sz:'xs',on:S.sort.k===c.k}))+'</span></th>').join('')+'</tr></thead>';
+const body=rs.length?rs.map(a=>'<tr class="cl'+(S.sel.includes(a.id)?' sel':'')+'" data-act="open" data-id="'+H(a.id)+'"><td><input type="checkbox" data-act="sel" data-id="'+H(a.id)+'"'+(S.sel.includes(a.id)?' checked':'')+' aria-label="Выбрать '+H(a.host)+'"></td>'+
+vis.map(c=>'<td'+(c.num?' class="num"':c.k==='act'?' class="act"':'')+'>'+cell(a,c.k)+'</td>').join('')+'</tr>').join('')
+:'<tr><td colspan="'+(vis.length+1)+'"><div class="empty">'+ic('radar',26)+'<b>Ничего не найдено</b><div style="font-size:11px;margin-top:4px">Измените фильтры или сбросьте представление</div></div></td></tr>';
+const bulk=S.sel.length?'<div class="bulk">'+chip(C.ind,'Выбрано: '+S.sel.length)+'<div class="sp"></div><div class="ibgrp">'+B({act:'b-edr',i:'check',tip:'Отметить покрытие EDR',v:'gh',sz:'sm'})+B({act:'b-copy',i:'copy',tip:'Дублировать выбранные',v:'gh',sz:'sm'})+B({act:'b-del',i:'trash',tip:'Удалить выбранные',v:'gh del',sz:'sm'})+B({act:'sel-none',i:'x',tip:'Снять выделение',v:'gh',sz:'sm'})+'</div></div>':'';
+return bulk+'<div class="tw"><table class="tbl" style="min-width:'+minW+'px">'+head+'<tbody>'+body+'</tbody></table></div>'}
+function tagsHTML(){if(!S.tags.length)return '';
+return '<span class="lbl">Фильтры</span>'+S.tags.map(t=>'<span class="tag"><u>'+H(FLD(t.field).l)+':</u> <b>'+H(valLabel(t.field,t.value))+'</b>'+B({act:'tag-edit',id:t.id,i:'edit',tip:'Изменить фильтр',v:'gh',sz:'xs'})+B({act:'tag-del',id:t.id,i:'x',tip:'Удалить фильтр',v:'gh del',sz:'xs'})+'</span>').join('')+B({act:'tags-clear',i:'refresh',tip:'Сбросить все фильтры',v:'gh',sz:'sm'})}
+/* ---------- shell ---------- */
+function render(){
+document.documentElement.style.setProperty('--cy',S.density==='compact'?'7px':'10px');
+document.documentElement.style.setProperty('--cx',S.density==='compact'?'9px':'12px');
+const rs=rows();
+$('#app').innerHTML='<div class="bc">'+B({act:'noop',i:'back',tip:'Назад к обзору',v:'gh',sz:'xs'})+'<span class="lk" data-act="noop">Инфраструктура</span><span class="dim">/</span><span style="color:var(--txt)">Активы</span></div>'+
+'<div class="ph"><div><h1>Активы</h1><p>Единый реестр узлов. Колонка «Сети» содержит только сети: одна — ссылкой, несколько — счётчиком со списком под кнопкой. Шлюз виден в подстроке списка и в карточке сети.</p></div><div class="sp"></div>'+
+'<div class="ibgrp">'+B({act:'cols-open',i:'gear',tip:'Настроить колонки',v:'gh'})+B({act:'filter-open',i:'filter',tip:'Добавить фильтр',v:'gh',cnt:S.tags.length||0})+'</div>'+
+'<div class="ibgrp">'+B({act:'dens',val:'normal',i:'list',tip:'Обычная плотность',v:'gh',on:S.density==='normal'})+B({act:'dens',val:'compact',i:'cols',tip:'Компактная плотность',v:'gh',on:S.density==='compact'})+'</div>'+
+'<div class="ibgrp">'+B({act:'csv',i:'dl',tip:'Экспорт в CSV',v:'gh'})+B({act:'new',i:'plus',tip:'Создать актив',v:'pri'})+'</div></div>'+
+'<div class="views"><span class="lbl">Представления</span>'+S.views.map(v=>'<span class="vc'+(S.av===v.id?' on':'')+'" draggable="true" data-view="'+H(v.id)+'"><span style="opacity:.5;display:flex">'+ic('drag',11)+'</span><span class="nm" data-act="view" data-id="'+H(v.id)+'">'+H(v.n)+'</span>'+B({act:'view-del',id:v.id,i:'x',tip:'Удалить представление',v:'gh del',sz:'xs'})+'</span>').join('')+
+(S.addingView?'<input class="inp" id="vName" style="width:196px;height:28px" placeholder="Название представления" aria-label="Название представления">':B({act:'view-add',i:'star',tip:'Сохранить текущее представление',v:'gh',sz:'sm'}))+'</div>'+
+'<div class="pnl"><div class="fb"><div class="srch"><i>'+ic('search',14)+'</i><input class="inp" id="q" placeholder="Поиск: хост, IP, владелец…" value="'+H(S.q)+'" aria-label="Быстрый поиск"></div><span class="dim mono" style="font-size:11px;margin-left:auto">'+rs.length+' / '+S.assets.length+'</span></div></div>'+
+'<div class="tags" id="tagsWrap">'+tagsHTML()+'</div>'+
+'<div class="pnl"><div class="pnl-b t" id="tblWrap">'+tableHTML()+'</div></div>'+
+'<div class="note">Паттерн: <code>table-layout:auto</code> + <code>min-width</code> по сумме колонок; обрезка только во вложенном <code>.clip</code>. Множественные связи — счётчик <code>.cntb</code> и якорный список под кнопкой. Одна колонка — одна сущность.</div>';
+renderLayers();a11y($('#app'))}
+function refresh(){const t=$('#tblWrap');if(t)t.innerHTML=tableHTML();const g=$('#tagsWrap');if(g)g.innerHTML=tagsHTML();if(S.drawer)renderLayers();a11y($('#app'))}
+function a11y(root){if(!root)return;root.querySelectorAll('[data-act],[data-nav]').forEach(e=>{if(['BUTTON','INPUT','SELECT','TEXTAREA','A'].includes(e.tagName))return;if(!e.hasAttribute('tabindex'))e.setAttribute('tabindex','0');if(!e.hasAttribute('role'))e.setAttribute('role','button')})}
+/* ---------- drawer ---------- */
+const fld=(k,v)=>'<div class="dr"><div class="dk">'+H(k)+'</div><div class="dv">'+v+'</div></div>';
+function drawerHTML(){if(!S.drawer&&!S.edit)return '';const a=S.draft||(S.drawer?A(S.drawer.id):null);if(!a)return '';
+const ed=S.edit;
+const inp=(f,v,ph)=>'<input class="inp" data-f="'+f+'" value="'+H(v==null?'':v)+'"'+(ph?' placeholder="'+H(ph)+'"':'')+' aria-label="'+H(f)+'">';
+const sel=(f,o,v)=>'<select class="inp" data-f="'+f+'" aria-label="'+H(f)+'">'+o.map(x=>'<option value="'+H(x[0])+'"'+(v===x[0]?' selected':'')+'>'+H(x[1])+'</option>').join('')+'</select>';
+const pick=(label,field,kind)=>{const ids=a[field]||[];
+return fld(label,'<div class="rset">'+(ids.length?ids.map(id=>{const o=META[kind].get(id);return o?'<span class="rlk"><span class="t">'+H(o.n)+'</span>'+(ed?B({act:'pick-del',kind:kind,field:field,id:id,i:'x',tip:'Убрать связь',v:'gh del',sz:'xs'}):'')+'</span>':''}).join(''):'<span class="dim">не выбрано</span>')+
+(ed?B({act:'pick-open',kind:kind,field:field,i:'plus',tip:'Добавить связь · список с поиском',v:'gh',sz:'sm'}):'')+'</div>')};
+const sv=svcOf(a.id),fn=fndOf(a.id),ms=maxSev(fn);
+return '<div class="dw"><div class="dw-h">'+osb(a.os)+'<h2><span class="mono clip" style="max-width:270px">'+H(ed?(a.host||'Новый актив'):a.host)+'</span></h2>'+
+(ed?chip(C.warn,'Редактирование'):chip(CRIT[a.crit].c,CRIT[a.crit].l))+'<div class="sp"></div>'+
+(ed?B({act:'cancel',i:'x',tip:'Отменить правки',v:'gh'})+B({act:'save-asset',i:'save',tip:'Сохранить актив',v:'pri'})
+:B({act:'edit',id:a.id,i:'edit',tip:'Редактировать актив',v:'gh'})+B({act:'del',id:a.id,i:'trash',tip:'Удалить актив',v:'gh del'})+B({act:'dclose',i:'x',tip:'Закрыть панель',v:'gh'}))+'</div>'+
+'<div class="dw-b">'+(ed?'<div class="al w">'+ic('edit',15)+'<div><b>Правка на месте</b>Выбор ИС автоматически достраивает ОКИИ и бизнес-процессы. Списки множественных связей открываются под кнопкой и имеют поиск.</div></div>':'')+
+'<div class="desc">'+[
+fld('Имя узла',ed?inp('host',a.host,'srv-01.corp.local'):'<span class="mono">'+H(a.host)+'</span>'),
+fld('IP-адрес',ed?inp('ip',a.ip,'10.10.5.30'):'<span class="mono">'+H(a.ip)+'</span>'),
+fld('Платформа',ed?sel('os',[['linux','Linux'],['windows','Windows']],a.os)+' '+inp('osn',a.osn,'Ubuntu 22.04 LTS'):osb(a.os)+' <span class="mut">'+H(a.osn)+'</span>'),
+fld('Критичность',ed?sel('crit',Object.keys(CRIT).map(k=>[k,CRIT[k].l]),a.crit):chip(CRIT[a.crit].c,CRIT[a.crit].l)),
+fld('Владелец',ed?inp('own',a.own,'Фамилия И.О.')+' '+inp('unit',a.unit,'Подразделение'):H(a.own)+' <span class="dim">· '+H(a.unit)+'</span>'),
+fld('Источник',ed?sel('src',Object.keys(SRC).map(k=>[k,SRC[k].l]),a.src):chip(SRC[a.src].c,SRC[a.src].l)),
+pick('Сети','nets','net'),
+pick('Информационные системы','iss','is'),
+pick('ОКИИ','oks','ok'),
+pick('Бизнес-процессы','bps','bp'),
+fld('Службы ОС',cntBtn('svc',sv.map(s=>s.id))),
+fld('Нарушения',cntBtn('fnd',fn.map(f=>f.id),ms?SEV[ms].c:null)),
+fld('Покрытие EDR',ed?'<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-f="edr"'+(a.edr?' checked':'')+'><span class="mut">Агент активен</span></label>':(a.edr?chip(C.ok,'Агент активен'):chip(C.bad,'Не покрыт'))),
+fld('Актуальность','<span class="mut">'+rel(a.seen)+' назад</span>')
+].join('')+'</div>'+
+'<div class="kpis">'+[['Служб',sv.length,CH.ind],['Нарушений',fn.length,fn.length?CH.bad:CH.ok],['ОКИИ',a.oks.length,CH.pur],['БП',a.bps.length,CH.info]].map(k=>'<div class="kpi"><div class="kl">'+k[0]+'</div><div class="kv" style="color:'+k[2]+'">'+k[1]+'</div></div>').join('')+'</div>'+
+'<div class="sp" style="height:8px"></div><div style="display:flex;align-items:center;gap:12px">'+ring(a.risk,44)+'<span class="mut" style="font-size:12.5px">Максимальный Risk Score служб узла: '+a.risk+' из 100.</span></div>'+
+'</div></div>'}
+/* ---------- modals ---------- */
+function modalHTML(){const m=S.modal;if(!m)return '';
+if(m.t==='cols')return '<div class="mdl"><div class="mdl-h">'+ic('gear',16)+'<h3>Колонки реестра</h3>'+B({act:'mclose',i:'x',tip:'Закрыть',v:'gh',sz:'sm'})+'</div>'+
+'<div class="mdl-b"><div class="al i">'+ic('drag',15)+'<div><b>Порядок и видимость</b>Перетаскивайте строки, чтобы поменять порядок колонок. Отметки применяются к таблице сразу.</div></div>'+
+'<div class="collist" id="colList">'+colListHTML()+'</div></div>'+
+'<div class="mdl-f">'+B({act:'cols-reset',i:'undo',tip:'Сбросить порядок и видимость',v:'gh'})+B({act:'cols-cancel',i:'x',tip:'Отмена',v:'gh'})+B({act:'cols-apply',i:'check',tip:'Применить',v:'pri'})+'</div></div>';
+if(m.t==='filter'){const f=FLD(m.field);
+return '<div class="mdl" style="width:min(420px,100%)"><div class="mdl-h">'+ic('filter',16)+'<h3>'+(m.editId?'Изменение фильтра':'Новый фильтр')+'</h3>'+B({act:'mclose',i:'x',tip:'Закрыть',v:'gh',sz:'sm'})+'</div>'+
+'<div class="mdl-b"><div style="margin-bottom:12px"><label class="fl">Поле</label><select class="inp" id="fField">'+FIELDS.map(x=>opt(x.k,x.l,m.field)).join('')+'</select></div>'+
+'<div style="margin-bottom:12px"><label class="fl">Значение</label><select class="inp" id="fValue">'+f.vals().map(v=>opt(v[0],v[1],m.value)).join('')+'</select></div>'+
+'<div class="rset"><span class="tag"><u>'+H(f.l)+':</u> <b>'+H(valLabel(m.field,m.value))+'</b></span></div></div>'+
+'<div class="mdl-f">'+B({act:'mclose',i:'x',tip:'Отмена',v:'gh'})+B({act:'filter-apply',i:'check',tip:'Применить фильтр',v:'pri'})+'</div></div>'}
+if(m.t==='del')return '<div class="mdl" style="width:min(420px,100%)"><div class="mdl-h"><span style="color:var(--bad)">'+ic('trash',16)+'</span><h3>'+H(m.title)+'</h3>'+B({act:'mclose',i:'x',tip:'Закрыть',v:'gh',sz:'sm'})+'</div>'+
+'<div class="mdl-b"><div class="al d">'+ic('warn',15)+'<div><b>Подтвердите удаление</b>'+H(m.text)+' Действие можно отменить в течение 9 секунд.</div></div></div>'+
+'<div class="mdl-f">'+B({act:'mclose',i:'x',tip:'Отмена',v:'gh'})+B({act:'del-ok',i:'trash',tip:'Удалить безвозвратно',v:'gh del'})+'</div></div>';
+return ''}
+function colListHTML(){return S.order.map(k=>{const c=COLS.find(x=>x.k===k);if(!c)return '';const on=S.cols[k]||c.req;
+return '<div class="colrow" draggable="true" data-col="'+k+'"><span class="grip">'+ic('drag',13)+'</span>'+
+'<input type="checkbox" data-colchk="'+k+'"'+(on?' checked':'')+(c.req?' disabled':'')+' aria-label="Показывать колонку '+H(c.l)+'">'+
+'<span class="nm">'+H(c.l)+'</span>'+(c.req?'<span class="rq">обязательная</span>':'<span class="rq">'+c.min+'px</span>')+'</div>'}).join('')}
+function renderLayers(){let h='';
+if(S.drawer||S.edit)h+='<div class="scrim" data-act="dclose"></div>'+drawerHTML();
+if(S.modal)h+='<div class="scrim" data-act="'+(S.modal.t==='cols'?'cols-cancel':'mclose')+'" style="z-index:118'+(S.modal.t==='cols'?';background:rgba(8,11,16,.5)':'')+'"></div><div class="mw">'+modalHTML()+'</div>';
+$('#lay').innerHTML=h;a11y($('#lay'))}
+/* ---------- actions ---------- */
+function openDrawer(id,edit){S.drawer={id:id};S.edit=!!edit;S.draft=edit?{...A(id),nets:A(id).nets.slice(),iss:A(id).iss.slice(),oks:A(id).oks.slice(),bps:A(id).bps.slice()}:null;closeRel();renderLayers()}
+function newAsset(){S.drawer=null;S.edit=true;S.draft={id:null,host:'',ip:'',os:'linux',osn:'',crit:'medium',own:'',unit:'',src:'agent',seen:now(),edr:true,nets:[],iss:[],oks:[],bps:[],svc:0,risk:0,fnd:0};closeRel();renderLayers()}
+function saveAsset(){const d=S.draft;if(!d)return;
+if(!(d.host||'').trim()){toast('Заполните имя узла','','w');return}
+if(!/^(\d{1,3}\.){3}\d{1,3}$/.test((d.ip||'').trim())){toast('Некорректный IP','Ожидается IPv4, например 10.10.5.30','w');return}
+if(!(d.nets||[]).length){toast('Выберите хотя бы одну сеть','','w');return}
+if(!(d.iss||[]).length){toast('Выберите хотя бы одну ИС','Связи ОКИИ и БП строятся от информационных систем','w');return}
+const prev=S.assets.map(a=>({...a,nets:a.nets.slice(),iss:a.iss.slice(),oks:a.oks.slice(),bps:a.bps.slice()}));
+if(d.id){Object.assign(A(d.id),d);S.undo={assets:prev};toast('Актив обновлён',d.host,'s',true)}
+else{const rec={...d,id:uid('a'),seen:now()};S.assets.push(rec);S.drawer={id:rec.id};S.undo={assets:prev};toast('Актив создан',rec.host,'s',true)}
+S.edit=false;S.draft=null;closeRel();save();render()}
+function delAssets(ids){const prev=S.assets.map(a=>({...a,nets:a.nets.slice(),iss:a.iss.slice(),oks:a.oks.slice(),bps:a.bps.slice()}));
+S.undo={assets:prev};S.assets=S.assets.filter(a=>!ids.includes(a.id));S.sel=[];S.modal=null;
+if(S.drawer&&ids.includes(S.drawer.id)){S.drawer=null;S.edit=false;S.draft=null}
+save();render();toast('Удалено записей: '+ids.length,'Записи удалены из реестра','d',true)}
+function addTag(field,value,editId){
+if(editId){const t=S.tags.find(x=>x.id===editId);if(t){t.field=field;t.value=value}}
+else{const ex=S.tags.find(x=>x.field===field);if(ex)ex.value=value;else S.tags.push({id:uid('F'),field:field,value:value})}
+S.av=null;S.sel=[];S.modal=null;refresh()}
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+if(S.rel&&!e.target.closest('#rel')&&!e.target.closest('[data-act="rel"]')&&!e.target.closest('[data-act="pick-open"]'))closeRel();
+const nav=e.target.closest('[data-nav]');
+if(nav){const p=nav.dataset.nav.split(':');hideTip();closeRel();
+if(p[0]==='asset')openDrawer(p[1],false);else if(p[0]==='svc')toast('Переход','Карточка службы: '+p[1],'s');else toast('Переход по связи',META[p[0]].one+' · '+META[p[0]].get(p[1]).n,'s');return}
+const t=e.target.closest('[data-act]');if(!t)return;
+const act=t.dataset.act,id=t.dataset.id,val=t.dataset.val,kind=t.dataset.kind,field=t.dataset.field;
+if(act!=='sel'&&act!=='sel-all')e.stopPropagation();
+if(!['rel','pick-open','rel-pick'].includes(act))setTimeout(hideTip,0);
+switch(act){
+case 'noop':toast('Навигация','В прототипе доступен реестр активов','s');break;
+case 'open':openDrawer(id,false);break;
+case 'edit':openDrawer(id,true);break;
+case 'new':newAsset();break;
+case 'dclose':S.drawer=null;S.edit=false;S.draft=null;closeRel();renderLayers();break;
+case 'cancel':S.edit=false;S.draft=null;closeRel();renderLayers();toast('Правки отменены','','s');break;
+case 'save-asset':saveAsset();break;
+case 'rel-asset':openDrawer(id,false);break;
+case 'del':{const a=A(id);S.modal={t:'del',ids:[id],title:'Удаление актива',text:'Актив «'+a.host+'» будет удалён из реестра.'};renderLayers();break}
+case 'b-del':S.modal={t:'del',ids:S.sel.slice(),title:'Массовое удаление',text:'Будет удалено активов: '+S.sel.length+'.'};renderLayers();break;
+case 'del-ok':delAssets(S.modal.ids);break;
+case 'mclose':S.modal=null;renderLayers();break;
+case 'b-edr':{const prev=S.assets.map(a=>({...a,nets:a.nets.slice(),iss:a.iss.slice(),oks:a.oks.slice(),bps:a.bps.slice()}));S.assets.forEach(a=>{if(S.sel.includes(a.id))a.edr=true});S.undo={assets:prev};toast('EDR отмечен','Обновлено записей: '+S.sel.length,'s',true);S.sel=[];save();refresh();break}
+case 'b-copy':{const prev=S.assets.map(a=>({...a,nets:a.nets.slice(),iss:a.iss.slice(),oks:a.oks.slice(),bps:a.bps.slice()}));const cl=S.assets.filter(a=>S.sel.includes(a.id)).map(a=>({...a,id:uid('a'),host:a.host.replace(/(\.[^.]+)?$/,'-copy$1'),nets:a.nets.slice(),iss:a.iss.slice(),oks:a.oks.slice(),bps:a.bps.slice()}));S.assets=S.assets.concat(cl);S.undo={assets:prev};S.sel=[];save();refresh();toast('Дублировано: '+cl.length,'Копии добавлены в реестр','s',true);break}
+case 'sel':{const i=S.sel.indexOf(id);i>=0?S.sel.splice(i,1):S.sel.push(id);refresh();break}
+case 'sel-all':{const r=rows(),all=r.every(x=>S.sel.includes(x.id));S.sel=all?[]:r.map(x=>x.id);refresh();break}
+case 'sel-none':S.sel=[];refresh();break;
+case 'sort':if(S.sort.k===id)S.sort.d*=-1;else{S.sort.k=id;S.sort.d=['host','ip','os'].includes(id)?1:-1}refresh();break;
+case 'dens':S.density=val;save();render();break;
+case 'view':{const v=S.views.find(x=>x.id===id);if(v){S.q=v.q;S.tags=v.tags.map(x=>({...x}));S.sort={...v.s};S.av=id;S.sel=[];render()}break}
+case 'view-del':S.views=S.views.filter(x=>x.id!==id);if(S.av===id)S.av=null;save();render();toast('Представление удалено','','s');break;
+case 'view-add':S.addingView=true;render();setTimeout(()=>{const x=$('#vName');if(x)x.focus()},30);break;
+case 'cols-open':S.modal={t:'cols',snap:{cols:{...S.cols},order:S.order.slice()}};closeRel();renderLayers();break;
+case 'cols-reset':S.cols={...DEF_VIS};S.order=DEF_ORDER.slice();$('#colList').innerHTML=colListHTML();a11y($('#colList'));refresh();break;
+case 'cols-cancel':if(S.modal&&S.modal.snap){S.cols=S.modal.snap.cols;S.order=S.modal.snap.order}S.modal=null;renderLayers();refresh();break;
+case 'cols-apply':S.modal=null;save();renderLayers();toast('Колонки применены','Порядок и видимость сохранены','s');break;
+case 'filter-open':S.modal={t:'filter',field:'os',value:'linux',editId:null};closeRel();renderLayers();break;
+case 'filter-apply':addTag(S.modal.field,S.modal.value,S.modal.editId);break;
+case 'tag-edit':{const tg=S.tags.find(x=>x.id===id);if(tg){S.modal={t:'filter',field:tg.field,value:tg.value,editId:id};renderLayers()}break}
+case 'tag-del':S.tags=S.tags.filter(x=>x.id!==id);S.av=null;refresh();break;
+case 'tags-clear':S.tags=[];S.av=null;S.sel=[];refresh();toast('Фильтры сброшены','','s');break;
+case 'rel':{const ids=id.split(',');const aid=kind==='svc'||kind==='fnd'?(META[kind].get(ids[0])||{}).a:null;
+openRel({kind:kind,ids:ids,mode:'view',assetId:aid,asset:aid&&A(aid)?A(aid).host.split('.')[0]:''},t);break}
+case 'rel-close':closeRel();break;
+case 'rel-go':{const k=S.rel.kind;closeRel();if(k==='svc'||k==='fnd')toast('Открыто',META[k].one+' · '+id,'s');else if(k==='asset')openDrawer(id,false);else toast('Переход по связи',META[k].one+' · '+META[k].get(id).n,'s');break}
+case 'rel-filter':{const ids=id.split(',');closeRel();addTag(kind,ids[0],null);toast('Фильтр добавлен',META[kind].one+': '+META[kind].get(ids[0]).n,'s');break}
+case 'pick-open':openRel({kind:kind,field:field,mode:'pick'},t);break;
+case 'pick-del':{if(!S.draft)break;const arr=S.draft[field]||[];const i=arr.indexOf(id);if(i>=0)arr.splice(i,1);
+if(field==='iss'){const d=derive(arr);S.draft.oks=d.oks;S.draft.bps=d.bps}
+renderLayers();if(S.rel)renderRel();break}
+case 'rel-pick':{if(!S.draft||!S.rel)break;const f=S.rel.field,arr=S.draft[f]||[];const i=arr.indexOf(id);i>=0?arr.splice(i,1):arr.push(id);S.draft[f]=arr;
+if(f==='iss'){const d=derive(arr);S.draft.oks=d.oks;S.draft.bps=d.bps}
+renderLayers();const l=$('#relList');if(l){l.innerHTML=relListHTML();a11y(l)}const c=$('#relCount');if(c)c.textContent='Выбрано '+arr.length+' из '+META[S.rel.kind].arr.length;break}
+case 'csv':{const r=rows(),head=['host','ip','os','criticality','owner','unit','networks','services','findings','bp','okii','is','edr','source','seen'];
+const lines=[head.join(',')].concat(r.map(a=>[a.host,a.ip,a.os,CRIT[a.crit].l,a.own,a.unit,a.nets.map(x=>NT(x).n).join('|'),svcOf(a.id).length,fndOf(a.id).length,a.bps.map(x=>BP(x).n).join('|'),a.oks.map(x=>OK(x).n).join('|'),a.iss.map(x=>IS(x).n).join('|'),a.edr?'yes':'no',SRC[a.src].l,a.seen].map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(',')));
+dl('efros-assets.csv','\uFEFF'+lines.join('\n'),'text/csv;charset=utf-8');toast('Выгружено',r.length+' активов в CSV','s');break}
+case 'undo':{if(S.undo){if(S.undo.assets)S.assets=S.undo.assets;S.undo=null;save();render();toast('Восстановлено','Состояние возвращено','s')}const p=t.closest('.toast');if(p)p.remove();break}
+case 'tclose':{const x=document.getElementById(id);if(x)x.remove();break}}});
+document.addEventListener('input',e=>{const el=e.target;
+if(el.dataset.f&&S.draft){S.draft[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;return}
+if(el.id==='q'){S.q=el.value;S.av=null;refresh();return}});
+document.addEventListener('change',e=>{const el=e.target;
+if(el.dataset.colchk){S.cols[el.dataset.colchk]=el.checked;refresh();return}
+if(el.dataset.f&&S.draft){S.draft[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;renderLayers();return}
+if(el.id==='fField'&&S.modal){S.modal.field=el.value;S.modal.value=FLD(el.value).vals()[0][0];renderLayers();return}
+if(el.id==='fValue'&&S.modal){S.modal.value=el.value;renderLayers();return}});
+document.addEventListener('keydown',e=>{
+if(e.key==='Escape'){hideTip();if(S.rel){closeRel();return}if(S.modal){if(S.modal.t==='cols'){S.cols=S.modal.snap.cols;S.order=S.modal.snap.order;refresh()}S.modal=null;renderLayers();return}if(S.edit){S.edit=false;S.draft=null;renderLayers();return}if(S.drawer){S.drawer=null;renderLayers()}return}
+if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();const g=$('#q');if(g)g.focus();return}
+if(e.key==='Enter'&&e.target.id==='vName'){const n=e.target.value.trim();if(!n){toast('Введите название','','w');return}
+const v={id:uid('V'),n:n,q:S.q,tags:S.tags.map(x=>({...x})),s:{...S.sort}};S.views.push(v);S.av=v.id;S.addingView=false;save();render();toast('Представление сохранено',n,'s');return}
+if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&(e.target.dataset.act||e.target.dataset.nav)&&!['BUTTON','INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){e.preventDefault();e.target.click()}});
+let dragV=null,dragC=null;
+document.addEventListener('dragstart',e=>{
+const c=e.target.closest('[data-col]');if(c){dragC=c.dataset.col;c.classList.add('drag');e.dataTransfer.effectAllowed='move';return}
+const v=e.target.closest('[data-view]');if(!v)return;dragV=v.dataset.view;v.classList.add('drag');e.dataTransfer.effectAllowed='move'});
+document.addEventListener('dragover',e=>{
+if(dragC){const c=e.target.closest('[data-col]');if(!c)return;e.preventDefault();document.querySelectorAll('.colrow.over').forEach(x=>x.classList.remove('over'));if(c.dataset.col!==dragC)c.classList.add('over');return}
+const v=e.target.closest('[data-view]');if(!v||!dragV)return;e.preventDefault();document.querySelectorAll('.vc.over').forEach(x=>x.classList.remove('over'));if(v.dataset.view!==dragV)v.classList.add('over')});
+document.addEventListener('drop',e=>{
+if(dragC){const c=e.target.closest('[data-col]');if(!c)return;e.preventDefault();const to=c.dataset.col;
+if(to!==dragC){const a=S.order.slice(),i=a.indexOf(dragC),j=a.indexOf(to);if(i>=0&&j>=0){const m=a.splice(i,1)[0];a.splice(j,0,m);S.order=a}}
+dragC=null;const l=$('#colList');if(l){l.innerHTML=colListHTML();a11y(l)}refresh();return}
+const v=e.target.closest('[data-view]');if(!v||!dragV)return;e.preventDefault();const to=v.dataset.view;
+if(to!==dragV){const a=S.views.slice(),i=a.findIndex(x=>x.id===dragV),j=a.findIndex(x=>x.id===to);if(i>=0&&j>=0){const m=a.splice(i,1)[0];a.splice(j,0,m);S.views=a;save()}}
+dragV=null;render();toast('Порядок изменён','Представления переставлены','s')});
+document.addEventListener('dragend',()=>{dragV=null;dragC=null;document.querySelectorAll('.vc,.colrow').forEach(x=>x.classList.remove('drag','over'))});
+/* ---------- init ---------- */
+load();
+if(!S.views.length)S.views=[
+{id:'v1',n:'Критичные без EDR',q:'',tags:[{id:'f1',field:'crit',value:'critical'},{id:'f2',field:'edr',value:'n'}],s:{k:'crit',d:1}},
+{id:'v2',n:'Windows · DMZ',q:'',tags:[{id:'f3',field:'os',value:'windows'},{id:'f4',field:'net',value:'n1'}],s:{k:'host',d:1}},
+{id:'v3',n:'Мульти-сети',q:'',tags:[],s:{k:'net',d:-1}}];
+render();
+})();
+</script>
+</body>
+</html>

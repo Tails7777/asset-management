@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Efros AM · Прототип (v11 · Полный факт)</title>
+<style>
+/* ============================================================
+   ТОКЕНЫ (Efros AM Design System v2.2)
+   ============================================================ */
+:root{
+  --bg:#0F111A; --surface:#141925; --surface2:#1E2536; --overlay:#1C2333;
+  --input:#0B0D14;
+  --txt:#F1F5F9; --txt2:#94A3B8; --label:#64748B; --muted:#475569;
+  --line:rgba(241,245,249,.08); --line2:rgba(241,245,249,.15);
+  --line3:rgba(241,245,249,.04); --line-calm:rgba(241,245,249,.10);
+  --accent-line:rgba(99,102,241,.22);
+  --btn:#1E3A8A; --btn-hi:#26479E; --btn-soft:rgba(99,102,241,.12);
+  --indigo:#6366F1; --indigo-hi:#818CF8;
+  --ok:#10B981; --warn:#F59E0B; --bad:#F43F5E; --info:#38BDF8;
+  --purple:#8B5CF6; --cyan:#22D3EE;
+  --mono:'JetBrains Mono','SF Mono',Consolas,monospace;
+  --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --radius:8px; --shadow:0 4px 6px -1px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;display:flex;overflow:hidden;}
+svg{display:block}
+button{font-family:inherit}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:rgba(241,245,249,.05);border-radius:20px}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:20px;border:3px solid transparent;background-clip:padding-box}
+
+/* Утилиты */
+.fl{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.02em;color:var(--label);font-weight:600;margin-bottom:8px;}
+.inp{width:100%;height:32px;border-radius:6px;border:1px solid var(--line);background:var(--input);color:var(--txt);padding:0 12px;font-size:13px;font-family:var(--sans);outline:none;transition:border-color .15s,box-shadow .15s;}
+.inp:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+.inp::placeholder{color:var(--muted)}
+.inp.sm{height:28px;font-size:12px}
+select.inp{cursor:pointer;appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236C7599' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+
+/* Иконочные кнопки */
+.ibtn{width:32px;height:32px;border-radius:6px;flex:none;border:1px solid transparent;background:transparent;color:var(--txt2);display:grid;place-items:center;cursor:pointer;transition:all .15s;position:relative;}
+.ibtn svg{width:16px;height:16px;stroke-width:1.75}
+.ibtn:hover{background:var(--btn-soft);color:var(--indigo-hi);border-color:var(--accent-line)}
+.ibtn:active{transform:translateY(1px)}
+.ibtn.primary{background:var(--btn);color:#fff;border-color:transparent}
+.ibtn.primary:hover{background:var(--btn-hi);color:#fff}
+.ibtn.ghost{border-color:var(--line2)}
+.ibtn.danger:hover{color:var(--bad);background:rgba(244,63,94,.12);border-color:rgba(244,63,94,.3)}
+.ibtn.xs{width:24px;height:24px;border-radius:4px}
+.ibtn.xs svg{width:13px;height:13px}
+.ibtn:disabled{opacity:.38;cursor:not-allowed;pointer-events:none}
+[data-tip]{position:relative}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);background:var(--overlay);color:var(--txt);border:1px solid var(--line2);border-radius:4px;padding:4px 8px;font-size:11.5px;font-weight:600;white-space:nowrap;pointer-events:none;z-index:300;}
+
+/* Текстовые кнопки */
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 18px;border-radius:6px;border:1px solid var(--line2);background:transparent;color:var(--txt2);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;}
+.btn svg{width:15px;height:15px;stroke-width:2;}
+.btn:hover{background:var(--btn-soft);border-color:var(--accent-line);color:var(--indigo-hi);}
+.btn.primary{background:var(--btn);border-color:transparent;color:#fff;}
+.btn.primary:hover{background:var(--btn-hi);color:#fff;}
+.btn:disabled{opacity:.38;cursor:not-allowed;pointer-events:none;}
+.cond-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;border:1px solid var(--line-calm);background:var(--surface);color:var(--txt2);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:.04em;}
+.cond-btn:hover{background:var(--btn-soft);border-color:var(--accent-line);color:var(--indigo-hi);}
+.cond-btn.primary{background:transparent;border-color:var(--indigo);color:var(--indigo-hi);}
+.cond-btn.on{background:var(--btn-soft);border-color:var(--accent-line);color:var(--indigo-hi);}
+
+/* Layout */
+.sidebar{width:260px;flex:none;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;}
+.brand{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;letter-spacing:-.02em;}
+.brand-icon{width:24px;height:24px;border-radius:6px;background:linear-gradient(135deg,var(--indigo),var(--cyan));display:grid;place-items:center;color:#fff;}
+.nav{padding:12px 10px;flex:1;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:6px;color:var(--txt2);font-size:13px;cursor:pointer;transition:all .15s;margin-bottom:2px;}
+.nav-item:hover{background:var(--surface2);color:var(--txt);}
+.nav-item.on{background:var(--btn-soft);color:var(--indigo-hi);font-weight:600;}
+.nav-item svg{width:16px;height:16px;flex:none;stroke-width:1.75}
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--bg);}
+.header{height:56px;flex:none;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 24px;justify-content:space-between;background:var(--surface);}
+.header h2{margin:0;font-size:16px;font-weight:600;}
+.content{padding:24px;overflow-y:auto;flex:1;}
+.content.ws{padding:16px;overflow:hidden;}
+
+/* Карточки */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px;cursor:pointer;transition:all .15s;}
+.card:hover{border-color:var(--accent-line);background:var(--surface2);}
+.card h3{margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--txt);display:flex;align-items:center;gap:8px;}
+.card p{margin:0;font-size:12px;color:var(--txt2);}
+.card-meta{display:flex;gap:12px;margin-top:10px;font-size:11px;color:var(--label);font-family:var(--mono);}
+.chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase;background:var(--btn-soft);border:1px solid var(--accent-line);color:var(--indigo-hi);}
+
+/* Модальные окна */
+.modal-overlay{position:fixed;inset:0;background:rgba(8,11,16,.74);backdrop-filter:blur(4px);z-index:100;display:none;place-items:center;padding:20px;}
+.modal-overlay.on{display:grid;}
+.modal{width:1120px;max-width:100%;background:var(--surface);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:92vh;overflow:hidden;animation:pop .2s;}
+@keyframes pop{from{transform:scale(.98);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.modal-h h3{margin:0;font-size:16px;font-weight:600;}
+.modal-b{display:grid;grid-template-columns:400px 1fr;flex:1;min-height:0;overflow:hidden;}
+.modal-f{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:12px;justify-content:flex-end;align-items:center;background:var(--surface);}
+.pane-left{padding:20px;overflow-y:auto;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;}
+.pane-right{padding:20px;overflow-y:auto;background:var(--surface2);}
+
+/* Переключатель */
+.sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;user-select:none}
+.sw-t{width:34px;height:20px;border-radius:10px;flex:none;background:var(--surface2);border:1px solid var(--line);position:relative;transition:background .2s,border-color .2s;}
+.sw-t::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--txt2);transition:transform .2s,background .2s;}
+.sw.on .sw-t{background:var(--btn);border-color:var(--btn)}
+.sw.on .sw-t::after{transform:translateX(14px);background:#fff}
+
+/* Конструктор условий */
+.c-object{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;gap:8px;}
+.c-cond{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line3);}
+.c-cond:first-of-type{border-top:none;padding-top:0;}
+.c-cond select.inp, .c-cond .inp{height:28px;font-size:12px;}
+.c-conds-list{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
+
+/* Строки выбора / чекбоксы */
+.sel-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line3);cursor:pointer;}
+.sel-row:hover{background:rgba(241,245,249,.03);}
+.sel-row.sel{background:rgba(99,102,241,.08);}
+input[type=checkbox]{appearance:none;width:15px;height:15px;border-radius:4px;border:1.5px solid var(--line2);background:rgba(11,13,20,.6);cursor:pointer;position:relative;flex:none;}
+input[type=checkbox]:checked{background:var(--indigo);border-color:var(--indigo)}
+input[type=checkbox]:checked::after{content:'';position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+input[type=checkbox]:indeterminate{background:var(--warn);border-color:var(--warn)}
+input[type=checkbox]:indeterminate::after{content:'';position:absolute;left:3px;top:6px;width:7px;height:2px;background:#fff;}
+
+/* Матрица покрытия */
+.matrix{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;}
+.matrix th{text-align:left;padding:8px;color:var(--label);font-weight:600;border-bottom:1px solid var(--line);vertical-align:top;}
+.matrix td{padding:8px;border-bottom:1px solid var(--line3);vertical-align:top;}
+.matrix .ok{color:var(--ok);font-weight:600;}
+.matrix .bad{color:var(--bad);font-weight:600;}
+.th-name{font-size:11px;color:var(--txt);font-weight:600;line-height:1.3;}
+.th-cat{font-size:10px;color:var(--indigo-hi);font-weight:600;margin-top:2px;}
+.th-file{font-family:var(--mono);font-size:9.5px;color:var(--label);margin-top:1px;font-weight:400;}
+.matrix-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:var(--txt2);margin-top:10px;padding:8px 10px;background:var(--input);border:1px solid var(--line3);border-radius:6px;}
+.matrix-legend b.ok{color:var(--ok);}
+.matrix-legend b.bad{color:var(--bad);}
+
+/* Пагинация */
+.pager{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--label);}
+.pager .pg-btn{min-width:26px;height:24px;padding:0 6px;border-radius:4px;border:1px solid var(--line-calm);background:var(--input);color:var(--txt2);cursor:pointer;font-family:var(--mono);font-size:11px;}
+.pager .pg-btn:hover:not(:disabled){background:var(--btn-soft);border-color:var(--accent-line);color:var(--indigo-hi)}
+.pager .pg-btn.on{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.pager .pg-btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* Категории / статусы */
+.cat-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600;background:var(--btn-soft);border:1px solid var(--accent-line);color:var(--indigo-hi);white-space:nowrap;}
+.ftype{font-family:var(--mono);font-size:10px;color:var(--label);white-space:nowrap;}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:10px;border:1px solid;white-space:nowrap;flex:none;}
+.pill.ok{color:var(--ok);background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3);}
+.pill.warn{color:var(--warn);background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);}
+.pill.bad{color:var(--bad);background:rgba(244,63,94,.1);border-color:rgba(244,63,94,.3);}
+
+/* Детали покрытия актива */
+.asset-det{background:var(--input);border-bottom:1px solid var(--line3);padding:8px 12px 10px 38px;display:flex;flex-direction:column;gap:7px;}
+.asset-det-h{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--label);font-weight:700;}
+.det-row{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;}
+.det-ico{font-weight:700;flex:none;width:14px;text-align:center;}
+.det-ico.ok{color:var(--ok);}
+.det-ico.bad{color:var(--bad);}
+.det-name{color:var(--txt);font-weight:500;}
+.det-sub{font-size:10.5px;color:var(--label);margin-top:1px;}
+.det-sub code{font-family:var(--mono);font-size:10px;color:var(--txt2);background:var(--surface2);padding:0 4px;border-radius:3px;}
+.det-sub .miss{color:var(--bad);}
+.det-sub .have{color:var(--ok);}
+
+/* Раздел Активы */
+.asset-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px;}
+.asset-card-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.asset-file-list{display:flex;flex-direction:column;gap:6px;}
+.asset-file-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 10px;background:var(--surface2);border-radius:6px;font-size:12px;}
+.badge-cat{font-size:10px;padding:2px 6px;border-radius:4px;font-family:var(--mono);background:var(--input);border:1px solid var(--line);color:var(--label);}
+
+/* Список требований в политике */
+.req-list{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px;}
+.req-row{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:var(--surface2);border-radius:6px;}
+.req-name{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.req-conds{font-size:11px;color:var(--txt2);margin-top:3px;font-family:var(--mono);}
+
+/* ============================================================
+   РАБОЧЕЕ ПРОСТРАНСТВО ПРОВЕРКИ (одна страница, 3 панели)
+   ============================================================ */
+#page-wizard{height:100%;}
+.wizard-page{height:100%;display:flex;flex-direction:column;gap:14px;min-height:0;}
+.ws-toolbar{display:flex;align-items:center;gap:12px;flex:none;flex-wrap:wrap;}
+.ws-grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(400px,1.35fr) minmax(300px,1fr);gap:14px;flex:1;min-height:0;}
+.ws-panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+.ws-panel-h{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--txt2);flex:none;}
+.ws-panel-b{flex:1;min-height:0;overflow-y:auto;}
+.ws-panel-f{padding:8px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--label);display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;}
+.ws-tools{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line3);flex:none;flex-wrap:wrap;align-items:center;}
+.ws-matrix-wrap{overflow:auto;max-height:250px;border-bottom:1px solid var(--line3);flex:none;padding:0 12px 10px;}
+.ws-matrix-wrap .matrix{min-width:520px;}
+.basket-empty{padding:30px 16px;text-align:center;color:var(--label);font-size:11.5px;line-height:1.6;}
+
+/* Итоговая панель */
+.plan-stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.sum-asset{border:1px solid var(--line);border-radius:6px;margin-bottom:10px;overflow:hidden;}
+.sum-asset-h{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surface2);font-family:var(--mono);font-size:11.5px;font-weight:600;}
+.sum-row{display:flex;gap:8px;padding:6px 10px;border-top:1px solid var(--line3);font-size:11.5px;align-items:flex-start;}
+.sum-ico{flex:none;width:14px;text-align:center;font-weight:700;}
+.sum-ico.ok{color:var(--ok);} .sum-ico.bad{color:var(--bad);} .sum-ico.warn{color:var(--warn);}
+.sum-name{font-weight:500;}
+.sum-sub{font-size:10.5px;color:var(--label);margin-top:1px;}
+.sum-sub code{font-family:var(--mono);font-size:10px;color:var(--txt2);background:var(--surface2);padding:0 4px;border-radius:3px;}
+.report-note{font-size:11px;color:var(--txt2);margin-top:8px;padding:8px 10px;border:1px dashed var(--line2);border-radius:6px;}
+.report-note b{color:var(--warn);}
+
+/* Критичность актива */
+.crit{font-size:9.5px;padding:1px 6px;border-radius:3px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
+.crit.critical{color:var(--bad);background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.3);}
+.crit.high{color:var(--warn);background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);}
+.crit.medium{color:var(--info);background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);}
+.crit.low{color:var(--txt2);background:rgba(148,163,184,.1);border:1px solid var(--line2);}
+/* Фильтры-теги */
+.f-tags{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line3);flex:none;}
+.f-tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 5px 3px 9px;border-radius:5px;background:var(--btn-soft);border:1px solid var(--accent-line);color:var(--indigo-hi);font-weight:600;}
+.f-tag .f-x{width:16px;height:16px;border:none;background:transparent;color:var(--indigo-hi);cursor:pointer;display:grid;place-items:center;border-radius:3px;font-size:12px;line-height:1;}
+.f-tag .f-x:hover{background:rgba(244,63,94,.2);color:var(--bad);}
+/* Сворачивание панелей */
+.ws-rail{display:none;flex-direction:column;align-items:center;gap:12px;padding:10px 0;height:100%;}
+.ws-panel.collapsed > *:not(.ws-rail){display:none!important;}
+.ws-panel.collapsed .ws-rail{display:flex;}
+.ws-rail-label{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--txt2);}
+.ws-rail .ftype{writing-mode:vertical-rl;transform:rotate(180deg);}
+
+@media (max-width:1100px){
+  .ws-grid{grid-template-columns:1fr;overflow-y:auto;}
+  .ws-panel{min-height:360px;}
+  .content.ws{overflow-y:auto;}
+}
+
+.hidden{display:none!important;}
+
+/* Таблица отчета */
+.report-table-container {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 140px);
+}
+.report-toolbar {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface2);
+  flex-wrap: wrap;
+}
+.report-filters-bar {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line3);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--surface);
+  min-height: 40px;
+}
+.report-table-wrap {
+  flex: 1;
+  overflow: auto;
+}
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.report-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--label);
+  font-weight: 600;
+  text-align: left;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  z-index: 10;
+  white-space: nowrap;
+}
+.report-table td {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line3);
+  color: var(--txt2);
+  vertical-align: top;
+}
+.report-table tr:hover td {
+  background: rgba(241,245,249,0.03);
+  color: var(--txt);
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.status-badge.ok { background: rgba(16,185,129,0.1); color: var(--ok); }
+.status-badge.na { background: rgba(100,116,139,0.1); color: var(--label); border: 1px solid var(--line2); }
+.status-badge.fail { background: rgba(244,63,94,0.1); color: var(--bad); }
+.status-badge.unsel { background: rgba(245,158,11,0.1); color: var(--warn); }
+
+.code-block {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  background: var(--input);
+  padding: 6px 8px;
+  border-radius: 4px;
+  color: var(--txt);
+  border: 1px solid var(--line3);
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.rec-block {
+  font-size: 11px;
+  color: var(--bad);
+  margin-top: 4px;
+  padding: 4px 6px;
+  background: rgba(244,63,94,0.05);
+  border-radius: 4px;
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg>
+    </div>
+    Efros AM
+  </div>
+  <div class="nav">
+    <div class="nav-item on" data-page="policies">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5h9M9 12h9M9 19h9M4 5l1.5 1.5L8 4M4 12l1.5 1.5L8 11M4 19l1.5 1.5L8 18"/></svg>
+      Политики
+    </div>
+    <div class="nav-item" data-page="checks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM9 12l2 2 4-4"/></svg>
+      Проверки
+    </div>
+    <div class="nav-item" data-page="assets">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 4h18v6H3zM3 14h18v6H3z"/></svg>
+      Активы
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="header">
+    <h2 id="page-title">Политики безопасности</h2>
+    <button class="ibtn primary" id="btn-create" data-tip="Создать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+
+  <div class="content">
+    <!-- Страница: Политики -->
+    <div id="page-policies">
+      <div id="policies-container"></div>
+    </div>
+
+    <!-- Страница: Проверки (история) -->
+    <div id="page-checks" class="hidden">
+      <p style="color:var(--label);font-size:12px;margin-bottom:16px;">История запусков проверок. Нажмите «＋», чтобы создать новую.</p>
+      <div id="checks-container"></div>
+    </div>
+
+    <!-- Страница: Результаты проверки -->
+    <div id="page-report" class="hidden">
+      <div class="report-table-container">
+        <div class="report-toolbar">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <button class="btn" onclick="switchPage('checks')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="16" height="16"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+              Назад
+            </button>
+            <h3 id="report-title" style="margin:0;font-size:14px;font-weight:600;">Отчет</h3>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input class="inp sm" id="report-search" placeholder="Быстрый поиск..." style="width:200px;">
+            <button class="btn" id="btn-open-filters" onclick="openReportFilters()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="16" height="16"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/></svg>
+              Фильтры
+            </button>
+            <button class="btn primary" id="btn-export-csv">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="16" height="16"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Экспорт CSV
+            </button>
+          </div>
+        </div>
+        <div class="report-filters-bar" id="report-active-filters">
+          <!-- Теги фильтров -->
+        </div>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th style="width:15%">Актив</th>
+                <th style="width:20%">Требование</th>
+                <th style="width:10%">Статус</th>
+                <th style="width:20%">Условия</th>
+                <th style="width:15%">Факт (из файла)</th>
+                <th style="width:20%">Рекомендации</th>
+              </tr>
+            </thead>
+            <tbody id="report-tbody">
+              <!-- Rows generated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Страница: Активы -->
+    <div id="page-assets" class="hidden">
+      <div id="assets-container"></div>
+    </div>
+
+    <!-- Страница: Рабочее пространство проверки -->
+    <div id="page-wizard" class="hidden">
+      <div class="wizard-page">
+        <div class="ws-toolbar">
+          <button class="btn" id="ws-back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+            К проверкам
+          </button>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="fl" style="margin:0;">Политика</span>
+            <select class="inp" id="ws-policy" style="width:340px;"></select>
+          </div>
+          <span id="ws-totals" style="margin-left:auto;font-size:12px;color:var(--txt2);font-family:var(--mono);"></span>
+        </div>
+
+        <div class="ws-grid">
+          <!-- Панель 1: Активы -->
+          <div class="ws-panel" id="panel-assets">
+            <div class="ws-rail">
+              <button class="ibtn xs" data-tip="Развернуть панель" onclick="togglePanel('assets')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+              <span class="ws-rail-label">Активы</span>
+              <span class="ftype" id="rail-assets-cnt"></span>
+            </div>
+            <div class="ws-panel-h">
+              <span>1 · Активы</span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span class="ftype" id="ws-asset-cnt"></span>
+                <button class="ibtn xs" data-tip="Свернуть панель" onclick="togglePanel('assets')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3zM9 3v18"/></svg>
+                </button>
+              </span>
+            </div>
+            <div class="ws-tools">
+              <span id="ws-asset-mode" style="display:flex;gap:4px;">
+                <button class="cond-btn on" data-mode="asset">Актив</button>
+                <button class="cond-btn" data-mode="group">Группа</button>
+              </span>
+            </div>
+            <div class="f-tags hidden" id="ws-filter-tags"></div>
+            <div class="ws-tools">
+              <button class="ibtn ghost" id="ws-filter-open" data-tip="Добавить фильтр">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/></svg>
+              </button>
+              <input class="inp sm" id="ws-asset-search" placeholder="Поиск по имени..." style="flex:1;min-width:120px;">
+              <button class="cond-btn" onclick="selectAllAssets(true)" data-tip="Выбрать все по фильтру">Все</button>
+              <button class="cond-btn" onclick="selectAllAssets(false)">Сброс</button>
+            </div>
+            <div class="ws-panel-b" id="ws-asset-list"></div>
+            <div class="ws-panel-f"><div class="pager" id="ws-asset-pager"></div><span>Выбрано <b id="ws-asset-sel">0</b></span></div>
+          </div>
+
+          <!-- Панель 2: Файлы -->
+          <div class="ws-panel" id="panel-files">
+            <div class="ws-rail">
+              <button class="ibtn xs" data-tip="Развернуть панель" onclick="togglePanel('files')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+              <span class="ws-rail-label">Файлы</span>
+              <span class="ftype" id="rail-files-cnt"></span>
+            </div>
+            <div class="ws-panel-h">
+              <span>2 · Файлы</span>
+              <span style="display:flex;gap:4px;align-items:center;">
+                <button class="cond-btn" id="ws-matrix-toggle" onclick="toggleMatrix()">Матрица ▾</button>
+                <button class="cond-btn" id="ws-sort-toggle" onclick="toggleFileSort()" data-tip="Сортировка по дате загрузки">Дата ↓</button>
+                <button class="ibtn xs" data-tip="Свернуть панель" onclick="togglePanel('files')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3zM9 3v18"/></svg>
+                </button>
+              </span>
+            </div>
+            <div id="ws-matrix-wrap" class="ws-matrix-wrap"></div>
+            <div class="ws-tools">
+              <input class="inp sm" id="ws-file-search" placeholder="Поиск файла..." style="flex:1;min-width:120px;">
+              <button class="cond-btn" onclick="selectAllFiles(true)">Все</button>
+              <button class="cond-btn" onclick="selectAllFiles(false)">Сброс</button>
+            </div>
+            <div class="ws-panel-b" id="ws-file-list"></div>
+            <div class="ws-panel-f"><div class="pager" id="ws-file-pager"></div><span>Выбрано <b id="ws-file-sel">0</b></span></div>
+          </div>
+
+          <!-- Панель 3: Итог -->
+          <div class="ws-panel" id="panel-summary">
+            <div class="ws-rail">
+              <button class="ibtn xs" data-tip="Развернуть панель" onclick="togglePanel('summary')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+              <span class="ws-rail-label">Итог</span>
+              <span class="ftype" id="rail-summary-cnt"></span>
+            </div>
+            <div class="ws-panel-h">
+              <span>3 · Итог</span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span class="ftype" id="ws-sum-cnt"></span>
+                <button class="ibtn xs" data-tip="Свернуть панель" onclick="togglePanel('summary')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3zM9 3v18"/></svg>
+                </button>
+              </span>
+            </div>
+            <div class="ws-panel-b" id="ws-summary" style="padding:12px;"></div>
+            <div class="ws-panel-f" style="padding:10px 12px;">
+              <button class="btn primary" id="ws-run" style="justify-content:center;" onclick="runCheck()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6L9 17l-5-5"/></svg>
+                Запустить проверку
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА: КОНСТРУКТОР ТРЕБОВАНИЯ -->
+<div class="modal-overlay" id="modal-req">
+  <div class="modal">
+    <div class="modal-h">
+      <h3 id="modal-req-title">Добавление требования</h3>
+      <button class="ibtn" data-close="modal-req"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-b">
+      <div class="pane-left">
+        <div>
+          <label class="fl" style="margin-bottom:0;display:flex;align-items:center;justify-content:space-between;">
+            <span>Статус</span>
+            <span class="sw on" id="sw-status" role="switch" aria-checked="true" tabindex="0">
+              <span class="sw-t"></span>
+              <span style="font-size:11px;color:var(--label);text-transform:none;letter-spacing:0;">Включено</span>
+            </span>
+          </label>
+        </div>
+        <div><label class="fl">Наименование <span style="color:var(--bad)">*</span></label><input class="inp" id="req-name" type="text" placeholder="Например: Проверка прав на /etc/shadow"></div>
+        <div><label class="fl">Категория</label>
+          <select class="inp" id="req-cat">
+            <option value="os">ОС</option>
+            <option value="access">Права доступа (конфиг)</option>
+            <option value="file_perm">Права на файл</option>
+            <option value="dir_perm">Права на каталог</option>
+            <option value="soft">ПО</option>
+          </select>
+        </div>
+        <div><label class="fl">Критичность</label>
+          <select class="inp" id="req-sev"><option>Средняя</option><option>Высокая</option><option>Критическая</option></select>
+        </div>
+        <div><label class="fl">Обоснование</label><input class="inp" id="req-just" type="text" placeholder="Почему это важно"></div>
+      </div>
+      <div class="pane-right">
+        <label class="fl">Объект проверки</label>
+        <p style="font-size:11.5px;color:var(--txt2);margin:0 0 10px;">
+          В требовании — <b style="color:var(--txt);">один объект</b> (определяется категорией слева).
+          Добавьте к нему несколько условий по атрибутам, например «Название» и «Версия».
+        </p>
+        <div class="c-object">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <select class="inp" id="req-obj-type" style="width:auto;font-weight:600;"></select>
+            <span class="ftype">один объект на требование</span>
+          </div>
+          <div class="c-conds-list" id="req-conds"></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--line2);padding-top:10px;">
+            <button class="cond-btn primary" id="btn-add-cond">
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              Условие
+            </button>
+            <span style="font-size:11px;color:var(--label);margin-left:auto;">Соединять условия:</span>
+            <span id="req-logic-toggle" style="display:flex;gap:4px;">
+              <button class="cond-btn on" data-logic="AND">И</button>
+              <button class="cond-btn" data-logic="OR">ИЛИ</button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="ibtn ghost" data-close="modal-req" data-tip="Отменить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      <button class="ibtn primary" id="btn-save-req" data-tip="Сохранить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6L9 17l-5-5"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА: СОЗДАНИЕ ФАЙЛА ДЛЯ АКТИВА -->
+<div class="modal-overlay" id="modal-file">
+  <div class="modal" style="width:500px;">
+    <div class="modal-h">
+      <h3>Добавить файл в актив</h3>
+      <button class="ibtn" data-close="modal-file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div style="padding:20px; display:flex; flex-direction:column; gap:16px;">
+      <div><label class="fl">Имя файла</label><input class="inp" id="file-name-input" type="text" placeholder="Например: os-release"></div>
+      <div>
+        <label class="fl">Категория (строго по требованию)</label>
+        <select class="inp" id="file-cat-input">
+          <option value="os-release">ОС (os-release)</option>
+          <option value="conf">Права доступа (conf)</option>
+          <option value="perm_stat">Права на файл (perm_stat)</option>
+          <option value="dir_stat">Права на каталог (dir_stat)</option>
+          <option value="pkg">ПО (pkg)</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="ibtn ghost" data-close="modal-file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      <button class="ibtn primary" id="btn-save-file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6L9 17l-5-5"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА: ДОБАВЛЕНИЕ ФИЛЬТРА АКТИВОВ -->
+<div class="modal-overlay" id="modal-filter">
+  <div class="modal" style="width:420px;">
+    <div class="modal-h">
+      <h3>Добавить фильтр активов</h3>
+      <button class="ibtn" data-close="modal-filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div style="padding:20px;display:flex;flex-direction:column;gap:16px;">
+      <div><label class="fl">Поле</label><select class="inp" id="mf-field"></select></div>
+      <div><label class="fl">Значение</label><select class="inp" id="mf-value"></select></div>
+      <p style="font-size:11px;color:var(--label);margin:0;">Фильтры объединяются по «И» и показываются тегами. Кнопка «Все» выберет активы, прошедшие фильтр.</p>
+    </div>
+    <div class="modal-f">
+      <button class="btn" data-close="modal-filter">Отмена</button>
+      <button class="btn primary" id="mf-add">Добавить фильтр</button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА: ФИЛЬТРЫ ОТЧЕТА -->
+<div class="modal-overlay" id="modal-report-filters">
+  <div class="modal" style="width:500px;">
+    <div class="modal-h">
+      <h3>Фильтры отчета</h3>
+      <button class="ibtn" data-close="modal-report-filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div style="padding:20px;display:flex;flex-direction:column;gap:16px;">
+      <div>
+        <label class="fl">Активы</label>
+        <select class="inp" id="rf-assets" multiple size="4" style="height:auto;padding:4px;">
+          <!-- Options filled by JS -->
+        </select>
+        <div style="font-size:10px;color:var(--label);margin-top:4px;">Удерживайте Ctrl/Cmd для выбора нескольких</div>
+      </div>
+      <div>
+        <label class="fl">Статус</label>
+        <select class="inp" id="rf-status">
+          <option value="">Все статусы</option>
+          <option value="ok">Успешно</option>
+          <option value="fail">Не успешно</option>
+          <option value="na">Не применимо</option>
+          <option value="unsel">Не проверено</option>
+        </select>
+      </div>
+      <div>
+        <label class="fl">Требование</label>
+        <select class="inp" id="rf-req">
+          <option value="">Все требования</option>
+          <!-- Options filled by JS -->
+        </select>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="btn" onclick="clearReportFilters()">Сбросить</button>
+      <button class="btn primary" onclick="applyReportFilters()">Применить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============================================================
+     СПРАВОЧНИКИ
+     ============================================================ */
+  const CAT_TO_FILE_TYPE = { 'os':'os-release','access':'conf','file_perm':'perm_stat','dir_perm':'dir_stat','soft':'pkg' };
+  const CAT_LABELS = { 'os':'ОС','access':'Права доступа (конфиг)','file_perm':'Права на файл','dir_perm':'Права на каталог','soft':'ПО' };
+  const FILE_TYPE_LABELS = { 'os-release':'ОС','conf':'Права доступа','perm_stat':'Права на файл','dir_stat':'Права на каталог','pkg':'ПО' };
+  const ALLOWED_OBJECTS = { 'os':['os'],'access':['file_content'],'file_perm':['file_perm'],'dir_perm':['dir_perm'],'soft':['soft'] };
+  const OBJ_LABELS = { 'os':'ОС','file_content':'Файл','file_perm':'Права на файл','dir_perm':'Права на каталог','soft':'ПО' };
+  const OBJECT_TYPES = {
+    'os':{attrs:['Семейство','Название','Версия']},
+    'file_content':{attrs:['Значение','Существование']},
+    'file_perm':{attrs:['Права доступа','Владелец','Группа']},
+    'dir_perm':{attrs:['Права доступа','Владелец','Группа']},
+    'soft':{attrs:['Имя','Версия']}
+  };
+  const OPERATORS = ['Равно','Не равно','Содержит','Регулярное выражение'];
+
+  const DB = {
+    policies: [
+      { id:'p1', name:'Базовая безопасность Linux', code:'POL-LINUX-BASE', desc:'Версия ОС, права доступа и список ПО на Linux-серверах.', reqs:[
+        { id:'req-d1', name:'Версия ОС не ниже заданной', cat:'os', sev:'Высокая', logic:'AND', conditions:[
+          {attr:'Семейство',op:'Равно',val:'debian'},{attr:'Версия',op:'Содержит',val:'12'} ]},
+        { id:'req-d2', name:'Права на /etc/shadow', cat:'file_perm', sev:'Критическая', logic:'AND', conditions:[
+          {attr:'Права доступа',op:'Равно',val:'0640'},{attr:'Владелец',op:'Равно',val:'root'} ]},
+        { id:'req-d3', name:'Список установленного ПО', cat:'soft', sev:'Средняя', logic:'AND', conditions:[
+          {attr:'Имя',op:'Содержит',val:'openssl'} ]}
+      ]},
+      { id:'p2', name:'Базовая безопасность Windows', code:'POL-WIN-BASE', desc:'Версия ОС и права доступа на Windows-хостах.', reqs:[
+        { id:'req-d4', name:'Версия Windows', cat:'os', sev:'Высокая', logic:'AND', conditions:[
+          {attr:'Название',op:'Содержит',val:'Windows Server 2019'} ]},
+        { id:'req-d5', name:'Политика безопасности (secpol)', cat:'access', sev:'Критическая', logic:'AND', conditions:[
+          {attr:'Значение',op:'Содержит',val:'MinimumPasswordLength=12'} ]}
+      ]}
+    ],
+    assets: [
+      { id:'a1', name:'srv-db-01.corp.local', os:'linux', type:'БД', criticality:'Критическая', files:[
+        {id:'f1',name:'os-release',type:'os-release',uploadedAt:'2026-02-01', mockContent:'ID=debian\nVERSION_ID=12\nPRETTY_NAME=Debian GNU/Linux 12 (bookworm)'},
+        {id:'f2',name:'shadow.json',type:'perm_stat',uploadedAt:'2026-02-02', mockContent:'mode=0640\nowner=root\ngroup=root'},
+        {id:'f3',name:'packages.pkg',type:'pkg',uploadedAt:'2026-02-03', mockContent:'openssl\nopenssl-3.0.1\nlibssl3'}
+      ] },
+      { id:'a2', name:'srv-web-01.corp.local', os:'linux', type:'Web', criticality:'Высокая', files:[
+        {id:'f4',name:'os-release',type:'os-release',uploadedAt:'2026-02-01', mockContent:'ID=ubuntu\nVERSION_ID=22.04\nPRETTY_NAME=Ubuntu 22.04 LTS'},
+        {id:'f5',name:'httpd.conf',type:'conf',uploadedAt:'2026-02-02', mockContent:'ServerRoot "/etc/httpd"\nListen 80'}
+      ] },
+      { id:'a3', name:'dc-01.corp.local', os:'win', type:'DC', criticality:'Критическая', files:[
+        {id:'f6',name:'os-release',type:'os-release',uploadedAt:'2026-02-01', mockContent:'OS=Windows\nEdition=Server 2019 Datacenter\nVersion=10.0.17763'}
+      ] },
+      { id:'a4', name:'ca-01.corp.local', os:'win', type:'PKI', criticality:'Критическая', files:[
+        {id:'f7',name:'os-release',type:'os-release',uploadedAt:'2026-02-01', mockContent:'OS=Windows\nEdition=Server 2019 Standard\nVersion=10.0.17763'},
+        {id:'f8',name:'secpol.conf',type:'conf',uploadedAt:'2026-02-02', mockContent:'MinimumPasswordLength=14\nPasswordComplexity=1'}
+      ] },
+      { id:'a5', name:'legacy-srv.corp.local', os:'linux', type:'Legacy', criticality:'Средняя', files:[] },
+      { id:'a6', name:'test-srv.corp.local', os:'win', type:'Test', criticality:'Низкая', files:[] }
+    ],
+    groups: [ {id:'g1',name:'DMZ',assetIds:['a1','a2']}, {id:'g2',name:'Windows',assetIds:['a3','a4']} ],
+    checks: [ {id:'c0', title:'Аудит DMZ', policy:'Базовая безопасность Linux', date:'10.12.2026', assets:2, ok:5, miss:1, unsel:0} ]
+  };
+
+  /* ============================================================
+     СОСТОЯНИЕ / ХЕЛПЕРЫ
+     ============================================================ */
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const fmtDate = iso => { const [y,m,d] = String(iso).split('-'); return d && m && y ? `${d}.${m}.${y}` : iso; };
+  const today = () => fmtDate(new Date().toISOString().split('T')[0]);
+  const PAGE_SIZE = 8;
+
+  let currentPolicyId = null;
+  let currentAssetForFile = null;
+  const expandedPolicies = new Set(['p1','p2']);
+  let reqLogic = 'AND';
+  let lastPolicyId = null;
+
+  let wizState = null;
+  function freshWizState(){
+    return { policy:null, mode:'asset', assetPage:1, filePage:1, assetQuery:'', fileQuery:'',
+      fileSortDesc:true, matrixOpen:true, filters:[], collapsed:{assets:false,files:false,summary:false},
+      selectedAssets:new Set(), selectedFiles:new Set(), expandedAssets:new Set() };
+  }
+
+  function coverageFor(asset, reqs){
+    return reqs.map(r => {
+      const type = CAT_TO_FILE_TYPE[r.cat];
+      const files = asset.files.filter(f => f.type === type);
+      return { req:r, type, files, has:files.length>0 };
+    });
+  }
+  function getPolicyReqs(){ return wizState && wizState.policy ? wizState.policy.reqs : []; }
+
+  // ИСПРАВЛЕННАЯ ЛОГИКА ПРОВЕРКИ: построчная проверка
+  function checkCondition(attr, op, val, content) {
+    if (!content) return false;
+    const lines = String(content).split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    
+    for (const line of lines) {
+      const c = line.toLowerCase();
+      const v = String(val).toLowerCase();
+      
+      let match = false;
+      switch(op) {
+        case 'Равно': match = c === v; break;
+        case 'Не равно': match = c !== v; break;
+        case 'Содержит': match = c.includes(v); break;
+        case 'Регулярное выражение': 
+          try { match = new RegExp(val, 'i').test(line); } catch(e) { match = false; }
+          break;
+      }
+      if (match) return true;
+    }
+    return false;
+  }
+
+  // Генерация рекомендации
+  function getRecommendation(req, status, fact) {
+    if (status === 'ok') return '';
+    if (status === 'na') return `Загрузите файл категории "${CAT_LABELS[req.cat]}" (${req.conditions.map(c=>c.attr).join(', ')}) для этого актива.`;
+    if (status === 'unsel') return 'Выберите соответствующий файл в панели "Файлы" для проведения проверки.';
+    
+    if (req.cat === 'os') return 'Обновите операционную систему до требуемой версии или замените хост.';
+    if (req.cat === 'file_perm') return 'Измените права доступа или владельца файла через chmod/chown.';
+    if (req.cat === 'access') return 'Отредактируйте конфигурационный файл в соответствии с требованиями политики.';
+    if (req.cat === 'soft') return 'Установите отсутствующее ПО или обновите существующее.';
+    return 'Проверьте настройки актива вручную.';
+  }
+
+  function computePlan(){
+    const reqs = getPolicyReqs();
+    const assets = Array.from(wizState.selectedAssets).map(id => DB.assets.find(a=>a.id===id)).filter(Boolean);
+    const rows = []; let ok=0, na=0, unsel=0, fail=0;
+    
+    assets.forEach(a => reqs.forEach(r => {
+      const type = CAT_TO_FILE_TYPE[r.cat];
+      const files = a.files.filter(f=>f.type===type);
+      let status, comment, factVal = null, rec = '';
+      
+      const condStr = r.conditions.map(c => `${c.attr} ${c.op.toLowerCase()} "${c.val}"`).join(r.logic === 'OR' ? ' ИЛИ ' : ' И ');
+
+      if(!files.length){ 
+        na++; 
+        status='na'; 
+        comment='Нет файла типа '+type; 
+        rec = getRecommendation(r, 'na', null);
+      }
+      else {
+        factVal = files[0].mockContent || '[данные файла]';
+        
+        const sel = files.filter(f=>wizState.selectedFiles.has(a.id+'::'+f.id));
+        if(sel.length){ 
+          let allMatch = true;
+          r.conditions.forEach(c => {
+             if (!checkCondition(c.attr, c.op, c.val, factVal)) allMatch = false;
+          });
+          
+          if(allMatch) {
+            ok++;
+            status='ok';
+            comment='Требование выполнено';
+          } else {
+            fail++;
+            status='fail';
+            comment='Значение в файле не соответствует требованию';
+            rec = getRecommendation(r, 'fail', factVal);
+          }
+        }
+        else { 
+          unsel++; 
+          status='unsel'; 
+          comment='Файл '+files.map(f=>f.name).join(', ')+' не отмечен'; 
+          rec = getRecommendation(r, 'unsel', null);
+        }
+      }
+      rows.push({asset:a, req:r, type, status, comment, conditions: condStr, fact: factVal, rec: rec});
+    }));
+    return {rows, ok, na, unsel, fail, assets, reqs};
+  }
+
+  /* ============================================================
+     НАВИГАЦИЯ
+     ============================================================ */
+  function switchPage(page){
+    $$('.nav-item').forEach(i => i.classList.toggle('on', i.dataset.page === (page==='wizard'||page==='report'?'checks':page)));
+    const titles = {policies:'Политики безопасности', checks:'Проверки', assets:'Активы', wizard:'Новая проверка', report:'Результаты проверки'};
+    $('#page-title').textContent = titles[page];
+    ['policies','checks','assets','wizard','report'].forEach(p => $('#page-'+p).classList.toggle('hidden', p!==page));
+    const btn = $('#btn-create');
+    if(page==='policies'){ btn.style.display='grid'; btn.dataset.tip='Создать политику'; btn.onclick=()=>alert('Создание политики (демо)'); }
+    else if(page==='checks'){ btn.style.display='grid'; btn.dataset.tip='Создать проверку'; btn.onclick=openWizard; }
+    else btn.style.display='none';
+    $('.content').classList.toggle('ws', page==='wizard');
+    if(page==='policies') renderPoliciesPage();
+    if(page==='assets') renderAssetsPage();
+    if(page==='checks') renderChecksPage();
+    if(page==='report') renderReportPage();
+  }
+  $$('.nav-item').forEach(i => i.addEventListener('click', () => switchPage(i.dataset.page)));
+
+  /* ============================================================
+     СТРАНИЦА ПОЛИТИК
+     ============================================================ */
+  function condText(req){
+    if(!req.conditions || !req.conditions.length) return 'условия не заданы';
+    const glue = req.logic==='OR' ? ' ИЛИ ' : ' И ';
+    return req.conditions.map(c => c.attr+' '+c.op.toLowerCase()+' «'+c.val+'»').join(glue);
+  }
+  function renderPoliciesPage(){
+    $('#policies-container').innerHTML = DB.policies.map(p => {
+      const exp = expandedPolicies.has(p.id);
+      return `
+      <div class="card" style="cursor:default;">
+        <div style="display:flex;align-items:flex-start;gap:8px;">
+          <div style="flex:1;min-width:0;cursor:pointer;" onclick="togglePolicy('${p.id}')">
+            <h3>${esc(p.name)} <span class="chip">Активна</span></h3>
+            <p>${esc(p.desc||'')}</p>
+            <div class="card-meta"><span>${p.code}</span><span>•</span><span>${p.reqs.length} требований</span></div>
+          </div>
+          <button class="ibtn primary xs" data-tip="Добавить требование" onclick="openReqModal('${p.id}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="ibtn xs" data-tip="${exp?'Свернуть требования':'Показать требования'}" onclick="togglePolicy('${p.id}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transition:transform .15s;transform:rotate(${exp?180:0}deg)"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+        ${exp ? `
+        <div class="req-list">
+          <div class="asset-det-h">Требования политики</div>
+          ${p.reqs.length ? p.reqs.map(r => `
+            <div class="req-row">
+              <div style="flex:1;min-width:0;">
+                <div class="req-name">${esc(r.name)} <span class="cat-chip">${CAT_LABELS[r.cat]}</span>${r.sev?`<span class="ftype">${esc(r.sev)}</span>`:''}</div>
+                <div class="req-conds">${esc(condText(r))}</div>
+              </div>
+              <button class="ibtn xs danger" data-tip="Удалить требование" onclick="removeReq('${p.id}','${r.id}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>`).join('') : '<div style="font-size:12px;color:var(--label);padding:6px 0;">В политике пока нет требований — нажмите «＋», чтобы добавить.</div>'}
+        </div>` : ''}
+      </div>`;
+    }).join('');
+  }
+  window.togglePolicy = id => { expandedPolicies.has(id)?expandedPolicies.delete(id):expandedPolicies.add(id); renderPoliciesPage(); };
+  window.removeReq = (pid,rid) => { const p=DB.policies.find(x=>x.id===pid); p.reqs=p.reqs.filter(r=>r.id!==rid); renderPoliciesPage(); };
+
+  /* ============================================================
+     КОНСТРУКТОР ТРЕБОВАНИЙ
+     ============================================================ */
+  window.openReqModal = function(pid){
+    currentPolicyId = pid;
+    const p = DB.policies.find(x=>x.id===pid);
+    $('#modal-req-title').textContent = 'Добавление требования · '+p.name;
+    $('#req-name').value=''; $('#req-cat').value='os'; $('#req-just').value='';
+    reqLogic='AND'; updateLogicButtons();
+    setupBuilder('os');
+    $('#modal-req').classList.add('on');
+  };
+  function updateLogicButtons(){ $$('#req-logic-toggle .cond-btn').forEach(b=>b.classList.toggle('on', b.dataset.logic===reqLogic)); }
+  $$('#req-logic-toggle .cond-btn').forEach(b=>b.addEventListener('click',()=>{reqLogic=b.dataset.logic;updateLogicButtons();}));
+  function setupBuilder(cat){
+    const allowed = ALLOWED_OBJECTS[cat]||[];
+    const sel = $('#req-obj-type');
+    sel.innerHTML = allowed.map(v=>`<option value="${v}">${OBJ_LABELS[v]}</option>`).join('');
+    sel.value = allowed[0];
+    $('#req-conds').innerHTML='';
+    addConditionRow();
+  }
+  function addConditionRow(){
+    const attrs = OBJECT_TYPES[$('#req-obj-type').value]?.attrs||[];
+    const el = document.createElement('div');
+    el.className='c-cond';
+    el.innerHTML = `
+      <select class="inp c-attr" style="flex:1.2;">${attrs.map(a=>`<option>${a}</option>`).join('')}</select>
+      <select class="inp c-op" style="flex:1;">${OPERATORS.map(o=>`<option>${o}</option>`).join('')}</select>
+      <input class="inp c-val" style="flex:1.6;" type="text" placeholder="Значение">
+      <button class="ibtn xs danger" data-tip="Удалить условие" onclick="removeCondRow(this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>`;
+    $('#req-conds').appendChild(el);
+  }
+  window.removeCondRow = btn => {
+    const list=$('#req-conds'); const row=btn.closest('.c-cond');
+    if(list.children.length<=1){ row.querySelector('.c-val').value=''; return; }
+    row.remove();
+  };
+  $('#btn-add-cond').addEventListener('click', addConditionRow);
+  $('#req-cat').addEventListener('change', e=>setupBuilder(e.target.value));
+  $('#req-obj-type').addEventListener('change', ()=>{
+    const attrs = OBJECT_TYPES[$('#req-obj-type').value]?.attrs||[];
+    $$('#req-conds .c-attr').forEach(s=>{ s.innerHTML=attrs.map(a=>`<option>${a}</option>`).join(''); });
+  });
+  $('#btn-save-req').addEventListener('click', ()=>{
+    const name=$('#req-name').value.trim(); const cat=$('#req-cat').value;
+    if(!name) return alert('Введите наименование');
+    const conditions = Array.from(document.querySelectorAll('#req-conds .c-cond')).map(row=>({
+      attr:row.querySelector('.c-attr').value, op:row.querySelector('.c-op').value, val:row.querySelector('.c-val').value.trim()
+    })).filter(c=>c.attr&&c.val);
+    if(!conditions.length) return alert('Заполните хотя бы одно условие: атрибут + значение');
+    const policy=DB.policies.find(p=>p.id===currentPolicyId);
+    policy.reqs.push({id:'req-'+Date.now(), name, cat, sev:$('#req-sev').value, logic:reqLogic, conditions});
+    renderPoliciesPage();
+    $('#modal-req').classList.remove('on');
+  });
+
+  /* ============================================================
+     СТРАНИЦА АКТИВОВ
+     ============================================================ */
+  function renderAssetsPage(){
+    $('#assets-container').innerHTML = DB.assets.map(a => {
+      const files = [...a.files].sort((x,y)=> y.uploadedAt.localeCompare(x.uploadedAt));
+      return `
+      <div class="asset-card">
+        <div class="asset-card-h">
+          <h3 style="margin:0;font-size:14px;">${esc(a.name)} <span class="badge-cat">${a.os}</span>
+            <span style="font-size:11px;color:var(--label);font-weight:400;margin-left:6px;">${a.type} · файлов: ${a.files.length}</span>
+            <span class="crit ${CRIT_CLASS[a.criticality]||'low'}" style="margin-left:6px;">${a.criticality||''}</span>
+          </h3>
+          <button class="ibtn primary xs" data-tip="Добавить файл" onclick="openFileModal('${a.id}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <div class="asset-file-list">
+          ${files.length ? files.map(f=>`
+            <div class="asset-file-item">
+              <span style="font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.name)}</span>
+              <span style="display:flex;gap:8px;align-items:center;flex:none;">
+                <span class="cat-chip" title="Категория данных: ${esc(FILE_TYPE_LABELS[f.type]||f.type)}">${esc(FILE_TYPE_LABELS[f.type]||f.type)}</span>
+                <span class="ftype" title="Технический тип файла">${f.type}</span>
+                <span class="ftype" title="Дата загрузки">${fmtDate(f.uploadedAt)}</span>
+              </span>
+            </div>`).join('') : '<div style="font-size:12px;color:var(--label);">Нет загруженных файлов — требования политик по этому активу будут пропущены</div>'}
+        </div>
+      </div>`;
+    }).join('');
+  }
+  window.openFileModal = function(assetId){ currentAssetForFile=assetId; $('#file-name-input').value=''; $('#modal-file').classList.add('on'); };
+  $('#btn-save-file').addEventListener('click', ()=>{
+    const name=$('#file-name-input').value.trim(); const type=$('#file-cat-input').value;
+    if(!name) return alert('Введите имя файла');
+    const asset=DB.assets.find(a=>a.id===currentAssetForFile);
+    if(asset){ asset.files.push({id:'f-'+Date.now(), name, type, uploadedAt:new Date().toISOString().split('T')[0], mockContent:'[содержимое файла]'}); renderAssetsPage(); $('#modal-file').classList.remove('on'); }
+  });
+
+  /* ============================================================
+     СТРАНИЦА ПРОВЕРОК (история)
+     ============================================================ */
+  function renderChecksPage(){
+    $('#checks-container').innerHTML = DB.checks.map(c=>`
+      <div class="card" style="cursor:pointer;" onclick="viewReport('${c.id}')">
+        <h3>${esc(c.title)} <span class="chip">${esc(c.date)}</span></h3>
+        <p>Политика: ${esc(c.policy)}. Активов: ${c.assets}.</p>
+        <div class="card-meta">
+          <span style="color:var(--ok);">✓ успешно: ${c.ok}</span>
+          <span style="color:var(--bad);">✕ не успешно: ${c.fail}</span>
+          <span style="color:var(--label);">— не прим.: ${c.na}</span>
+          <span style="color:var(--warn);">◌ не проверено: ${c.unsel}</span>
+        </div>
+      </div>`).join('');
+  }
+  window.viewReport = id => {
+    const check = DB.checks.find(c=>c.id===id);
+    if(!check) return;
+    lastReportData = check; 
+    switchPage('report');
+  };
+  let lastReportData = null;
+
+  /* ============================================================
+     СТРАНИЦА ОТЧЕТА
+     ============================================================ */
+  let reportFilters = { assets: [], status: '', req: '' };
+
+  function renderReportPage(){
+    if(!lastReportData) {
+      $('#report-tbody').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--label);">Нет данных для отображения</td></tr>';
+      return;
+    }
+    $('#report-title').textContent = 'Отчет: ' + lastReportData.title;
+    
+    let planRows = [];
+    if(wizState && wizState.policy) {
+       planRows = computePlan().rows;
+    } else {
+       const pol = DB.policies.find(p=>p.name===lastReportData.policy) || DB.policies[0];
+       const tempState = { policy: pol, selectedAssets: new Set(DB.assets.slice(0,3).map(a=>a.id)), selectedFiles: new Set() };
+       DB.assets.slice(0,3).forEach(a => pol.reqs.forEach(r => {
+          const t = CAT_TO_FILE_TYPE[r.cat];
+          a.files.filter(f=>f.type===t).forEach(f => tempState.selectedFiles.add(a.id+'::'+f.id));
+       }));
+       const oldWiz = wizState;
+       wizState = tempState;
+       planRows = computePlan().rows;
+       wizState = oldWiz;
+    }
+
+    const filteredRows = planRows.filter(r => {
+      if(reportFilters.assets.length && !reportFilters.assets.includes(r.asset.id)) return false;
+      if(reportFilters.status && r.status !== reportFilters.status) return false;
+      if(reportFilters.req && r.req.id !== reportFilters.req) return false;
+      return true;
+    });
+
+    const q = ($('#report-search').value || '').toLowerCase();
+    const finalRows = filteredRows.filter(r => 
+      r.asset.name.toLowerCase().includes(q) || 
+      r.req.name.toLowerCase().includes(q) ||
+      r.comment.toLowerCase().includes(q)
+    );
+
+    const tbody = $('#report-tbody');
+    tbody.innerHTML = '';
+    
+    if(finalRows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--label);">Нет записей, соответствующих фильтрам</td></tr>';
+      return;
+    }
+
+    finalRows.forEach(row => {
+      const tr = document.createElement('tr');
+      let statusClass = row.status;
+      let statusText = '';
+      
+      if(row.status === 'ok') statusText = 'Успешно';
+      else if(row.status === 'fail') statusText = 'Не успешно';
+      else if(row.status === 'na') statusText = 'Не применимо';
+      else statusText = 'Не проверено';
+      
+      // ПОЛНОЕ ЗНАЧЕНИЕ ФАКТА
+      let factHtml = '<span style="color:var(--label)">—</span>';
+      if(row.fact) {
+        factHtml = `<div class="code-block">${esc(row.fact)}</div>`;
+      } else if (row.status === 'na') {
+        factHtml = '<span style="color:var(--label)">Файл отсутствует</span>';
+      } else if (row.status === 'unsel') {
+        factHtml = '<span style="color:var(--warn)">Файл не выбран</span>';
+      }
+
+      let recHtml = '';
+      if(row.rec) {
+        recHtml = `<div class="rec-block">${esc(row.rec)}</div>`;
+      }
+
+      tr.innerHTML = `
+        <td style="font-family:var(--mono);color:var(--txt);">${esc(row.asset.name)}</td>
+        <td>${esc(row.req.name)}</td>
+        <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+        <td style="font-size:11px;color:var(--txt2);">${esc(row.conditions)}</td>
+        <td>${factHtml}</td>
+        <td>${recHtml}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  $('#report-search').addEventListener('input', () => renderReportPage());
+
+  window.openReportFilters = () => {
+    const pol = lastReportData ? DB.policies.find(p=>p.name===lastReportData.policy) : (wizState?.policy || null);
+    const reqs = pol ? pol.reqs : [];
+    
+    $('#rf-assets').innerHTML = DB.assets.map(a => `<option value="${a.id}" ${reportFilters.assets.includes(a.id)?'selected':''}>${esc(a.name)}</option>`).join('');
+    $('#rf-req').innerHTML = '<option value="">Все требования</option>' + reqs.map(r => `<option value="${r.id}" ${reportFilters.req===r.id?'selected':''}>${esc(r.name)}</option>`).join('');
+    $('#rf-status').value = reportFilters.status;
+    
+    $('#modal-report-filters').classList.add('on');
+  };
+
+  window.applyReportFilters = () => {
+    const selAssets = Array.from($('#rf-assets').selectedOptions).map(o => o.value);
+    reportFilters.assets = selAssets;
+    reportFilters.status = $('#rf-status').value;
+    reportFilters.req = $('#rf-req').value;
+    
+    renderReportActiveFilters();
+    renderReportPage();
+    $('#modal-report-filters').classList.remove('on');
+  };
+
+  window.clearReportFilters = () => {
+    reportFilters = { assets: [], status: '', req: '' };
+    applyReportFilters();
+  };
+
+  function renderReportActiveFilters() {
+    const el = $('#report-active-filters');
+    const tags = [];
+    if(reportFilters.assets.length) tags.push(`Активы: ${reportFilters.assets.length}`);
+    if(reportFilters.status) tags.push(`Статус: ${reportFilters.status}`);
+    if(reportFilters.req) {
+      const rName = DB.policies.flatMap(p=>p.reqs).find(r=>r.id===reportFilters.req)?.name || 'Требование';
+      tags.push(`Требование: ${rName}`);
+    }
+    
+    if(tags.length) {
+      el.innerHTML = tags.map(t => `<span class="f-tag">${t} <button class="f-x" onclick="clearReportFilters()">✕</button></span>`).join('');
+      el.classList.remove('hidden');
+    } else {
+      el.innerHTML = '';
+      el.classList.add('hidden');
+    }
+  }
+
+  $('#btn-export-csv').addEventListener('click', () => {
+    const rows = $('#report-tbody').querySelectorAll('tr');
+    if(!rows.length || rows[0].cells.length < 5) return;
+    
+    let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+    csvContent += "Актив;Требование;Статус;Условия;Факт;Рекомендация\n";
+    
+    rows.forEach(tr => {
+      if(tr.style.display === 'none') return;
+      const cols = tr.querySelectorAll('td');
+      const rowData = [
+        cols[0].innerText,
+        cols[1].innerText,
+        cols[2].innerText.trim(),
+        cols[3].innerText,
+        cols[4].innerText.replace(/\n/g, ' '),
+        cols[5].innerText.replace(/\n/g, ' ')
+      ].map(field => `"${field.replace(/"/g, '""')}"`).join(";");
+      csvContent += rowData + "\n";
+    });
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `report_${today().replace(/\./g,'-')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  });
+
+  /* ============================================================
+     РАБОЧЕЕ ПРОСТРАНСТВО ПРОВЕРКИ
+     ============================================================ */
+  function openWizard(){
+    wizState = freshWizState();
+    $('#ws-asset-search').value=''; $('#ws-file-search').value='';
+    $('#ws-policy').innerHTML = '<option value="">— выберите политику —</option>' +
+      DB.policies.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.reqs.length} треб.)</option>`).join('');
+    const defPolicy = DB.policies.find(p=>p.id===lastPolicyId) || DB.policies[0];
+    wizState.policy = defPolicy || null;
+    $('#ws-policy').value = wizState.policy ? wizState.policy.id : '';
+    $$('#ws-asset-mode .cond-btn').forEach(b=>b.classList.toggle('on', b.dataset.mode==='asset'));
+    renderFilterTags();
+    $('#ws-filter-open').classList.remove('hidden');
+    applyLayout();
+    switchPage('wizard');
+    renderWorkspace();
+  }
+  $('#ws-back').addEventListener('click', ()=>switchPage('checks'));
+  $('#ws-policy').addEventListener('change', e=>{
+    wizState.policy = DB.policies.find(p=>p.id===e.target.value)||null;
+    lastPolicyId = wizState.policy ? wizState.policy.id : null;
+    wizState.selectedFiles.clear(); wizState.expandedAssets.clear(); wizState.filePage=1;
+    wizState.selectedAssets.forEach(autoAddFilesFor);
+    renderWorkspace();
+  });
+  $$('#ws-asset-mode .cond-btn').forEach(b=>b.addEventListener('click', ()=>{
+    $$('#ws-asset-mode .cond-btn').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    wizState.mode=b.dataset.mode;
+    wizState.selectedAssets.clear(); wizState.selectedFiles.clear(); wizState.expandedAssets.clear();
+    wizState.assetPage=1;
+    const am = wizState.mode==='asset';
+    $('#ws-filter-open').classList.toggle('hidden', !am);
+    $('#ws-filter-tags').classList.toggle('hidden', !am || !wizState.filters.length);
+    renderWorkspace();
+  }));
+  $('#ws-asset-search').addEventListener('input', e=>{ wizState.assetQuery=e.target.value; wizState.assetPage=1; renderWizAssets(); });
+  $('#ws-file-search').addEventListener('input', e=>{ wizState.fileQuery=e.target.value; wizState.filePage=1; renderWizFiles(); });
+
+  function renderWorkspace(){ renderWizAssets(); renderWizFiles(); renderWizSummary(); }
+
+  const CRIT_CLASS = {'Критическая':'critical','Высокая':'high','Средняя':'medium','Низкая':'low'};
+  const FILTER_FIELDS = {
+    criticality:{label:'Критичность', values:()=>['Критическая','Высокая','Средняя','Низкая']},
+    os:{label:'ОС', values:()=>[...new Set(DB.assets.map(a=>a.os))]},
+    type:{label:'Тип', values:()=>[...new Set(DB.assets.map(a=>a.type))]},
+    files:{label:'Файлы', values:()=>['Есть','Нет']}
+  };
+  function assetMatchesFilters(a){
+    return wizState.filters.every(f=>{
+      if(f.field==='criticality') return a.criticality===f.value;
+      if(f.field==='os') return a.os===f.value;
+      if(f.field==='type') return a.type===f.value;
+      if(f.field==='files') return f.value==='Есть' ? a.files.length>0 : a.files.length===0;
+      return true;
+    });
+  }
+  function filteredAssets(){
+    let list = DB.assets.filter(assetMatchesFilters);
+    if(wizState.assetQuery) list = list.filter(x=>x.name.toLowerCase().includes(wizState.assetQuery.toLowerCase()));
+    return list;
+  }
+  function fillFilterValues(){
+    const f = $('#mf-field').value;
+    $('#mf-value').innerHTML = (FILTER_FIELDS[f]?.values()||[]).map(v=>`<option>${v}</option>`).join('');
+  }
+  function renderFilterTags(){
+    const el = $('#ws-filter-tags');
+    el.classList.toggle('hidden', !wizState.filters.length);
+    el.innerHTML = wizState.filters.map((f,i)=>`
+      <span class="f-tag">${esc(f.label)}<button class="f-x" data-tip="Убрать фильтр" onclick="removeFilter(${i})">✕</button></span>`).join('');
+  }
+  window.removeFilter = i => { wizState.filters.splice(i,1); wizState.assetPage=1; renderFilterTags(); renderWizAssets(); };
+  function openFilterModal(){
+    $('#mf-field').innerHTML = Object.entries(FILTER_FIELDS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+    fillFilterValues();
+    $('#modal-filter').classList.add('on');
+  }
+  $('#ws-filter-open').addEventListener('click', openFilterModal);
+  $('#mf-field').addEventListener('change', fillFilterValues);
+  $('#mf-add').addEventListener('click', ()=>{
+    const field=$('#mf-field').value, value=$('#mf-value').value;
+    if(field&&value&&!wizState.filters.some(f=>f.field===field&&f.value===value)){
+      wizState.filters.push({field, value, label:FILTER_FIELDS[field].label+': '+value});
+      wizState.assetPage=1;
+      renderFilterTags(); renderWizAssets();
+    }
+    $('#modal-filter').classList.remove('on');
+  });
+
+  function applyLayout(){
+    const fr={assets:'1fr',files:'1.35fr',summary:'1fr'};
+    $('.ws-grid').style.gridTemplateColumns = ['assets','files','summary'].map(k=> wizState.collapsed[k]?'46px':fr[k]).join(' ');
+    ['assets','files','summary'].forEach(k=> $('#panel-'+k).classList.toggle('collapsed', wizState.collapsed[k]));
+  }
+  window.togglePanel = k => { wizState.collapsed[k]=!wizState.collapsed[k]; applyLayout(); };
+
+  window.wizGoPage = (kind,i)=>{ wizState[kind+'Page']=i; kind==='asset'?renderWizAssets():renderWizFiles(); };
+  window.toggleMatrix = ()=>{ wizState.matrixOpen=!wizState.matrixOpen; renderWizFiles(); };
+  window.toggleFileSort = ()=>{ wizState.fileSortDesc=!wizState.fileSortDesc; renderWizFiles(); };
+
+  function renderWizAssets(){
+    const reqs = getPolicyReqs();
+    let list = wizState.mode==='asset' ? filteredAssets() : DB.groups;
+    const totalPages = Math.ceil(list.length/PAGE_SIZE)||1;
+    const p = Math.min(wizState.assetPage, totalPages);
+    const pageItems = list.slice((p-1)*PAGE_SIZE, p*PAGE_SIZE);
+
+    $('#ws-asset-list').innerHTML = pageItems.length ? pageItems.map(x=>{
+      if(wizState.mode==='asset'){
+        const sel = wizState.selectedAssets.has(x.id);
+        const cov = coverageFor(x, reqs);
+        const okCnt = cov.filter(c=>c.has).length;
+        const full = reqs.length>0 && okCnt===reqs.length;
+        const expanded = wizState.expandedAssets.has(x.id);
+        const missing = cov.filter(c=>!c.has);
+        const pillCls = full?'ok':(okCnt===0?'bad':'warn');
+        const pillTip = full ? 'Все требования покрыты файлами актива'
+          : 'Не покрыто: '+missing.map(c=>c.req.name+' (нужен файл '+c.type+')').join('; ');
+        const details = expanded && reqs.length ? `
+          <div class="asset-det">
+            <div class="asset-det-h">Покрытие требований политики</div>
+            ${cov.map(c=>`
+              <div class="det-row">
+                <span class="det-ico ${c.has?'ok':'bad'}">${c.has?'✓':'✕'}</span>
+                <div style="flex:1;min-width:0;">
+                  <div class="det-name">${esc(c.req.name)}</div>
+                  <div class="det-sub">Категория: ${CAT_LABELS[c.req.cat]} · нужен файл: <code>${c.type}</code> —
+                    ${c.has?'<span class="have">загружен ('+esc(c.files.map(f=>f.name).join(', '))+'), будет проверено</span>'
+                           :'<span class="miss">файл не загружен, требование будет пропущено</span>'}
+                  </div>
+                </div>
+              </div>`).join('')}
+          </div>` : '';
+        return `
+          <div>
+            <div class="sel-row ${sel?'sel':''}" onclick="toggleWizAsset('${x.id}')">
+              <input type="checkbox" ${sel?'checked':''} onclick="event.stopPropagation(); toggleWizAsset('${x.id}')">
+              <div style="flex:1;min-width:0">
+                <div style="font-size:12px;font-weight:500;">${esc(x.name)}</div>
+                <div style="font-size:10px;color:var(--label);text-transform:uppercase;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${x.os} • ${x.type} • ${x.files.length} файлов <span class="crit ${CRIT_CLASS[x.criticality]||'low'}">${x.criticality||''}</span></div>
+              </div>
+              ${reqs.length?`<span class="pill ${pillCls}" title="${esc(pillTip)}">Покрыто ${okCnt}/${reqs.length}</span>`:`<span class="pill warn" title="Выберите политику вверху, чтобы увидеть покрытие требований">нет политики</span>`}
+              ${reqs.length?`<button class="ibtn xs" data-tip="${expanded?'Свернуть':'Что не покрыто?'}" onclick="event.stopPropagation(); toggleAssetDetails('${x.id}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transition:transform .15s;transform:rotate(${expanded?180:0}deg)"><path d="M6 9l6 6 6-6"/></svg>
+              </button>`:''}
+            </div>
+            ${details}
+          </div>`;
+      } else {
+        const allSel = x.assetIds.every(id=>wizState.selectedAssets.has(id));
+        const partial = !allSel && x.assetIds.some(id=>wizState.selectedAssets.has(id));
+        const coveredCnt = reqs.length ? x.assetIds.filter(id=>{const a=DB.assets.find(y=>y.id===id); return a&&coverageFor(a,reqs).every(c=>c.has);}).length : 0;
+        return `
+          <label class="sel-row ${allSel?'sel':''}">
+            <input type="checkbox" ${allSel?'checked':''} ${partial?'data-p="1"':''} onchange="toggleWizGroup('${x.id}')">
+            <div style="flex:1;">
+              <div style="font-size:12px;">${esc(x.name)} (${x.assetIds.length})</div>
+              ${reqs.length?`<div style="font-size:10px;color:var(--label);">полностью покрыто: ${coveredCnt} из ${x.assetIds.length}</div>`:''}
+            </div>
+          </label>`;
+      }
+    }).join('') : '<div class="basket-empty">Ничего не найдено</div>';
+
+    $('#ws-asset-list').querySelectorAll('input[data-p="1"]').forEach(c=>c.indeterminate=true);
+    let pg=''; for(let i=1;i<=totalPages;i++) pg+=`<button class="pg-btn ${i===p?'on':''}" onclick="wizGoPage('asset',${i})">${i}</button>`;
+    $('#ws-asset-pager').innerHTML = pg;
+    $('#ws-asset-sel').textContent = wizState.selectedAssets.size;
+    $('#ws-asset-cnt').textContent = wizState.mode==='asset' ? filteredAssets().length+' из '+DB.assets.length : DB.groups.length+' групп';
+    $('#rail-assets-cnt').textContent = wizState.selectedAssets.size+' выбр.';
+  }
+
+  function renderWizFiles(){
+    const reqs = getPolicyReqs();
+    const assets = Array.from(wizState.selectedAssets).map(id=>DB.assets.find(a=>a.id===id)).filter(Boolean);
+
+    const wrap = $('#ws-matrix-wrap');
+    $('#ws-matrix-toggle').textContent = 'Матрица '+(wizState.matrixOpen?'▾':'▸');
+    if(!wizState.policy || !assets.length || !wizState.matrixOpen){ wrap.style.display='none'; wrap.innerHTML=''; }
+    else {
+      wrap.style.display='block';
+      let mat='<table class="matrix"><thead><tr><th style="min-width:150px;">Актив</th>';
+      reqs.forEach((r,i)=>{ const t=CAT_TO_FILE_TYPE[r.cat];
+        mat+=`<th title="Требование №${i+1}: ${esc(r.name)}. Категория: ${CAT_LABELS[r.cat]}. Ожидается файл «${t}».">
+          <div class="th-name">${i+1}. ${esc(r.name)}</div><div class="th-cat">${CAT_LABELS[r.cat]}</div><div class="th-file">файл: ${t}</div></th>`; });
+      mat+='<th>Покрытие</th></tr></thead><tbody>';
+      assets.forEach(a=>{
+        const cov=coverageFor(a,reqs); const okCnt=cov.filter(c=>c.has).length;
+        mat+=`<tr><td style="font-family:var(--mono);font-size:11px;">${esc(a.name)}</td>`;
+        cov.forEach(c=>{ const tip=c.has?'Файл «'+c.files.map(f=>f.name).join(', ')+'» загружен — будет проверено'
+          :'Нет файла «'+c.type+'» ('+CAT_LABELS[c.req.cat]+'). Требование «'+c.req.name+'» будет пропущено.';
+          mat+=`<td class="${c.has?'ok':'bad'}" title="${esc(tip)}">${c.has?'✓ Есть':'✕ Нет'}</td>`; });
+        const full=reqs.length>0&&okCnt===reqs.length;
+        mat+=`<td><span class="pill ${full?'ok':(okCnt===0?'bad':'warn')}">${okCnt}/${reqs.length}</span></td></tr>`;
+      });
+      mat+='</tbody></table>';
+      mat+=`<div class="matrix-legend"><span><b class="ok">✓ Есть</b> — файл нужной категории загружен, требование будет проверено</span>
+        <span><b class="bad">✕ Нет</b> — файла нет, требование будет пропущено (наведите на ячейку)</span></div>`;
+      wrap.innerHTML=mat;
+    }
+
+    $('#ws-sort-toggle').textContent = 'Дата '+(wizState.fileSortDesc?'↓':'↑');
+    const listEl = $('#ws-file-list');
+    if(!wizState.policy){
+      const selAssets = Array.from(wizState.selectedAssets).map(id=>DB.assets.find(a=>a.id===id)).filter(Boolean);
+      if(!selAssets.length){
+        listEl.innerHTML='<div class="basket-empty">Выберите активы слева — здесь появятся их файлы.</div>';
+      } else {
+        const all=[]; selAssets.forEach(a=>a.files.forEach(f=>all.push({key:a.id+'::'+f.id, asset:a, file:f})));
+        all.sort((x,y)=> y.file.uploadedAt.localeCompare(x.file.uploadedAt));
+        listEl.innerHTML = '<div class="report-note" style="margin:10px 12px;"><b>Политика не выбрана.</b> Показаны все файлы выбранных активов. Выберите политику вверху, чтобы определить, какие файлы пойдут в проверку.</div>' +
+          (all.length ? all.map(x=>`<label class="sel-row"><input type="checkbox" disabled><div style="flex:1;min-width:0;"><div style="font-size:12px;font-family:var(--mono);">${esc(x.file.name)}</div><div style="font-size:10px;color:var(--label);">${esc(x.asset.name)} · ${fmtDate(x.file.uploadedAt)}</div></div><span class="cat-chip">${esc(FILE_TYPE_LABELS[x.file.type]||x.file.type)}</span></label>`).join('')
+                      : '<div class="basket-empty">У выбранных активов нет загруженных файлов.</div>');
+      }
+      $('#ws-file-pager').innerHTML=''; $('#ws-file-sel').textContent=wizState.selectedFiles.size; return;
+    }
+    if(!assets.length){ listEl.innerHTML='<div class="basket-empty">Выберите активы в панели слева — здесь появятся их файлы.</div>'; $('#ws-file-pager').innerHTML=''; $('#ws-file-sel').textContent=wizState.selectedFiles.size; return; }
+
+    const map=new Map();
+    assets.forEach(a=>reqs.forEach(r=>{
+      const exp=CAT_TO_FILE_TYPE[r.cat];
+      a.files.filter(f=>f.type===exp).forEach(f=>{
+        const key=a.id+'::'+f.id;
+        if(!map.has(key)) map.set(key,{key,asset:a,file:f,reqs:[]});
+        map.get(key).reqs.push(r);
+      });
+    }));
+    let files=[...map.values()];
+    files.sort((a,b)=>{
+      const d = wizState.fileSortDesc ? b.file.uploadedAt.localeCompare(a.file.uploadedAt) : a.file.uploadedAt.localeCompare(b.file.uploadedAt);
+      return d!==0 ? d : a.file.name.localeCompare(b.file.name);
+    });
+    if(wizState.fileQuery){ const q=wizState.fileQuery.toLowerCase(); files=files.filter(x=>x.file.name.toLowerCase().includes(q)||x.asset.name.toLowerCase().includes(q)); }
+
+    const total=Math.ceil(files.length/PAGE_SIZE)||1;
+    const p=Math.min(wizState.filePage,total);
+    const pageItems=files.slice((p-1)*PAGE_SIZE,p*PAGE_SIZE);
+
+    listEl.innerHTML = pageItems.length ? pageItems.map(x=>{
+      const sel=wizState.selectedFiles.has(x.key);
+      const cats=[...new Set(x.reqs.map(r=>CAT_LABELS[r.cat]))];
+      const reqTip=x.reqs.map((r,i)=>(i+1)+'. '+r.name).join('; ');
+      return `<label class="sel-row ${sel?'sel':''}">
+        <input type="checkbox" ${sel?'checked':''} onchange="toggleWizFile('${x.key}')">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-family:var(--mono);">${esc(x.file.name)}</div>
+          <div style="font-size:10px;color:var(--label);">${esc(x.asset.name)} · <span title="Дата загрузки">${fmtDate(x.file.uploadedAt)}</span> · требований: ${x.reqs.length}</div>
+        </div>
+        <span style="display:flex;gap:4px;align-items:center;flex:none;" title="${esc(reqTip)}">
+          ${cats.map(c=>`<span class="cat-chip">${c}</span>`).join('')}
+          ${x.reqs.length>1?`<span class="ftype">×${x.reqs.length}</span>`:''}
+        </span>
+      </label>`;
+    }).join('') : '<div class="basket-empty">У выбранных активов нет файлов нужных категорий.<br>Загрузите файлы в разделе «Активы».</div>';
+
+    let pg=''; for(let i=1;i<=total;i++) pg+=`<button class="pg-btn ${i===p?'on':''}" onclick="wizGoPage('file',${i})">${i}</button>`;
+    $('#ws-file-pager').innerHTML=pg;
+    $('#ws-file-sel').textContent=wizState.selectedFiles.size;
+  }
+
+  function renderWizSummary(){
+    const plan = computePlan();
+    $('#ws-totals').textContent = `Активов: ${wizState.selectedAssets.size} · Файлов: ${wizState.selectedFiles.size}`;
+    $('#ws-sum-cnt').textContent = (plan.ok + plan.fail)+' к проверке';
+    $('#rail-files-cnt').textContent = wizState.selectedFiles.size+' выбр.';
+    $('#rail-summary-cnt').textContent = (plan.ok + plan.fail)+' к пров.';
+    $('#ws-run').disabled = (plan.ok + plan.fail) === 0;
+    const el = $('#ws-summary');
+
+    if(!wizState.policy){ el.innerHTML='<div class="basket-empty">Выберите политику, затем активы и файлы.<br>Здесь появится отчёт: что будет проверено, что пропущено и почему.</div>'; return; }
+    if(!plan.assets.length){ el.innerHTML='<div class="basket-empty">Выберите активы в панели слева.</div>'; return; }
+
+    let html=`<div class="plan-stats">
+      <span class="pill" style="color:var(--indigo-hi);border-color:var(--accent-line);background:var(--btn-soft)">К проверке: ${plan.ok + plan.fail}</span>
+      <span class="pill ok">Успешно: ${plan.ok}</span>
+      <span class="pill bad">Не успешно: ${plan.fail}</span>
+      <span class="pill" style="color:var(--label);border-color:var(--line2);background:rgba(100,116,139,0.1)">Не применимо: ${plan.na}</span>
+      <span class="pill warn">Не проверено: ${plan.unsel}</span>
+    </div>`;
+
+    plan.assets.forEach(a=>{
+      const aRows=plan.rows.filter(r=>r.asset.id===a.id);
+      const okCnt=aRows.filter(r=>r.status==='ok').length;
+      const full=okCnt===aRows.length;
+      html+=`<div class="sum-asset">
+        <div class="sum-asset-h">
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(a.name)}</span>
+          <span class="pill ${full?'ok':(okCnt===0?'bad':'warn')}">${okCnt}/${aRows.length}</span>
+          <button class="ibtn xs danger" data-tip="Убрать актив" onclick="removeWizAsset('${a.id}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        ${aRows.map(r=>{
+          const ico=r.status==='ok'?'✓':(r.status==='na'?'—':'◌');
+          const word=r.status==='ok'?'будет проверено':(r.status==='na'?'пропуск — нет файла':'файл не выбран');
+          return `<div class="sum-row">
+            <span class="sum-ico ${r.status}">${ico}</span>
+            <div style="flex:1;min-width:0;">
+              <div class="sum-name">${esc(r.req.name)} <span class="ftype" style="font-weight:400;">· ${word}</span></div>
+              <div class="sum-sub">${r.comment}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    });
+
+    if(plan.unsel>0) html+=`<div class="report-note"><b>Внимание:</b> ${plan.unsel} треб. не будут проверены — файлы есть, но не отмечены в панели «Файлы».</div>`;
+    if(plan.na>0) html+=`<div class="report-note">${plan.na} треб. не применимы: у активов нет файлов нужных категорий (видно в матрице и в панели «Активы»).</div>`;
+    if(plan.ok===0 && plan.fail===0) html+=`<div class="report-note"><b>Запуск невозможен:</b> нет ни одной пары «актив × требование» с выбранным файлом.</div>`;
+    el.innerHTML=html;
+  }
+
+  function autoAddFilesFor(assetId){
+    const a=DB.assets.find(x=>x.id===assetId); if(!a) return;
+    getPolicyReqs().forEach(r=>a.files.filter(f=>f.type===CAT_TO_FILE_TYPE[r.cat]).forEach(f=>wizState.selectedFiles.add(a.id+'::'+f.id)));
+  }
+  window.toggleWizAsset = id => {
+    if(wizState.selectedAssets.has(id)){
+      wizState.selectedAssets.delete(id);
+      Array.from(wizState.selectedFiles).forEach(k=>{ if(k.startsWith(id+'::')) wizState.selectedFiles.delete(k); });
+    } else { wizState.selectedAssets.add(id); autoAddFilesFor(id); }
+    renderWorkspace();
+  };
+  window.removeWizAsset = id => {
+    wizState.selectedAssets.delete(id);
+    Array.from(wizState.selectedFiles).forEach(k=>{ if(k.startsWith(id+'::')) wizState.selectedFiles.delete(k); });
+    renderWorkspace();
+  };
+  window.toggleAssetDetails = id => { wizState.expandedAssets.has(id)?wizState.expandedAssets.delete(id):wizState.expandedAssets.add(id); renderWizAssets(); };
+  window.toggleWizGroup = gid => {
+    const g=DB.groups.find(x=>x.id===gid);
+    const all=g.assetIds.every(id=>wizState.selectedAssets.has(id));
+    if(all) g.assetIds.forEach(id=>{ wizState.selectedAssets.delete(id); Array.from(wizState.selectedFiles).forEach(k=>{ if(k.startsWith(id+'::')) wizState.selectedFiles.delete(k); }); });
+    else g.assetIds.forEach(id=>{ wizState.selectedAssets.add(id); autoAddFilesFor(id); });
+    renderWorkspace();
+  };
+  window.selectAllAssets = val => {
+    if(val){
+      const src = wizState.mode==='asset' ? filteredAssets() : DB.assets;
+      src.forEach(a=>{ wizState.selectedAssets.add(a.id); autoAddFilesFor(a.id); });
+    } else { wizState.selectedAssets.clear(); wizState.selectedFiles.clear(); }
+    renderWorkspace();
+  };
+  window.toggleWizFile = key => { wizState.selectedFiles.has(key)?wizState.selectedFiles.delete(key):wizState.selectedFiles.add(key); renderWizFiles(); renderWizSummary(); };
+  window.selectAllFiles = val => {
+    if(val){
+      const reqs=getPolicyReqs();
+      Array.from(wizState.selectedAssets).map(id=>DB.assets.find(a=>a.id===id)).filter(Boolean).forEach(a=>{
+        reqs.forEach(r=>a.files.filter(f=>f.type===CAT_TO_FILE_TYPE[r.cat]).forEach(f=>wizState.selectedFiles.add(a.id+'::'+f.id)));
+      });
+    } else wizState.selectedFiles.clear();
+    renderWizFiles(); renderWizSummary();
+  };
+
+  window.runCheck = () => {
+    const plan=computePlan();
+    if(plan.ok===0 && plan.fail===0) return alert('Нет данных для проверки. Выберите активы и файлы.');
+    
+    const newCheck = { 
+      id:'c-'+Date.now(), 
+      title:wizState.policy.name, 
+      policy:wizState.policy.name, 
+      date:today(),
+      assets:plan.assets.length, 
+      ok:plan.ok, 
+      na:plan.na, 
+      fail:plan.fail,
+      unsel:plan.unsel 
+    };
+    DB.checks.unshift(newCheck);
+    lastReportData = newCheck;
+    
+    reportFilters = { assets: [], status: '', req: '' };
+    renderReportActiveFilters();
+    
+    switchPage('report');
+  };
+
+  $$('[data-close]').forEach(btn=>btn.addEventListener('click', ()=>document.getElementById(btn.dataset.close).classList.remove('on')));
+  const swStatus=document.getElementById('sw-status');
+  swStatus.addEventListener('click', ()=>{ swStatus.classList.toggle('on'); swStatus.setAttribute('aria-checked', swStatus.classList.contains('on')); });
+
+  renderPoliciesPage();
+  renderChecksPage();
+})();
+</script>
+</body>
+</html>
