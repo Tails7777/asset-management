@@ -43,12 +43,36 @@ function modal() {
           , a = s ? A(s.a) : null;
         return mw('task', C.ind, 'Создание задач на устранение', '<div class="al i">' + ic('zap', 16) + '<div><b>Ответственный подставляется из карточки актива</b>Задач к созданию: ' + (m.ids || []).length + '</div></div>' + (a ? desc([lf('Актив', [LK('asset', a.id, a.host)]), lf('Служба', [LK('svc', s.id, s.n)]), lf('ОКИИ', [LK('ok', a.ok, OK(a.ok).n, 'КЗ ' + OK(a.ok).cat)]), lf('Бизнес-процесс', [LK('bp', a.bp, BP(a.bp).n)])]).replace('class="desc"', 'class="desc" style="margin-bottom:12px"') : '') + '<div style="margin-bottom:12px"><label class="fl">Заголовок</label><input class="inp" id="m-title" style="width:100%" value="' + H(m.title || (f ? f.n + ' · ' + (s ? s.n : '') : 'Устранение нарушений')) + '"></div><div style="display:flex;gap:11px;margin-bottom:12px"><div style="flex:1"><label class="fl">Ответственный</label><input class="inp" id="m-asg" style="width:100%" value="' + H(m.asg || (a ? a.own : 'Служба ИБ')) + '"></div><div style="width:132px"><label class="fl">SLA, дней</label><input class="inp" id="m-sla" type="number" min="1" max="90" value="' + (m.sla || (a && a.crit === 'critical' ? 3 : a && a.crit === 'high' ? 7 : 14)) + '" style="width:100%"></div></div><div><label class="fl">Комментарий</label><textarea class="inp" id="m-cm" rows="2" placeholder="Шаги устранения, окно работ…">' + H(m.cm || '') + '</textarea></div>', 'plus', 'Создать задачи', 'task-ok')
     }
-    if (m.t === 'view')
-        return mw('star', C.warn, 'Сохранить представление', '<div class="al i">' + ic('filter', 16) + '<div>Текущие фильтры и сортировка будут сохранены. Порядок представлений меняется перетаскиванием.</div></div><label class="fl">Название</label><input class="inp" id="m-vn" style="width:100%" placeholder="Критичные службы Windows" value="' + H(m.n || '') + '">', 'save', 'Сохранить представление', 'view-ok');
+    if (m.t === 'filter')
+        return tlFilterHTML(m);
     if (m.t === 'del')
         return mw('trash', C.bad, m.title, '<div class="al d">' + ic('warn', 16) + '<div><b>Подтвердите удаление</b>' + H(m.text) + ' Действие можно отменить в течение 9 секунд.</div></div>', 'trash', 'Удалить безвозвратно', 'del-ok', true);
     if (m.t === 'reset')
         return mw('trash', C.bad, 'Сбросить демо-данные', '<div class="al d">' + ic('warn', 16) + '<div><b>Все изменения будут потеряны</b>Принятые риски, исключения, whitelist, задачи, созданные активы и службы вернутся к исходному состоянию.</div></div>', 'trash', 'Сбросить данные', 'reset-ok', true);
+    if (m.t === 'cols')
+        return '<div class="mdl" role="dialog" aria-modal="true"><div class="mdl-h"><span style="color:' + C.ind + '">' + ic('cols', 16) + '</span><h3>Колонки списка</h3><div class="sp"></div>' + B({
+            act: 'cols-cancel',
+            i: 'x',
+            tip: 'Закрыть без применения',
+            v: 'gh',
+            sz: 'sm',
+            key: 'Esc'
+        }) + '</div><div class="mdl-b"><div class="al i">' + ic('drag', 16) + '<div><b>Видимость и порядок</b>Перетаскивайте строки, чтобы изменить порядок колонок. Обязательные колонки скрыть нельзя.</div></div><div class="collist" id="colList">' + colListHTML(m.list) + '</div></div><div class="mdl-f">' + B({
+            act: 'cols-reset',
+            i: 'refresh',
+            tip: 'Сбросить настройки колонок',
+            v: 'gh'
+        }) + B({
+            act: 'cols-cancel',
+            i: 'x',
+            tip: 'Отмена',
+            v: 'gh'
+        }) + B({
+            act: 'cols-apply',
+            i: 'check',
+            tip: 'Применить настройки колонок',
+            v: 'pri'
+        }) + '</div></div>';
     if (m.t === 'cve') {
         const ws = S.sw.filter(w => w.cve === m.id)
           , as = uniq(ws.map(w => w.a)).map(A).filter(Boolean)

@@ -215,6 +215,7 @@ function main() {
 }
 function layers() {
     let h = '';
+    closeRel();
     if (S.modal)
         h += '<div class="scrim" data-act="mclose" style="z-index:85"></div><div class="mw">' + modal() + '</div>';
     if (S.notif)

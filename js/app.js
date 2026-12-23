@@ -3,56 +3,114 @@
    load(), calc(), журнал событий, render(), таймер tick. Грузится последним. */
 
 function seedViews() {
-    S.views = [{
-        id: 'v1',
-        n: 'Критичные нарушения',
-        f: {
-            ...DF,
-            f: 'critical'
-        },
-        s: {
-            k: 'risk',
-            d: -1
-        }
-    }, {
-        id: 'v2',
-        n: 'Windows · автозапуск',
-        f: {
-            ...DF,
-            os: 'windows',
-            au: 'automatic'
-        },
-        s: {
-            k: 'risk',
-            d: -1
-        }
-    }, {
-        id: 'v3',
-        n: 'Привилегированные УЗ',
-        f: {
-            ...DF,
-            ac: 'priv'
-        },
-        s: {
-            k: 'risk',
-            d: -1
-        }
-    }, {
-        id: 'v4',
-        n: 'Слушают сеть',
-        f: {
-            ...DF,
-            st: 'running'
-        },
-        s: {
-            k: 'ports',
-            d: -1
-        }
-    }]
+    const a = tlState('assets')
+      , s = tlState('services');
+    if (!a.views.length)
+        a.views = [{
+            id: 'v1',
+            n: 'Критичные без EDR',
+            q: '',
+            tags: [{
+                id: 'f1',
+                field: 'crit',
+                value: 'critical'
+            }, {
+                id: 'f2',
+                field: 'edr',
+                value: 'n'
+            }],
+            s: {
+                k: 'crit',
+                d: 1
+            }
+        }, {
+            id: 'v2',
+            n: 'Windows · DMZ',
+            q: '',
+            tags: [{
+                id: 'f3',
+                field: 'os',
+                value: 'windows'
+            }, {
+                id: 'f4',
+                field: 'net',
+                value: 'n1'
+            }],
+            s: {
+                k: 'host',
+                d: 1
+            }
+        }, {
+            id: 'v3',
+            n: 'Мульти-сети',
+            q: '',
+            tags: [],
+            s: {
+                k: 'net',
+                d: -1
+            }
+        }];
+    if (!s.views.length)
+        s.views = [{
+            id: 'v1',
+            n: 'Критичные нарушения',
+            q: '',
+            tags: [{
+                id: 'f1',
+                field: 'f',
+                value: 'critical'
+            }],
+            s: {
+                k: 'risk',
+                d: -1
+            }
+        }, {
+            id: 'v2',
+            n: 'Windows · автозапуск',
+            q: '',
+            tags: [{
+                id: 'f2',
+                field: 'os',
+                value: 'windows'
+            }, {
+                id: 'f3',
+                field: 'au',
+                value: 'automatic'
+            }],
+            s: {
+                k: 'risk',
+                d: -1
+            }
+        }, {
+            id: 'v3',
+            n: 'Привилегированные УЗ',
+            q: '',
+            tags: [{
+                id: 'f4',
+                field: 'ac',
+                value: 'priv'
+            }],
+            s: {
+                k: 'risk',
+                d: -1
+            }
+        }, {
+            id: 'v4',
+            n: 'Слушают сеть',
+            q: '',
+            tags: [{
+                id: 'f5',
+                field: 'st',
+                value: 'running'
+            }],
+            s: {
+                k: 'ports',
+                d: -1
+            }
+        }]
 }
 load();
-if (!S.views.length)
-    seedViews();
+seedViews();
 calc();
 ev('sys', 'i', 'Реестр загружен: <b>' + S.svc.length + '</b> служб · <b>' + S.assets.length + '</b> узлов · ' + BPS.length + ' БП · ' + OKS.length + ' ОКИИ');
 ev('scan', 's', 'Инвентаризация завершена, конфигурации подтверждены');

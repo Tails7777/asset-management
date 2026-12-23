@@ -3,7 +3,7 @@
 
 function fHead() {
     const of = openF();
-    return '<div class="ph"><div>' + bc() + '<h1>' + ic('shield', 20) + 'Нарушения</h1><p>ИБ-эвристики с привязкой к MITRE ATT&CK и проверки соответствия профилям ФСТЭК / CIS.</p></div><div class="sp"></div>' + chip(C.bad, of.filter(f => f.sev === 'critical').length + ' критических') + chip(C.rose, of.filter(f => f.sev === 'high').length + ' высоких') + '</div>' + '<div class="tabs" role="tablist"><button type="button" class="tab' + (S.ft === 'sec' ? ' on' : '') + '" data-act="ft" data-id="sec" role="tab">' + ic('shield', 12) + 'ИБ-эвристики<u>' + S.find.length + '</u></button><button type="button" class="tab' + (S.ft === 'cmp' ? ' on' : '') + '" data-act="ft" data-id="cmp" role="tab">' + ic('check', 12) + 'Комплаенс<u>' + S.chk.length + '</u></button></div>'
+    return '<div class="ph"><div>' + bc() + '<h1>' + ic('shield', 20) + 'Нарушения</h1><p>ИБ-эвристики с привязкой к MITRE ATT&CK и проверки соответствия профилям ФСТЭК / CIS.</p></div><div class="sp"></div>' + chip(C.bad, of.filter(f => f.sev === 'critical').length + ' критических') + chip(C.orange, of.filter(f => f.sev === 'high').length + ' высоких') + '</div>' + '<div class="tabs" role="tablist"><button type="button" class="tab' + (S.ft === 'sec' ? ' on' : '') + '" data-act="ft" data-id="sec" role="tab">' + ic('shield', 12) + 'ИБ-эвристики<u>' + S.find.length + '</u></button><button type="button" class="tab' + (S.ft === 'cmp' ? ' on' : '') + '" data-act="ft" data-id="cmp" role="tab">' + ic('check', 12) + 'Комплаенс<u>' + S.chk.length + '</u></button></div>'
 }
 function pFind() {
     if (S.ft === 'cmp') {

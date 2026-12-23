@@ -1,22 +1,62 @@
 /* ===== Efros AM · views: активы =====
    Фильтр fAst, таблица узлов hostTbl, реестр pAssets и карточка pAsset. */
 
+/* Поля фильтров реестра активов (DS 4.10): поле → значения → предикат */
+function astFields() {
+    return [{
+        k: 'os',
+        l: 'Платформа',
+        vals: () => [['linux', 'Linux'], ['windows', 'Windows']],
+        pred: (a, v) => a.os === v
+    }, {
+        k: 'crit',
+        l: 'Критичность',
+        vals: () => Object.keys(CRIT).map(k => [k, CRIT[k].l]),
+        pred: (a, v) => a.crit === v
+    }, {
+        k: 'edr',
+        l: 'Покрытие EDR',
+        vals: () => [['y', 'Агент активен'], ['n', 'Без EDR']],
+        pred: (a, v) => v === 'y' ? !!a.edr : !a.edr
+    }, {
+        k: 'net',
+        l: 'Сеть',
+        vals: () => NETS.map(n => [n.id, n.n]),
+        pred: (a, v) => a.net === v
+    }, {
+        k: 'bp',
+        l: 'Бизнес-процесс',
+        vals: () => BPS.map(b => [b.id, b.n]),
+        pred: (a, v) => a.bp === v
+    }, {
+        k: 'ok',
+        l: 'ОКИИ',
+        vals: () => OKS.map(o => [o.id, o.n]),
+        pred: (a, v) => a.ok === v
+    }, {
+        k: 'is',
+        l: 'Информационная система',
+        vals: () => ISS.map(i => [i.id, i.n]),
+        pred: (a, v) => a.is === v
+    }, {
+        k: 'src',
+        l: 'Источник данных',
+        vals: () => Object.keys(SRC).map(k => [k, SRC[k].l]),
+        pred: (a, v) => a.src === v
+    }, {
+        k: 'own',
+        l: 'Владелец',
+        vals: () => uniq(S.assets.map(a => a.own)).map(v => [v, v]),
+        pred: (a, v) => a.own === v
+    }, {
+        k: 'unit',
+        l: 'Подразделение',
+        vals: () => uniq(S.assets.map(a => a.unit)).map(v => [v, v]),
+        pred: (a, v) => a.unit === v
+    }]
+}
 function fAst() {
-    const f = S.af;
-    let r = S.assets.slice();
-    if (f.q) {
-        const q = f.q.toLowerCase();
-        r = r.filter(a => a.host.toLowerCase().includes(q) || a.ip.includes(q) || a.own.toLowerCase().includes(q))
-    }
-    if (f.os !== 'ALL')
-        r = r.filter(a => a.os === f.os);
-    if (f.crit !== 'ALL')
-        r = r.filter(a => a.crit === f.crit);
-    if (f.edr !== 'ALL')
-        r = r.filter(a => f.edr === 'y' ? a.edr : !a.edr);
-    if (f.net !== 'ALL')
-        r = r.filter(a => a.net === f.net);
-    return r
+    return tlFilt('assets', S.assets, astFields(), (a, q) => a.host.toLowerCase().includes(q) || a.ip.includes(q) || a.own.toLowerCase().includes(q) || a.unit.toLowerCase().includes(q))
 }
 function hostTbl(hs) {
     return tbl([{
@@ -54,15 +94,193 @@ function hostTbl(hs) {
     }
     ))
 }
-function pAssets() {
-    const f = S.af
-      , rows = fAst().map(a => ({
+/* Строки реестра активов: счётчики служб/нарушений и сортировка S.tsort.assets */
+function astRows() {
+    const rs = fAst().map(a => ({
+        id: a.id,
         a: a,
         sv: S.svc.filter(s => s.a === a.id),
         f: openF().filter(x => x.a === a.id),
         h: (Date.now() - new Date(a.seen)) / 36e5
     }))
-      , v = S.vm.assets;
+      , so = tlSort('assets')
+      , k = so.k
+      , d = so.d;
+    if (!k)
+        return rs;
+    const v = r => {
+        const a = r.a
+          , n = NT(a.net);
+        if (k === 'host')
+            return a.host;
+        if (k === 'ip')
+            return a.ip;
+        if (k === 'os')
+            return a.os;
+        if (k === 'crit')
+            return Object.keys(CRIT).indexOf(a.crit);
+        if (k === 'bp')
+            return BP(a.bp) ? BP(a.bp).n : '';
+        if (k === 'ok')
+            return OK(a.ok) ? OK(a.ok).n : '';
+        if (k === 'is')
+            return IS(a.is) ? IS(a.is).n : '';
+        if (k === 'net')
+            return n ? n.n : '';
+        if (k === 'svc')
+            return r.sv.length;
+        if (k === 'fnd')
+            return r.f.length;
+        return new Date(a.seen).getTime()
+    };
+    return rs.sort( (x, y) => {
+        const a = v(x)
+          , b = v(y);
+        return a < b ? -d : a > b ? d : 0
+    }
+    )
+}
+/* Экспорт отфильтрованного реестра активов в CSV */
+function assetCsv() {
+    return {
+        name: 'efros-assets.csv',
+        unit: 'активов',
+        head: ['host', 'ip', 'os', 'criticality', 'owner', 'unit', 'network', 'services', 'findings', 'bp', 'okii', 'is', 'edr', 'source', 'seen'],
+        rows: () => astRows(),
+        row: r => {
+            const a = r.a
+              , n = NT(a.net);
+            return [a.host, a.ip, a.os, CRIT[a.crit].l, a.own, a.unit, n ? n.n : '', r.sv.length, r.f.length, BP(a.bp).n, OK(a.ok).n, IS(a.is).n, a.edr ? 'yes' : 'no', SRC[a.src].l, a.seen]
+        }
+    }
+}
+/* Колонки реестра активов (DS 4.10, эталон asset.html): одна колонка — одна сущность */
+function assetCols() {
+    return [{
+        k: 'host',
+        l: 'Хост',
+        w: 224,
+        s: 'host',
+        asc: true,
+        req: true,
+        cell: r => tlClip(tlLk('asset', r.a.id, r.a.host), 214) + tlClip(H(r.a.own), 214, 'ts')
+    }, {
+        k: 'ip',
+        l: 'IP',
+        w: 118,
+        s: 'ip',
+        cell: r => '<span class="mono">' + H(r.a.ip) + '</span>'
+    }, {
+        k: 'os',
+        l: 'ОС',
+        w: 80,
+        s: 'os',
+        cell: r => osb(r.a.os)
+    }, {
+        k: 'crit',
+        l: 'Критичность',
+        w: 132,
+        s: 'crit',
+        cell: r => chip(CRIT[r.a.crit].c, CRIT[r.a.crit].l)
+    }, {
+        k: 'bp',
+        l: 'Бизнес-процессы',
+        w: 132,
+        cell: r => tlLk('bp', r.a.bp, BP(r.a.bp).n)
+    }, {
+        k: 'ok',
+        l: 'ОКИИ',
+        w: 130,
+        cell: r => tlLk('ok', r.a.ok, OK(r.a.ok).n.replace('ОКИИ ', ''))
+    }, {
+        k: 'is',
+        l: 'Информационные системы',
+        w: 150,
+        off: true,
+        cell: r => tlLk('is', r.a.is, IS(r.a.is).n)
+    }, {
+        k: 'net',
+        l: 'Сети',
+        w: 150,
+        s: 'net',
+        cell: r => {
+            const n = NT(r.a.net);
+            return n ? tlLk('net', n.id, n.n) : '<span class="dim">—</span>'
+        }
+    }, {
+        k: 'svc',
+        l: 'Служб',
+        w: 78,
+        s: 'svc',
+        num: true,
+        cell: r => cntBtn('svc', r.sv.map(s => s.id), {
+            a: r.a.id
+        })
+    }, {
+        k: 'fnd',
+        l: 'Наруш.',
+        w: 112,
+        s: 'fnd',
+        num: true,
+        cell: r => cntSev(r.f, {
+            a: r.a.id
+        })
+    }, {
+        k: 'seen',
+        l: 'Данные',
+        w: 106,
+        s: 'seen',
+        off: true,
+        cell: r => '<span style="font-size:11.5px;color:' + (r.h < 24 ? CH.ok : r.h < 72 ? CH.warn : CH.bad) + '">' + rel(r.a.seen) + '</span>'
+    }, {
+        k: 'act',
+        l: 'Действия',
+        w: 112,
+        req: true,
+        act: true,
+        cell: r => '<div class="ibgrp">' + B({
+            act: 'open-asset',
+            id: r.a.id,
+            i: 'eye',
+            tip: 'Открыть карточку актива',
+            v: 'gh',
+            sz: 'sm'
+        }) + B({
+            act: 'edit-asset',
+            id: r.a.id,
+            i: 'edit',
+            tip: 'Редактировать актив',
+            v: 'gh',
+            sz: 'sm'
+        }) + B({
+            act: 'del-asset',
+            id: r.a.id,
+            i: 'trash',
+            tip: 'Удалить актив',
+            v: 'gh',
+            sz: 'sm'
+        }) + '</div>'
+    }]
+}
+function pAssets() {
+    const rows = astRows()
+      , v = S.vm.assets
+      , cfg = {
+        id: 'assets',
+        cols: assetCols(),
+        fields: astFields(),
+        rows: rows,
+        open: 'open-asset',
+        ph: 'Поиск: хост, IP, владелец…',
+        csv: assetCsv(),
+        create: {
+            act: 'new-asset',
+            i: 'plus',
+            tip: 'Создать актив',
+            key: 'N'
+        }
+    };
+    TLC.assets = cfg;
     const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('server', 20) + 'Активы</h1><p>Узел — точка сборки контекста: модель КИИ сверху, службы и ПО внутри, сеть и устройство снизу.</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'vm',
         id: 'assets',
@@ -77,69 +295,17 @@ function pAssets() {
         tip: 'Показать таблицей',
         v: 'gh',
         on: v === 'table'
-    }) + B({
+    }) + '</div>' + (v === 'table' ? tlBar(cfg) : '<div class="ibgrp">' + B({
         act: 'new-asset',
         i: 'plus',
         tip: 'Создать актив',
         v: 'pri',
         key: 'N'
-    }) + '</div></div>' + '<div class="pnl" style="margin-bottom:10px"><div class="fb"><input id="afq" class="inp" style="width:210px;flex:1 1 180px" placeholder="Поиск: хост, IP, владелец…" value="' + H(f.q) + '"><select class="inp" id="afos" style="width:130px">' + opt('ALL', 'Все платформы', f.os) + opt('linux', 'Linux', f.os) + opt('windows', 'Windows', f.os) + '</select><select class="inp" id="afcrit" style="width:150px">' + opt('ALL', 'Любая критичность', f.crit) + Object.keys(CRIT).map(k => opt(k, CRIT[k].l, f.crit)).join('') + '</select><select class="inp" id="afedr" style="width:136px">' + opt('ALL', 'Любой EDR', f.edr) + opt('y', 'EDR активен', f.edr) + opt('n', 'Без EDR', f.edr) + '</select><select class="inp" id="afnet" style="width:158px">' + opt('ALL', 'Все сети', f.net) + NETS.map(n => opt(n.id, n.n, f.net)).join('') + '</select><span class="dim mono" style="font-size:11px;margin-left:auto">' + rows.length + ' / ' + S.assets.length + '</span></div></div>';
+    }) + '</div>') + '</div>';
+    const filt = tlViews(cfg) + tlSearch(cfg, rows.length, S.assets.length) + tlTags(cfg);
     if (v === 'table')
-        return head + '<div class="pnl"><div class="pnl-b t">' + tbl([{
-            l: 'Хост'
-        }, {
-            l: 'IP',
-            w: 110
-        }, {
-            l: 'ОС',
-            w: 78
-        }, {
-            l: 'Критичность',
-            w: 120
-        }, {
-            l: 'БП'
-        }, {
-            l: 'ОКИИ'
-        }, {
-            l: 'Сеть / шлюз'
-        }, {
-            l: 'Служб',
-            w: 70
-        }, {
-            l: 'Наруш.',
-            w: 80
-        }, {
-            l: '',
-            w: 96
-        }], rows.map(r => {
-            const a = r.a
-              , n = NT(a.net)
-              , d = n ? devOfNet(n.id) : null;
-            return tr('open-asset', a.id, [LK('asset', a.id, a.host, ''), '<span class="mono">' + H(a.ip) + '</span>', osb(a.os), chip(CRIT[a.crit].c, CRIT[a.crit].l), LK('bp', a.bp, BP(a.bp).n), LK('ok', a.ok, OK(a.ok).n.replace('ОКИИ ', ''), 'КЗ ' + OK(a.ok).cat), '<div class="lf">' + (n ? LK('net', n.id, n.n) : '') + (d ? LK('dev', d.id, d.n) : '') + '</div>', '<span class="mono">' + r.sv.length + '</span>', r.f.length ? chip(SEV[r.f[0].sev].c, String(r.f.length)) : chip(C.ok, '0'), '<div class="ibgrp">' + B({
-                act: 'open-asset',
-                id: a.id,
-                i: 'eye',
-                tip: 'Открыть карточку актива',
-                v: 'gh',
-                sz: 'sm'
-            }) + B({
-                act: 'edit-asset',
-                id: a.id,
-                i: 'edit',
-                tip: 'Редактировать актив',
-                v: 'gh',
-                sz: 'sm'
-            }) + B({
-                act: 'del-asset',
-                id: a.id,
-                i: 'trash',
-                tip: 'Удалить актив',
-                v: 'gh',
-                sz: 'sm'
-            }) + '</div>'])
-        }
-        )) + '</div></div>';
-    return head + '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(370px,1fr))">' + rows.map(r => {
+        return head + filt + TL(cfg);
+    return head + filt + '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(370px,1fr))">' + rows.map(r => {
         const a = r.a
           , n = NT(a.net)
           , d = n ? devOfNet(n.id) : null

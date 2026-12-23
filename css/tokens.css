@@ -17,6 +17,7 @@
                 --btn-hi: #26479E;
                 --btn-soft: rgba(30,58,138,.22);
                 --indigo: #6366F1;
+                --indigo-hi: #818CF8;
                 --ok: #10B981;
                 --warn: #F59E0B;
                 --bad: #F43F5E;
@@ -24,6 +25,8 @@
                 --purple: #8B5CF6;
                 --cyan: #22D3EE;
                 --rose: #FB7185;
+    --sev-high: #FB923C;
+    --sev-medium: #FBBF24;
                 --ch-ok: #3F9E7C;
                 --ch-warn: #C0913C;
                 --ch-bad: #C25F6B;
@@ -43,6 +46,8 @@
                 --mono: 'JetBrains Mono','SF Mono',Consolas,monospace;
                 --side: 244px;
                 --head: 60px;
+                --cy: 7px;
+                --cx: 9px;
                 --dur: .17s
             
     --line-calm: rgba(241,245,249,.10);

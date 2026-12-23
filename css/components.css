@@ -217,8 +217,9 @@
             }
 
 .ib:hover {
-                background: var(--surface2);
-                color: var(--txt)
+                background: var(--btn-soft);
+                color: var(--indigo-hi);
+                border-color: var(--accent-line)
             }
 
 .ib:active {
@@ -242,7 +243,7 @@
 
 .ib.gh:hover {
                 background: var(--btn-soft);
-                color: var(--txt)
+                color: var(--indigo-hi)
             }
 
 .ib.dgr {
@@ -289,12 +290,30 @@
 
 .ib.on {
                 background: var(--btn-soft);
-                border-color: var(--indigo);
-                color: var(--txt)
+                border-color: var(--accent-line);
+                color: var(--indigo-hi)
             }
 
 .ib.busy svg {
                 animation: spin .8s linear infinite
+            }
+
+.ib .nb {
+                position: absolute;
+                top: -6px;
+                right: -7px;
+                min-width: 16px;
+                height: 15px;
+                padding: 0 3px;
+                border-radius: 8px;
+                background: var(--btn);
+                color: var(--txt);
+                font-size: 11px;
+                font-weight: 700;
+                font-style: normal;
+                display: grid;
+                place-items: center;
+                border: 1px solid var(--surface)
             }
 
 .ibgrp {
@@ -310,8 +329,8 @@
                 border-color: transparent
             }
 
-.ibgrp .ib:hover {
-                background: var(--surface2)
+.ibgrp .ib.on {
+                border-color: var(--accent-line)
             }
 
 #tip {
@@ -414,7 +433,8 @@ label.fl {
                 margin-bottom: 10px
             }
 
-.views>span {
+.views>span.lbl,
+.lbl {
                 font-size: 11px;
                 letter-spacing: .02em;
                 text-transform: uppercase;
@@ -429,8 +449,9 @@ label.fl {
                 padding: 4px 6px 4px 9px;
                 border-radius: var(--r-btn);
                 font-size: 11.5px;
-                border: 1px solid var(--line);
+                border: 1px solid var(--line-calm);
                 color: var(--txt2);
+                background: transparent;
                 user-select: none
             }
 
@@ -441,7 +462,7 @@ label.fl {
 
 .vc.on {
                 background: var(--btn-soft);
-                border-color: var(--indigo);
+                border-color: var(--accent-line);
                 color: var(--txt)
             }
 
@@ -450,11 +471,40 @@ label.fl {
             }
 
 .vc.over {
-                border-color: var(--indigo)
+                border-color: var(--accent-line)
             }
 
 .vc .nm {
                 cursor: grab
+            }
+
+.tags {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                align-items: center;
+                margin-bottom: 10px
+            }
+
+.tag {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 5px 3px 9px;
+                border-radius: var(--r-btn);
+                font-size: 11.5px;
+                border: 1px solid var(--line-calm);
+                background: var(--surface2);
+                color: var(--txt)
+            }
+
+.tag b {
+                font-weight: 600
+            }
+
+.tag u {
+                text-decoration: none;
+                color: var(--label)
             }
 
 .bulk {
@@ -489,12 +539,16 @@ thead th {
                 text-transform: uppercase;
                 font-weight: 700;
                 text-align: left;
-                padding: 10px 12px;
+                padding: var(--cy) var(--cx);
                 border-bottom: 1px solid var(--line);
                 white-space: nowrap;
                 position: sticky;
                 top: 0;
                 z-index: 2
+            }
+
+thead th.num {
+                text-align: right
             }
 
 thead th .th {
@@ -504,9 +558,22 @@ thead th .th {
             }
 
 tbody td {
-                padding: 10px 12px;
+                padding: var(--cy) var(--cx);
                 border-bottom: 1px solid var(--line3);
                 vertical-align: middle
+            }
+
+tbody td.num {
+                text-align: right;
+                white-space: nowrap
+            }
+
+tbody td.act {
+                white-space: nowrap
+            }
+
+table.tbl tbody td .lk {
+                white-space: nowrap
             }
 
 tbody tr {
@@ -870,4 +937,258 @@ input[type=checkbox]:checked::after {
 
 .rh b {
                 font-size: 13px
+            }
+
+/* ===== Реестр-таблица: единый стандарт списков (DS 4.10) ===== */
+.srch {
+                position: relative;
+                flex: 1 1 240px;
+                max-width: 340px
+            }
+
+.srch i {
+                position: absolute;
+                left: 10px;
+                top: 8px;
+                color: var(--muted);
+                font-style: normal;
+                pointer-events: none
+            }
+
+.srch input {
+                padding-left: 32px;
+                width: 100%
+            }
+
+table.tbl thead th .th {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px
+            }
+
+.clip {
+                display: block;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+.collist {
+                display: flex;
+                flex-direction: column;
+                gap: 4px
+            }
+
+.colrow {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 8px 10px;
+                border: 1px solid var(--line-calm);
+                border-radius: var(--r-btn);
+                background: var(--surface);
+                cursor: grab;
+                user-select: none
+            }
+
+.colrow:hover {
+                border-color: var(--line2);
+                background: var(--surface2)
+            }
+
+.colrow.drag {
+                opacity: .35
+            }
+
+.colrow.over {
+                border-color: var(--accent-line);
+                background: var(--btn-soft)
+            }
+
+.colrow .grip {
+                color: var(--muted);
+                display: flex;
+                flex: none
+            }
+
+.colrow .nm {
+                flex: 1;
+                font-size: 12.5px
+            }
+
+.colrow .rq {
+                font-size: 11px;
+                color: var(--label);
+                font-family: var(--mono)
+            }
+
+.colrow.lock {
+                cursor: default
+            }
+
+/* ===== Якорный список связей и счётчик (DS 4.8) ===== */
+
+.cntb {
+                display: inline-grid;
+                place-items: center;
+                min-width: 28px;
+                height: 24px;
+                padding: 0 8px;
+                border-radius: var(--r-chip);
+                border: 1px solid var(--line-calm);
+                background: var(--input);
+                color: var(--txt2);
+                font: 700 11px/1 var(--mono);
+                cursor: pointer;
+                transition: background var(--dur) ease-out,color var(--dur) ease-out,border-color var(--dur) ease-out
+            }
+
+.cntb:hover,.cntb:focus-visible {
+                background: var(--btn-soft);
+                color: var(--indigo-hi);
+                border-color: var(--accent-line)
+            }
+
+/* Группа счётчиков нарушений по уровням критичности (DS 4.8) */
+.sev-g {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px
+            }
+
+#rel {
+                position: fixed;
+                z-index: 150;
+                width: 340px;
+                max-width: calc(100vw - 16px);
+                background: var(--overlay);
+                border: 1px solid var(--line2);
+                border-radius: var(--r-card);
+                box-shadow: var(--shadow);
+                display: none;
+                flex-direction: column;
+                animation: rise .14s ease-out both
+            }
+
+#rel.on {
+                display: flex
+            }
+
+#rel .arw {
+                position: absolute;
+                width: 8px;
+                height: 8px;
+                background: var(--overlay);
+                transform: rotate(45deg)
+            }
+
+.rel-h {
+                padding: 10px 12px;
+                border-bottom: 1px solid var(--line);
+                display: flex;
+                align-items: center;
+                gap: 8px
+            }
+
+.rel-h b {
+                font-size: 12px;
+                flex: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+.rel-s {
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--line3);
+                position: relative
+            }
+
+.rel-s i {
+                position: absolute;
+                left: 19px;
+                top: 16px;
+                color: var(--muted);
+                font-style: normal
+            }
+
+.rel-s input {
+                height: 30px;
+                width: 100%;
+                padding-left: 30px;
+                font-size: 12.5px
+            }
+
+.rel-l {
+                max-height: 256px;
+                overflow-y: auto;
+                padding: 5px
+            }
+
+.rel-i {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                padding: 7px 8px;
+                border-radius: var(--r-btn);
+                cursor: pointer;
+                color: var(--txt2);
+                font-size: 12.5px
+            }
+
+.rel-i:hover {
+                background: var(--surface2);
+                color: var(--txt)
+            }
+
+.rel-i .sd {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                flex: none
+            }
+
+.rel-i .nm {
+                flex: 1;
+                min-width: 0
+            }
+
+.rel-i .nm b {
+                display: block;
+                font-weight: 600;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+.rel-i .nm u {
+                display: block;
+                text-decoration: none;
+                font-size: 11px;
+                color: var(--label);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+.rel-f {
+                padding: 8px 10px;
+                border-top: 1px solid var(--line);
+                display: flex;
+                align-items: center;
+                gap: 8px
+            }
+
+.rel-f .c {
+                font-size: 11px;
+                color: var(--label);
+                flex: 1
+            }
+
+.rel-e {
+                padding: 18px 12px;
+                text-align: center;
+                color: var(--label);
+                font-size: 12px
             }

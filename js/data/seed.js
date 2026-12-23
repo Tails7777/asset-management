@@ -208,13 +208,13 @@
                     },
                     high: {
                         l: 'Высокая',
-                        c: C.rose,
+                        c: C.orange,
                         ch: CH.warn,
                         w: .78
                     },
                     medium: {
                         l: 'Средняя',
-                        c: C.warn,
+                        c: C.yellow,
                         ch: CH.info,
                         w: .5
                     },
@@ -234,13 +234,13 @@
                     },
                     high: {
                         l: 'Высокая',
-                        c: C.rose,
+                        c: C.orange,
                         ch: CH.warn,
                         w: 3
                     },
                     medium: {
                         l: 'Средняя',
-                        c: C.warn,
+                        c: C.yellow,
                         ch: CH.info,
                         w: 2
                     },

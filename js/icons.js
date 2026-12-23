@@ -47,6 +47,7 @@ const P = {
                     bp: 'M3 3h18v4H3zM3 10h18v4H3zM3 17h18v4H3z',
                     is: 'M4 4h16v16H4zM8 8h8v8H8z',
                     list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+                    cols: 'M3 3h18v18H3zM9 3v18M15 3v18',
                     sortA: 'M11 5h10M11 9h7M11 13h4M3 17l3 3 3-3M6 4v16',
                     sortD: 'M11 5h4M11 9h7M11 13h10M3 7l3-3 3 3M6 4v16',
                     save: 'M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8',

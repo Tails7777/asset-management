@@ -7,6 +7,8 @@ const C = {
                     pur: '#8B5CF6',
                     cyan: '#22D3EE',
                     rose: '#FB7185',
+                    orange: '#FB923C',
+                    yellow: '#FBBF24',
                     ind: '#6366F1',
                     dim: '#475569'
                 };
