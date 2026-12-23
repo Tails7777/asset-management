@@ -163,7 +163,7 @@ function assetCols() {
         s: 'host',
         asc: true,
         req: true,
-        cell: r => tlClip(LK('asset', r.a.id, r.a.host), 214) + tlClip(H(r.a.own), 214, 'ts')
+        cell: r => tlClip(tlLk('asset', r.a.id, r.a.host), 214) + tlClip(H(r.a.own), 214, 'ts')
     }, {
         k: 'ip',
         l: 'IP',
@@ -186,18 +186,18 @@ function assetCols() {
         k: 'bp',
         l: 'Бизнес-процессы',
         w: 132,
-        cell: r => LK('bp', r.a.bp, BP(r.a.bp).n)
+        cell: r => tlLk('bp', r.a.bp, BP(r.a.bp).n)
     }, {
         k: 'ok',
         l: 'ОКИИ',
-        w: 118,
-        cell: r => LK('ok', r.a.ok, OK(r.a.ok).n.replace('ОКИИ ', ''), 'КЗ ' + OK(r.a.ok).cat)
+        w: 130,
+        cell: r => tlLk('ok', r.a.ok, OK(r.a.ok).n.replace('ОКИИ ', ''))
     }, {
         k: 'is',
         l: 'Информационные системы',
         w: 150,
         off: true,
-        cell: r => LK('is', r.a.is, IS(r.a.is).n)
+        cell: r => tlLk('is', r.a.is, IS(r.a.is).n)
     }, {
         k: 'net',
         l: 'Сети',
@@ -205,7 +205,7 @@ function assetCols() {
         s: 'net',
         cell: r => {
             const n = NT(r.a.net);
-            return n ? LK('net', n.id, n.n) : '<span class="dim">—</span>'
+            return n ? tlLk('net', n.id, n.n) : '<span class="dim">—</span>'
         }
     }, {
         k: 'svc',
@@ -219,16 +219,12 @@ function assetCols() {
     }, {
         k: 'fnd',
         l: 'Наруш.',
-        w: 88,
+        w: 112,
         s: 'fnd',
         num: true,
-        cell: r => {
-            const ms = r.f.reduce( (m, f) => !m || SEV[f.sev].w > SEV[m.sev].w ? f : m, null);
-            return cntBtn('fnd', r.f.map(f => f.id), {
-                color: ms ? SEV[ms.sev].c : null,
-                a: r.a.id
-            })
-        }
+        cell: r => cntSev(r.f, {
+            a: r.a.id
+        })
     }, {
         k: 'seen',
         l: 'Данные',
@@ -299,13 +295,13 @@ function pAssets() {
         tip: 'Показать таблицей',
         v: 'gh',
         on: v === 'table'
-    }) + (v === 'table' ? tlBar(cfg) : B({
+    }) + '</div>' + (v === 'table' ? tlBar(cfg) : '<div class="ibgrp">' + B({
         act: 'new-asset',
         i: 'plus',
         tip: 'Создать актив',
         v: 'pri',
         key: 'N'
-    })) + '</div></div>';
+    }) + '</div>') + '</div>';
     const filt = tlViews(cfg) + tlSearch(cfg, rows.length, S.assets.length) + tlTags(cfg);
     if (v === 'table')
         return head + filt + TL(cfg);

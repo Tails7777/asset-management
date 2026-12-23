@@ -25,14 +25,40 @@ const RELK = {
     }
 };
 
+/* Уровни критичности нарушений: порядок вывода и подписи для счётчиков и панели */
+const SEVO = ['critical', 'high', 'medium', 'low'];
+const SEVP = {
+    critical: 'критические',
+    high: 'высокие',
+    medium: 'средние',
+    low: 'низкие'
+};
+
 /* Счётчик связи: есть значения — кнопка .cntb, иначе «0» цветом --label.
-   o: { color — тон текста по критичности, a — id актива для футера } */
+   o: { color — тон текста по критичности, a — id актива для футера, sev — уровень нарушений } */
 function cntBtn(kind, ids, o) {
     o = o || {};
     if (!ids || !ids.length)
         return '<span class="dim">0</span>';
-    const tip = 'Показать все ' + ids.length + ' · список с поиском';
-    return '<button type="button" class="cntb"' + (o.color ? ' style="color:' + o.color + '"' : '') + ' data-act="rel" data-kind="' + H(kind) + '" data-id="' + H(ids.join(',')) + '"' + (o.a ? ' data-a="' + H(o.a) + '"' : '') + ' data-tip="' + H(tip) + '" aria-label="' + H(tip) + '">' + ids.length + '</button>'
+    const what = kind === 'svc' ? 'службы' : kind === 'fnd' ? 'нарушения' : 'все';
+    const tip = 'Показать ' + (o.sev ? SEVP[o.sev] + ' ' + what : what) + ': ' + ids.length + ' · список с поиском';
+    return '<button type="button" class="cntb"' + (o.color ? ' style="color:' + o.color + '"' : '') + ' data-act="rel" data-kind="' + H(kind) + '"' + (o.sev ? ' data-sev="' + o.sev + '"' : '') + ' data-id="' + H(ids.join(',')) + '"' + (o.a ? ' data-a="' + H(o.a) + '"' : '') + ' data-tip="' + H(tip) + '" aria-label="' + H(tip) + '">' + ids.length + '</button>'
+}
+
+/* Нарушения в строке реестра: по счётчику на уровень критичности
+   (критические — красный, высокие — оранжевый, средние — жёлтый, низкие — синий) */
+function cntSev(list, o) {
+    o = o || {};
+    if (!list || !list.length)
+        return '<span class="dim">0</span>';
+    return '<span class="sev-g">' + SEVO.map(k => {
+        const g = list.filter(f => f.sev === k);
+        return g.length ? cntBtn('fnd', g.map(f => f.id), {
+            color: SEV[k].c,
+            a: o.a,
+            sev: k
+        }) : ''
+    }).join('') + '</span>'
 }
 
 /* Отфильтрованные поиском строки панели */
@@ -59,7 +85,7 @@ function renderRel() {
       , a = p.a ? A(p.a) : null;
     if (!m)
         return;
-    relEl.innerHTML = '<span class="arw"></span>' + '<div class="rel-h"><b>' + H(m.l + (a ? ' · ' + a.host.split('.')[0] : '')) + '</b>' + B({
+    relEl.innerHTML = '<span class="arw"></span>' + '<div class="rel-h"><b>' + H(m.l + (p.sev ? ' · ' + SEVP[p.sev] : '') + (a ? ' · ' + a.host.split('.')[0] : '')) + '</b>' + B({
         act: 'rel-close',
         i: 'x',
         tip: 'Закрыть список',

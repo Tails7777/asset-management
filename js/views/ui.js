@@ -8,10 +8,10 @@ function B(o) {
     return '<button type="button" class="' + cls + '" data-act="' + o.act + '"' + (o.id != null ? ' data-id="' + H(o.id) + '"' : '') + (o.list != null ? ' data-list="' + H(o.list) + '"' : '') + (o.val != null ? ' data-val="' + H(o.val) + '"' : '') + ' data-tip="' + H(o.tip) + '"' + (o.key ? ' data-key="' + H(o.key) + '"' : '') + ' aria-label="' + H(o.tip) + '"' + (o.dis ? ' disabled' : '') + '>' + ic(o.i, o.sz === 'xs' ? 13 : o.sz === 'lg' ? 19 : o.sz === 'sm' ? 15 : 16) + (o.cnt ? '<em class="nb">' + o.cnt + '</em>' : '') + '</button>'
 }
 const chip = (c, t, i) => '<span class="chip" style="color:' + c + ';border-color:' + c + '57;background:' + c + '21">' + (i ? ic(i, 11) : '') + H(t) + '</span>';
-const osb = o => '<span class="osb ' + o + '">' + ic(o === 'linux' ? 'term' : 'win', 10) + (o === 'linux' ? 'LINUX' : 'WIN') + '</span>';
+const osb = o => '<span class="osb ' + o + '">' + (o === 'linux' ? 'LINUX' : 'WIN') + '</span>';
 const row = (k, v, s) => '<div class="dr"><div class="dk">' + H(k) + '</div><div class="dv">' + v + (s ? '<span class="s">' + H(s) + '</span>' : '') + '</div></div>';
 const desc = r => '<div class="desc">' + r.filter(Boolean).join('') + '</div>';
-const LK = (kind, id, label, sub) => {
+const LK = (kind, id, label, sub, plain) => {
     const m = {
         bp: 'bp',
         ok: 'shield',
@@ -23,7 +23,7 @@ const LK = (kind, id, label, sub) => {
         sw: 'db',
         cve: 'bug'
     };
-    return id ? '<span class="lk" data-nav="' + kind + ':' + H(id) + '" role="link" tabindex="0">' + ic(m[kind] || 'link', 12) + H(label) + (sub ? '<em>' + H(sub) + '</em>' : '') + '</span>' : '<span class="dim">не определено</span>'
+    return id ? '<span class="lk" data-nav="' + kind + ':' + H(id) + '" role="link" tabindex="0">' + (plain ? '' : ic(m[kind] || 'link', 12)) + H(label) + (sub ? '<em>' + H(sub) + '</em>' : '') + '</span>' : '<span class="dim">не определено</span>'
 }
 ;
 const lf = (k, arr) => row(k, '<div class="lf">' + (arr.filter(Boolean).length ? arr.filter(Boolean).join('') : '<span class="dim">—</span>') + '</div>');

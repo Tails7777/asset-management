@@ -10,6 +10,7 @@
 
 const TLC = {};              // cfg отрисованных списков: id → cfg
 const tlClip = (t, w, cls) => '<span class="clip' + (cls ? ' ' + cls : '') + '" style="max-width:' + w + 'px">' + t + '</span>';
+const tlLk = (kind, id, label) => LK(kind, id, label, null, true);   // ссылка в ячейке реестра — без иконки (DS п.6)
 
 function tlState(id) {
     if (!S.tl[id])

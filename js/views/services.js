@@ -170,7 +170,7 @@ function svcCols() {
         asc: true,
         cell: s => {
             const a = A(s.a);
-            return (a ? LK('asset', a.id, a.host.split('.')[0]) : '—') + '<div class="ts">' + (a ? H(CRIT[a.crit].l) : '') + '</div>'
+            return (a ? tlLk('asset', a.id, a.host.split('.')[0]) : '—') + '<div class="ts">' + (a ? H(CRIT[a.crit].l) : '') + '</div>'
         }
     }, {
         k: 'st',
@@ -207,17 +207,12 @@ function svcCols() {
     }, {
         k: 'hits',
         l: 'Наруш.',
-        w: 78,
+        w: 108,
         s: 'hits',
         num: true,
-        cell: s => {
-            const h = s.hits.filter(x => !x.acc && !x.exc)
-              , ms = h.reduce( (m, f) => !m || SEV[f.sev].w > SEV[m.sev].w ? f : m, null);
-            return cntBtn('fnd', h.map(f => f.id), {
-                color: ms ? SEV[ms.sev].c : null,
-                a: s.a
-            })
-        }
+        cell: s => cntSev(s.hits.filter(x => !x.acc && !x.exc), {
+            a: s.a
+        })
     }, {
         k: 'src',
         l: 'Источник',

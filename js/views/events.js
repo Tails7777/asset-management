@@ -99,7 +99,8 @@ document.addEventListener('click', e => {
         openRel({
             kind: t.dataset.kind,
             ids: String(id || '').split(',').filter(Boolean),
-            a: t.dataset.a || null
+            a: t.dataset.a || null,
+            sev: t.dataset.sev || null
         }, t);
         break;
     case 'rel-close':

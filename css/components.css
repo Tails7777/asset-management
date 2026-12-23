@@ -329,6 +329,10 @@
                 border-color: transparent
             }
 
+.ibgrp .ib.on {
+                border-color: var(--accent-line)
+            }
+
 #tip {
                 position: fixed;
                 z-index: 200;
@@ -565,6 +569,10 @@ tbody td.num {
             }
 
 tbody td.act {
+                white-space: nowrap
+            }
+
+table.tbl tbody td .lk {
                 white-space: nowrap
             }
 
@@ -1039,6 +1047,13 @@ table.tbl thead th .th {
                 background: var(--btn-soft);
                 color: var(--indigo-hi);
                 border-color: var(--accent-line)
+            }
+
+/* Группа счётчиков нарушений по уровням критичности (DS 4.8) */
+.sev-g {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px
             }
 
 #rel {
