@@ -13,25 +13,7 @@ const DSIM = {
                     delta: true,
                     paused: false
                 };
-                const DF = {
-                    q: '',
-                    os: 'ALL',
-                    st: 'ALL',
-                    au: 'ALL',
-                    ac: 'ALL',
-                    f: 'ALL',
-                    a: 'ALL',
-                    src: 'ALL',
-                    conf: 'ALL'
-                };
-                const DAF = {
-                    q: '',
-                    os: 'ALL',
-                    crit: 'ALL',
-                    edr: 'ALL',
-                    net: 'ALL'
-                }
-                  , DNF = {
+                const DNF = {
                     q: '',
                     z: 'ALL',
                     vlan: 'ALL'
@@ -51,17 +33,11 @@ const DSIM = {
                         netdevices: 'cards',
                         services: 'table'
                     },
-                    af: {
-                        ...DAF
-                    },
                     nf: {
                         ...DNF
                     },
                     df: {
                         ...DDF
-                    },
-                    f: {
-                        ...DF
                     },
                     sort: {
                         k: 'risk',
@@ -71,10 +47,6 @@ const DSIM = {
                     tl: {},
                     tsel: {},
                     tsort: {},
-                    dens: 'normal',
-                    views: [],
-                    av: null,
-                    addingView: false,
                     assets: AST.map(x => ({
                         ...x
                     })),
@@ -117,11 +89,9 @@ const DSIM = {
                             acc: S.acc,
                             exc: S.exc,
                             wl: S.wl,
-                            views: S.views,
                             assets: S.assets,
                             svc: S.svc,
-                            tl: S.tl,
-                            dens: S.dens
+                            tl: S.tl
                         }))
                     } catch (e) {}
                 }
@@ -130,7 +100,7 @@ const DSIM = {
                         const p = JSON.parse(localStorage.getItem(KEY) || 'null');
                         if (!p)
                             return;
-                        ['tasks', 'acc', 'exc', 'wl', 'views'].forEach(k => {
+                        ['tasks', 'acc', 'exc', 'wl'].forEach(k => {
                             if (p[k])
                                 S[k] = p[k]
                         }
@@ -139,8 +109,21 @@ const DSIM = {
                             S.assets = p.assets;
                         if (p.tl && typeof p.tl === 'object')
                             S.tl = p.tl;
-                        if (p.dens)
-                            S.dens = p.dens;
+                        /* миграция: прежние общие представления (объект фильтров) → теги списка services */
+                        if (p.views && p.views.length) {
+                            const st = tlState('services');
+                            if (!st.views.length)
+                                st.views = p.views.map(v => ({
+                                    id: v.id,
+                                    n: v.n,
+                                    q: (v.f && v.f.q) || '',
+                                    tags: tlTagsOfF(v.f),
+                                    s: v.s || {
+                                        k: 'risk',
+                                        d: -1
+                                    }
+                                }))
+                        }
                         if (p.svc && p.svc.length) {
                             S.svc = p.svc;
                             SID = Math.max.apply(null, S.svc.map(s => +String(s.id).slice(1) || 0))

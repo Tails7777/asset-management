@@ -297,6 +297,24 @@
                 animation: spin .8s linear infinite
             }
 
+.ib .nb {
+                position: absolute;
+                top: -6px;
+                right: -7px;
+                min-width: 16px;
+                height: 15px;
+                padding: 0 3px;
+                border-radius: 8px;
+                background: var(--btn);
+                color: var(--txt);
+                font-size: 11px;
+                font-weight: 700;
+                font-style: normal;
+                display: grid;
+                place-items: center;
+                border: 1px solid var(--surface)
+            }
+
 .ibgrp {
                 display: inline-flex;
                 gap: 2px;
@@ -414,7 +432,8 @@ label.fl {
                 margin-bottom: 10px
             }
 
-.views>span {
+.views>span.lbl,
+.lbl {
                 font-size: 11px;
                 letter-spacing: .02em;
                 text-transform: uppercase;
@@ -429,8 +448,9 @@ label.fl {
                 padding: 4px 6px 4px 9px;
                 border-radius: var(--r-btn);
                 font-size: 11.5px;
-                border: 1px solid var(--line);
+                border: 1px solid var(--line-calm);
                 color: var(--txt2);
+                background: transparent;
                 user-select: none
             }
 
@@ -441,7 +461,7 @@ label.fl {
 
 .vc.on {
                 background: var(--btn-soft);
-                border-color: var(--indigo);
+                border-color: var(--accent-line);
                 color: var(--txt)
             }
 
@@ -450,11 +470,40 @@ label.fl {
             }
 
 .vc.over {
-                border-color: var(--indigo)
+                border-color: var(--accent-line)
             }
 
 .vc .nm {
                 cursor: grab
+            }
+
+.tags {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                align-items: center;
+                margin-bottom: 10px
+            }
+
+.tag {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 5px 3px 9px;
+                border-radius: var(--r-btn);
+                font-size: 11.5px;
+                border: 1px solid var(--line-calm);
+                background: var(--surface2);
+                color: var(--txt)
+            }
+
+.tag b {
+                font-weight: 600
+            }
+
+.tag u {
+                text-decoration: none;
+                color: var(--label)
             }
 
 .bulk {

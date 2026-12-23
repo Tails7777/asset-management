@@ -155,11 +155,49 @@ document.addEventListener('click', e => {
         main();
         toast('Колонки применены', '', 's');
         break;
-    case 'dens':
-        S.dens = v === 'compact' ? 'compact' : 'normal';
-        applyDens();
+    case 'tl-filter-open':
+        tlFilterOpen(id || t.dataset.list);
+        layers();
+        break;
+    case 'tl-filter-apply':
+        if (S.modal && S.modal.t === 'filter')
+            tlAddTag(S.modal.list, S.modal.field, S.modal.value, S.modal.editId);
+        layers();
+        main();
+        break;
+    case 'tl-tag-edit':
+        tlFilterEdit(t.dataset.list, id);
+        layers();
+        break;
+    case 'tl-tag-del':
+        tlState(t.dataset.list).tags = tlState(t.dataset.list).tags.filter(x => x.id !== id);
+        tlState(t.dataset.list).av = null;
         save();
         main();
+        break;
+    case 'tl-tags-clear':
+        tlTagsClear(t.dataset.list);
+        main();
+        toast('Фильтры сброшены', '', 's');
+        break;
+    case 'tl-view':
+        if (tlViewApply(t.dataset.list, id))
+            main();
+        break;
+    case 'tl-view-del':
+        tlViewDel(t.dataset.list, id);
+        main();
+        toast('Представление удалено', '', 's');
+        break;
+    case 'tl-view-add':
+        tlState(t.dataset.list).addingView = true;
+        main();
+        setTimeout( () => {
+            const x = $('#vName');
+            if (x)
+                x.focus()
+        }
+        , 30);
         break;
     case 'tl-sel':
         {
@@ -195,79 +233,29 @@ document.addEventListener('click', e => {
         main();
         break;
     case 'reset-f':
-        S.f = {
-            ...DF
-        };
-        S.av = null;
-        S.sel = [];
-        main();
-        break;
-    case 'filter-asset':
-        S.f = {
-            ...DF,
-            a: id
-        };
-        go('services');
-        break;
-    case 'view':
         {
-            const w = S.views.find(x => x.id === id);
-            if (w) {
-                S.f = {
-                    ...w.f
-                };
-                S.sort = {
-                    ...w.s
-                };
-                S.av = id;
-                S.sel = [];
-                main()
-            }
+            const st = tlState('services');
+            st.q = '';
+            st.tags = [];
+            st.av = null;
+            tlSet('services', []);
+            save();
+            main();
             break
         }
-    case 'view-del':
-        S.views = S.views.filter(x => x.id !== id);
-        if (S.av === id)
-            S.av = null;
-        save();
-        main();
-        toast('Представление удалено', '', 's');
-        break;
-    case 'view-add':
-        S.modal = {
-            t: 'view'
-        };
-        layers();
-        setTimeout( () => {
-            const x = $('#m-vn');
-            if (x)
-                x.focus()
-        }
-        , 50);
-        break;
-    case 'view-ok':
+    case 'filter-asset':
         {
-            const n = ($('#m-vn') || {}).value || '';
-            if (!n.trim()) {
-                toast('Введите название', '', 'w');
-                return
-            }
-            const w = {
-                id: uid('V'),
-                n: n.trim(),
-                f: {
-                    ...S.f
-                },
-                s: {
-                    ...S.sort
-                }
-            };
-            S.views.push(w);
-            S.av = w.id;
-            S.modal = null;
+            const st = tlState('services');
+            st.q = '';
+            st.tags = [{
+                id: uid('F'),
+                field: 'a',
+                value: id
+            }];
+            st.av = null;
+            tlSet('services', []);
             save();
-            render();
-            toast('Представление сохранено', n.trim(), 's');
+            go('services');
             break
         }
     case 'new-asset':
@@ -721,13 +709,6 @@ document.addEventListener('click', e => {
         S.tl = {};
         S.tsel = {};
         S.tsort = {};
-        S.dens = 'normal';
-        S.f = {
-            ...DF
-        };
-        S.af = {
-            ...DAF
-        };
         S.nf = {
             ...DNF
         };
@@ -738,7 +719,6 @@ document.addEventListener('click', e => {
             ...DSIM
         };
         S.modal = null;
-        S.views = [];
         seedViews();
         calc();
         save();
@@ -781,14 +761,10 @@ document.addEventListener('input', e => {
             g.insertAdjacentHTML('beforeend', search());
         return
     }
-    if (el.id === 'fq') {
-        S.f.q = el.value;
-        S.av = null;
-        main();
-        return
-    }
-    if (el.id === 'afq') {
-        S.af.q = el.value;
+    if (el.id === 'tlq') {
+        const st = tlState(el.dataset.list);
+        st.q = el.value;
+        st.av = null;
         main();
         return
     }
@@ -800,10 +776,6 @@ document.addEventListener('input', e => {
     if (el.id === 'dfq') {
         S.df.q = el.value;
         main();
-        return
-    }
-    if (el.id === 'm-vn' && S.modal) {
-        S.modal.n = el.value;
         return
     }
     if (el.id === 'm-reason' && S.modal) {
@@ -841,21 +813,17 @@ document.addEventListener('change', e => {
         main();
         return
     }
-    const fm = {
-        fos: 'os',
-        fst: 'st',
-        fau: 'au',
-        fac: 'ac',
-        ff: 'f',
-        fa: 'a',
-        fsrc: 'src',
-        fcf: 'conf'
-    };
-    if (fm[id]) {
-        S.f[fm[id]] = el.value;
-        S.av = null;
-        S.sel = [];
-        main();
+    if (id === 'tlFField' && S.modal && S.modal.t === 'filter') {
+        const c = TLC[S.modal.list]
+          , f = c && c.fields ? c.fields.find(x => x.k === el.value) : null;
+        S.modal.field = f ? f.k : el.value;
+        S.modal.value = f ? f.vals()[0][0] : '';
+        layers();
+        return
+    }
+    if (id === 'tlFValue' && S.modal && S.modal.t === 'filter') {
+        S.modal.value = el.value;
+        layers();
         return
     }
     const cm = {
@@ -865,17 +833,6 @@ document.addEventListener('change', e => {
     };
     if (cm[id]) {
         S.cf[cm[id]] = el.value;
-        main();
-        return
-    }
-    const am = {
-        afos: 'os',
-        afcrit: 'crit',
-        afedr: 'edr',
-        afnet: 'net'
-    };
-    if (am[id]) {
-        S.af[am[id]] = el.value;
         main();
         return
     }
@@ -922,6 +879,13 @@ document.addEventListener('keydown', e => {
             layers();
             if (back)
                 main()
+        } else if (Object.keys(S.tl).some(k => S.tl[k] && S.tl[k].addingView)) {
+            Object.keys(S.tl).forEach(k => {
+                if (S.tl[k])
+                    S.tl[k].addingView = false
+            }
+            );
+            main()
         } else if (S.notif) {
             S.notif = false;
             render()
@@ -938,10 +902,16 @@ document.addEventListener('keydown', e => {
             g.focus();
         return
     }
-    if (e.key === 'Enter' && e.target.id === 'm-vn') {
-        const b = document.querySelector('[data-act="view-ok"]');
-        if (b)
-            b.click();
+    if (e.key === 'Enter' && e.target.id === 'vName') {
+        const n = e.target.value.trim()
+          , list = e.target.dataset.list;
+        if (!n) {
+            toast('Введите название', '', 'w');
+            return
+        }
+        tlViewAdd(list, n);
+        main();
+        toast('Представление сохранено', n, 's');
         return
     }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && (e.target.dataset.act || e.target.dataset.nav) && !['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) {
@@ -1018,21 +988,11 @@ document.addEventListener('drop', e => {
     if (!v || !dragV)
         return;
     e.preventDefault();
-    const to = v.dataset.view;
-    if (to !== dragV) {
-        const a = S.views.slice()
-          , i = a.findIndex(x => x.id === dragV)
-          , j = a.findIndex(x => x.id === to);
-        if (i >= 0 && j >= 0) {
-            const m = a.splice(i, 1)[0];
-            a.splice(j, 0, m);
-            S.views = a;
-            save()
-        }
-    }
+    const moved = tlViewOrder(v.dataset.list, dragV, v.dataset.view);
     dragV = null;
     main();
-    toast('Порядок изменён', 'Представления переставлены', 's')
+    if (moved)
+        toast('Порядок изменён', 'Представления переставлены', 's')
 }
 );
 document.addEventListener('dragend', () => {

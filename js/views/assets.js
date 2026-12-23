@@ -1,22 +1,62 @@
 /* ===== Efros AM · views: активы =====
    Фильтр fAst, таблица узлов hostTbl, реестр pAssets и карточка pAsset. */
 
+/* Поля фильтров реестра активов (DS 4.10): поле → значения → предикат */
+function astFields() {
+    return [{
+        k: 'os',
+        l: 'Платформа',
+        vals: () => [['linux', 'Linux'], ['windows', 'Windows']],
+        pred: (a, v) => a.os === v
+    }, {
+        k: 'crit',
+        l: 'Критичность',
+        vals: () => Object.keys(CRIT).map(k => [k, CRIT[k].l]),
+        pred: (a, v) => a.crit === v
+    }, {
+        k: 'edr',
+        l: 'Покрытие EDR',
+        vals: () => [['y', 'Агент активен'], ['n', 'Без EDR']],
+        pred: (a, v) => v === 'y' ? !!a.edr : !a.edr
+    }, {
+        k: 'net',
+        l: 'Сеть',
+        vals: () => NETS.map(n => [n.id, n.n]),
+        pred: (a, v) => a.net === v
+    }, {
+        k: 'bp',
+        l: 'Бизнес-процесс',
+        vals: () => BPS.map(b => [b.id, b.n]),
+        pred: (a, v) => a.bp === v
+    }, {
+        k: 'ok',
+        l: 'ОКИИ',
+        vals: () => OKS.map(o => [o.id, o.n]),
+        pred: (a, v) => a.ok === v
+    }, {
+        k: 'is',
+        l: 'Информационная система',
+        vals: () => ISS.map(i => [i.id, i.n]),
+        pred: (a, v) => a.is === v
+    }, {
+        k: 'src',
+        l: 'Источник данных',
+        vals: () => Object.keys(SRC).map(k => [k, SRC[k].l]),
+        pred: (a, v) => a.src === v
+    }, {
+        k: 'own',
+        l: 'Владелец',
+        vals: () => uniq(S.assets.map(a => a.own)).map(v => [v, v]),
+        pred: (a, v) => a.own === v
+    }, {
+        k: 'unit',
+        l: 'Подразделение',
+        vals: () => uniq(S.assets.map(a => a.unit)).map(v => [v, v]),
+        pred: (a, v) => a.unit === v
+    }]
+}
 function fAst() {
-    const f = S.af;
-    let r = S.assets.slice();
-    if (f.q) {
-        const q = f.q.toLowerCase();
-        r = r.filter(a => a.host.toLowerCase().includes(q) || a.ip.includes(q) || a.own.toLowerCase().includes(q))
-    }
-    if (f.os !== 'ALL')
-        r = r.filter(a => a.os === f.os);
-    if (f.crit !== 'ALL')
-        r = r.filter(a => a.crit === f.crit);
-    if (f.edr !== 'ALL')
-        r = r.filter(a => f.edr === 'y' ? a.edr : !a.edr);
-    if (f.net !== 'ALL')
-        r = r.filter(a => a.net === f.net);
-    return r
+    return tlFilt('assets', S.assets, astFields(), (a, q) => a.host.toLowerCase().includes(q) || a.ip.includes(q) || a.own.toLowerCase().includes(q) || a.unit.toLowerCase().includes(q))
 }
 function hostTbl(hs) {
     return tbl([{
@@ -79,15 +119,17 @@ function astRows() {
             return a.os;
         if (k === 'crit')
             return Object.keys(CRIT).indexOf(a.crit);
+        if (k === 'bp')
+            return BP(a.bp) ? BP(a.bp).n : '';
+        if (k === 'ok')
+            return OK(a.ok) ? OK(a.ok).n : '';
+        if (k === 'is')
+            return IS(a.is) ? IS(a.is).n : '';
         if (k === 'net')
             return n ? n.n : '';
-        if (k === 'dev') {
-            const dv = n ? devOfNet(n.id) : null;
-            return dv ? dv.n : ''
-        }
         if (k === 'svc')
             return r.sv.length;
-        if (k === 'find')
+        if (k === 'fnd')
             return r.f.length;
         return new Date(a.seen).getTime()
     };
@@ -103,86 +145,94 @@ function assetCsv() {
     return {
         name: 'efros-assets.csv',
         unit: 'активов',
-        head: ['host', 'ip', 'os', 'crit', 'bp', 'okii', 'is', 'network', 'device', 'services', 'findings', 'edr', 'owner', 'unit', 'source', 'seen'],
+        head: ['host', 'ip', 'os', 'criticality', 'owner', 'unit', 'network', 'services', 'findings', 'bp', 'okii', 'is', 'edr', 'source', 'seen'],
         rows: () => astRows(),
         row: r => {
             const a = r.a
-              , n = NT(a.net)
-              , dv = n ? devOfNet(n.id) : null;
-            return [a.host, a.ip, a.os, CRIT[a.crit].l, BP(a.bp).n, OK(a.ok).n, IS(a.is).n, n ? n.n : '', dv ? dv.n : '', r.sv.length, r.f.length, a.edr ? 'yes' : 'no', a.own, a.unit, SRC[a.src].l, a.seen]
+              , n = NT(a.net);
+            return [a.host, a.ip, a.os, CRIT[a.crit].l, a.own, a.unit, n ? n.n : '', r.sv.length, r.f.length, BP(a.bp).n, OK(a.ok).n, IS(a.is).n, a.edr ? 'yes' : 'no', SRC[a.src].l, a.seen]
         }
     }
 }
-/* Колонки реестра активов (DS 4.10) */
+/* Колонки реестра активов (DS 4.10, эталон asset.html): одна колонка — одна сущность */
 function assetCols() {
     return [{
         k: 'host',
         l: 'Хост',
+        w: 224,
         s: 'host',
         asc: true,
         req: true,
-        cell: r => LK('asset', r.a.id, r.a.host, '')
+        cell: r => tlClip(LK('asset', r.a.id, r.a.host), 214) + tlClip(H(r.a.own), 214, 'ts')
     }, {
         k: 'ip',
         l: 'IP',
-        w: 110,
+        w: 118,
         s: 'ip',
         cell: r => '<span class="mono">' + H(r.a.ip) + '</span>'
     }, {
         k: 'os',
         l: 'ОС',
-        w: 78,
+        w: 80,
         s: 'os',
         cell: r => osb(r.a.os)
     }, {
         k: 'crit',
         l: 'Критичность',
-        w: 120,
+        w: 132,
         s: 'crit',
         cell: r => chip(CRIT[r.a.crit].c, CRIT[r.a.crit].l)
     }, {
         k: 'bp',
-        l: 'БП',
+        l: 'Бизнес-процессы',
+        w: 132,
         cell: r => LK('bp', r.a.bp, BP(r.a.bp).n)
     }, {
         k: 'ok',
         l: 'ОКИИ',
+        w: 118,
         cell: r => LK('ok', r.a.ok, OK(r.a.ok).n.replace('ОКИИ ', ''), 'КЗ ' + OK(r.a.ok).cat)
     }, {
+        k: 'is',
+        l: 'Информационные системы',
+        w: 150,
+        off: true,
+        cell: r => LK('is', r.a.is, IS(r.a.is).n)
+    }, {
         k: 'net',
-        l: 'Сеть',
+        l: 'Сети',
+        w: 150,
         s: 'net',
         cell: r => {
             const n = NT(r.a.net);
             return n ? LK('net', n.id, n.n) : '<span class="dim">—</span>'
         }
     }, {
-        k: 'dev',
-        l: 'Шлюз',
-        s: 'dev',
-        cell: r => {
-            const n = NT(r.a.net)
-              , dv = n ? devOfNet(n.id) : null;
-            return dv ? LK('dev', dv.id, dv.n) : '<span class="dim">—</span>'
-        }
-    }, {
         k: 'svc',
         l: 'Служб',
-        w: 70,
+        w: 78,
         s: 'svc',
         num: true,
         cell: r => '<span class="mono">' + r.sv.length + '</span>'
     }, {
-        k: 'find',
+        k: 'fnd',
         l: 'Наруш.',
-        w: 80,
-        s: 'find',
+        w: 88,
+        s: 'fnd',
         num: true,
         cell: r => r.f.length ? chip(SEV[r.f[0].sev].c, String(r.f.length)) : chip(C.ok, '0')
     }, {
+        k: 'seen',
+        l: 'Данные',
+        w: 106,
+        s: 'seen',
+        off: true,
+        cell: r => '<span style="font-size:11.5px;color:' + (r.h < 24 ? CH.ok : r.h < 72 ? CH.warn : CH.bad) + '">' + rel(r.a.seen) + '</span>'
+    }, {
         k: 'act',
-        l: '',
-        w: 96,
+        l: 'Действия',
+        w: 112,
+        req: true,
         act: true,
         cell: r => '<div class="ibgrp">' + B({
             act: 'open-asset',
@@ -209,14 +259,15 @@ function assetCols() {
     }]
 }
 function pAssets() {
-    const f = S.af
-      , rows = astRows()
+    const rows = astRows()
       , v = S.vm.assets
       , cfg = {
         id: 'assets',
         cols: assetCols(),
+        fields: astFields(),
         rows: rows,
         open: 'open-asset',
+        ph: 'Поиск: хост, IP, владелец…',
         csv: assetCsv(),
         create: {
             act: 'new-asset',
@@ -246,10 +297,11 @@ function pAssets() {
         tip: 'Создать актив',
         v: 'pri',
         key: 'N'
-    })) + '</div></div>' + '<div class="pnl" style="margin-bottom:10px"><div class="fb"><input id="afq" class="inp" style="width:210px;flex:1 1 180px" placeholder="Поиск: хост, IP, владелец…" value="' + H(f.q) + '"><select class="inp" id="afos" style="width:130px">' + opt('ALL', 'Все платформы', f.os) + opt('linux', 'Linux', f.os) + opt('windows', 'Windows', f.os) + '</select><select class="inp" id="afcrit" style="width:150px">' + opt('ALL', 'Любая критичность', f.crit) + Object.keys(CRIT).map(k => opt(k, CRIT[k].l, f.crit)).join('') + '</select><select class="inp" id="afedr" style="width:136px">' + opt('ALL', 'Любой EDR', f.edr) + opt('y', 'EDR активен', f.edr) + opt('n', 'Без EDR', f.edr) + '</select><select class="inp" id="afnet" style="width:158px">' + opt('ALL', 'Все сети', f.net) + NETS.map(n => opt(n.id, n.n, f.net)).join('') + '</select><span class="dim mono" style="font-size:11px;margin-left:auto">' + rows.length + ' / ' + S.assets.length + '</span></div></div>';
+    })) + '</div></div>';
+    const filt = tlViews(cfg) + tlSearch(cfg, rows.length, S.assets.length) + tlTags(cfg);
     if (v === 'table')
-        return head + TL(cfg);
-    return head + '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(370px,1fr))">' + rows.map(r => {
+        return head + filt + TL(cfg);
+    return head + filt + '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(370px,1fr))">' + rows.map(r => {
         const a = r.a
           , n = NT(a.net)
           , d = n ? devOfNet(n.id) : null

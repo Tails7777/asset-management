@@ -5,7 +5,7 @@
 /* ===== UI ===== */
 function B(o) {
     const cls = 'ib' + (o.v ? ' ' + o.v : '') + (o.sz ? ' ' + o.sz : '') + (o.on ? ' on' : '') + (o.busy ? ' busy' : '');
-    return '<button type="button" class="' + cls + '" data-act="' + o.act + '"' + (o.id != null ? ' data-id="' + H(o.id) + '"' : '') + (o.list != null ? ' data-list="' + H(o.list) + '"' : '') + (o.val != null ? ' data-val="' + H(o.val) + '"' : '') + ' data-tip="' + H(o.tip) + '"' + (o.key ? ' data-key="' + H(o.key) + '"' : '') + ' aria-label="' + H(o.tip) + '"' + (o.dis ? ' disabled' : '') + '>' + ic(o.i, o.sz === 'xs' ? 13 : o.sz === 'lg' ? 19 : o.sz === 'sm' ? 15 : 16) + '</button>'
+    return '<button type="button" class="' + cls + '" data-act="' + o.act + '"' + (o.id != null ? ' data-id="' + H(o.id) + '"' : '') + (o.list != null ? ' data-list="' + H(o.list) + '"' : '') + (o.val != null ? ' data-val="' + H(o.val) + '"' : '') + ' data-tip="' + H(o.tip) + '"' + (o.key ? ' data-key="' + H(o.key) + '"' : '') + ' aria-label="' + H(o.tip) + '"' + (o.dis ? ' disabled' : '') + '>' + ic(o.i, o.sz === 'xs' ? 13 : o.sz === 'lg' ? 19 : o.sz === 'sm' ? 15 : 16) + (o.cnt ? '<em class="nb">' + o.cnt + '</em>' : '') + '</button>'
 }
 const chip = (c, t, i) => '<span class="chip" style="color:' + c + ';border-color:' + c + '57;background:' + c + '21">' + (i ? ic(i, 11) : '') + H(t) + '</span>';
 const osb = o => '<span class="osb ' + o + '">' + ic(o === 'linux' ? 'term' : 'win', 10) + (o === 'linux' ? 'LINUX' : 'WIN') + '</span>';

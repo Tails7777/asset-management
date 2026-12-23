@@ -1,38 +1,60 @@
-/* ===== Efros AM · views: службы ОС =====
+﻿/* ===== Efros AM · views: службы ОС =====
    Фильтр fSvc, реестр pSvcs, юнит-файл и конфиг Windows (unitFile, winCfg, hl),
    список нарушений службы (findList) и карточка службы (pSvc). */
 
-function fSvc() {
-    const f = S.f;
-    let r = S.svc.slice();
-    if (f.q) {
-        const q = f.q.toLowerCase();
-        r = r.filter(s => {
-            const a = A(s.a);
-            return s.n.toLowerCase().includes(q) || s.d.toLowerCase().includes(q) || s.bin.toLowerCase().includes(q) || s.ac.toLowerCase().includes(q) || (a && a.host.includes(q))
-        }
-        )
-    }
-    if (f.os !== 'ALL')
-        r = r.filter(s => s.os === f.os);
-    if (f.st !== 'ALL')
-        r = r.filter(s => s.st === f.st);
-    if (f.au !== 'ALL')
-        r = r.filter(s => s.au === f.au);
-    if (f.ac !== 'ALL')
-        r = r.filter(s => f.ac === 'priv' ? PRIV.includes(s.ac) || /Administrator$/i.test(s.ac) : !WL.includes(s.ac));
-    if (f.f !== 'ALL')
-        r = r.filter(s => {
+/* Поля фильтров реестра служб (DS 4.10): поле → значения → предикат */
+function svcFields() {
+    return [{
+        k: 'os',
+        l: 'Платформа',
+        vals: () => [['linux', 'Linux'], ['windows', 'Windows']],
+        pred: (s, v) => s.os === v
+    }, {
+        k: 'st',
+        l: 'Состояние',
+        vals: () => Object.keys(ST).map(k => [k, ST[k].l]),
+        pred: (s, v) => s.st === v
+    }, {
+        k: 'au',
+        l: 'Автозапуск',
+        vals: () => Object.keys(AU).map(k => [k, AU[k].l]),
+        pred: (s, v) => s.au === v
+    }, {
+        k: 'ac',
+        l: 'Учётная запись',
+        vals: () => [['priv', 'Привилегированные'], ['nwl', 'Вне whitelist']],
+        pred: (s, v) => v === 'priv' ? PRIV.includes(s.ac) || /Administrator$/i.test(s.ac) : !WL.includes(s.ac)
+    }, {
+        k: 'f',
+        l: 'Нарушения',
+        vals: () => [['any', 'С нарушениями'], ['clean', 'Без нарушений']].concat(Object.keys(SEV).map(k => [k, SEV[k].l])),
+        pred: (s, v) => {
             const o = s.hits.filter(x => !x.acc && !x.exc);
-            return f.f === 'any' ? o.length > 0 : f.f === 'clean' ? o.length === 0 : o.some(x => x.sev === f.f)
+            return v === 'any' ? o.length > 0 : v === 'clean' ? o.length === 0 : o.some(x => x.sev === v)
         }
-        );
-    if (f.a !== 'ALL')
-        r = r.filter(s => s.a === f.a);
-    if (f.src !== 'ALL')
-        r = r.filter(s => s.src === f.src);
-    if (f.conf !== 'ALL')
-        r = r.filter(s => s.conf === f.conf);
+    }, {
+        k: 'a',
+        l: 'Актив',
+        vals: () => S.assets.map(a => [a.id, a.host]),
+        pred: (s, v) => s.a === v
+    }, {
+        k: 'src',
+        l: 'Источник',
+        vals: () => Object.keys(SRC).map(k => [k, SRC[k].l]),
+        pred: (s, v) => s.src === v
+    }, {
+        k: 'conf',
+        l: 'Достоверность',
+        vals: () => [['confirmed', 'Подтверждено'], ['presumed', 'Предполагается']],
+        pred: (s, v) => s.conf === v
+    }]
+}
+function fSvc() {
+    const r = tlFilt('services', S.svc, svcFields(), (s, q) => {
+        const a = A(s.a);
+        return s.n.toLowerCase().includes(q) || s.d.toLowerCase().includes(q) || s.bin.toLowerCase().includes(q) || s.ac.toLowerCase().includes(q) || (a && a.host.includes(q))
+    }
+    );
     const k = S.sort.k
       , d = S.sort.d;
     r.sort( (x, y) => {
@@ -224,13 +246,14 @@ function svcCols() {
 }
 function pSvcs() {
     const rows = fSvc()
-      , f = S.f
       , v = S.vm.services
       , cfg = {
         id: 'services',
         cols: svcCols(),
+        fields: svcFields(),
         rows: rows,
         open: 'open-svc',
+        ph: 'Поиск: имя, путь, УЗ…',
         bulk: svcBulk,
         csv: svcCsv(),
         create: {
@@ -268,26 +291,7 @@ function pSvcs() {
         v: 'pri',
         key: 'N'
     }) + '</div>') + '</div>';
-    const filt = '<div class="views"><span>Представления</span>' + S.views.map(x => '<span class="vc' + (S.av === x.id ? ' on' : '') + '" draggable="true" data-view="' + x.id + '"><span style="opacity:.5;display:flex">' + ic('drag', 11) + '</span><span class="nm" data-act="view" data-id="' + x.id + '">' + H(x.n) + '</span>' + B({
-        act: 'view-del',
-        id: x.id,
-        i: 'x',
-        tip: 'Удалить представление',
-        v: 'gh',
-        sz: 'xs'
-    }) + '</span>').join('') + (S.addingView ? '<input class="inp" id="vName" style="width:184px;height:28px" placeholder="Название представления">' : B({
-        act: 'view-add',
-        i: 'star',
-        tip: 'Сохранить текущее представление',
-        v: 'gh',
-        sz: 'sm'
-    })) + B({
-        act: 'reset-f',
-        i: 'refresh',
-        tip: 'Сбросить фильтры',
-        v: 'gh',
-        sz: 'sm'
-    }) + '</div>' + '<div class="pnl" style="margin-bottom:10px"><div class="fb"><input id="fq" class="inp" style="width:210px;flex:1 1 180px" placeholder="Поиск по имени, пути, УЗ…" value="' + H(f.q) + '"><select class="inp" id="fos" style="width:126px">' + opt('ALL', 'Все платформы', f.os) + opt('linux', 'Linux', f.os) + opt('windows', 'Windows', f.os) + '</select><select class="inp" id="fst" style="width:140px">' + opt('ALL', 'Любое состояние', f.st) + Object.keys(ST).map(k => opt(k, ST[k].l, f.st)).join('') + '</select><select class="inp" id="fau" style="width:144px">' + opt('ALL', 'Любой автозапуск', f.au) + Object.keys(AU).map(k => opt(k, AU[k].l, f.au)).join('') + '</select><select class="inp" id="fac" style="width:162px">' + opt('ALL', 'Любая УЗ', f.ac) + opt('priv', 'Привилегированные', f.ac) + opt('nwl', 'Вне whitelist', f.ac) + '</select><select class="inp" id="ff" style="width:158px">' + opt('ALL', 'Все службы', f.f) + opt('any', 'С нарушениями', f.f) + opt('clean', 'Без нарушений', f.f) + Object.keys(SEV).map(k => opt(k, SEV[k].l, f.f)).join('') + '</select><select class="inp" id="fa" style="width:180px">' + opt('ALL', 'Все активы', f.a) + S.assets.map(a => opt(a.id, a.host, f.a)).join('') + '</select><select class="inp" id="fsrc" style="width:132px">' + opt('ALL', 'Все источники', f.src) + Object.keys(SRC).map(k => opt(k, SRC[k].l, f.src)).join('') + '</select><select class="inp" id="fcf" style="width:152px">' + opt('ALL', 'Любая достоверность', f.conf) + opt('confirmed', 'Подтверждено', f.conf) + opt('presumed', 'Предполагается', f.conf) + '</select><span class="dim mono" style="font-size:11px;margin-left:auto">' + rows.length + ' / ' + S.svc.length + '</span></div></div>';
+    const filt = tlViews(cfg) + tlSearch(cfg, rows.length, S.svc.length) + tlTags(cfg);
     const bulk = S.sel.length ? '<div class="bulk">' + chip(C.ind, 'Выбрано: ' + S.sel.length) + '<div class="sp"></div><div class="ibgrp">' + B({
         act: 'b-acc',
         i: 'shield',

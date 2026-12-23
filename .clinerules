@@ -23,7 +23,7 @@
 - `js/data/seed.js` — BPS, OKS, ISS, NETS, DEVS, CRIT, SEV, AST, SWS, SID, mk, seedSvc
 - `js/state.js` — DSIM, DF/DAF/DNF/DDF, S, save/load (KEY = efros-am-ds21), геттеры A/SV/BP…
 - `js/views/*.js` — рендер разделов (или `js/views.js`, если ещё не разделён)
-- `js/views/tablelist.js` — единый стандарт табличных списков (DS 4.10): TLC, tlState/tlVis/tlOrder, tlBar, TL, colListHTML
+- `js/views/tablelist.js` — единый стандарт табличных списков (DS 4.10): TLC, tlState/tlVis/tlOrder, tlFilt/tlBar/tlViews/tlSearch/tlTags/tlFilterHTML, TL, colListHTML
 - `js/app.js` — точка входа / инициализация
 
 ## Правила правок
