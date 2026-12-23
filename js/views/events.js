@@ -2,6 +2,8 @@
    Делегирование click/input/change/keydown и drag&drop представлений (dragV). */
 
 document.addEventListener('click', e => {
+    if (S.rel && !e.target.closest('#rel') && !e.target.closest('.cntb'))
+        closeRel();
     const nav = e.target.closest('[data-nav]');
     if (nav) {
         const p = nav.dataset.nav.split(':');
@@ -92,6 +94,34 @@ document.addEventListener('click', e => {
             id: id
         };
         layers();
+        break;
+    case 'rel':
+        openRel({
+            kind: t.dataset.kind,
+            ids: String(id || '').split(',').filter(Boolean),
+            a: t.dataset.a || null
+        }, t);
+        break;
+    case 'rel-close':
+        closeRel();
+        break;
+    case 'rel-go':
+        {
+            const m = S.rel && RELK[S.rel.kind]
+              , x = m && m.get(id);
+            closeRel();
+            if (m && x)
+                m.go(x);
+            break
+        }
+    case 'rel-asset':
+        closeRel();
+        go('asset-detail', id);
+        break;
+    case 'rel-filter':
+        closeRel();
+        svcByAsset(id);
+        go('services');
         break;
     case 'mclose':
         if (S.modal && S.modal.t === 'cols') {
@@ -244,20 +274,9 @@ document.addEventListener('click', e => {
             break
         }
     case 'filter-asset':
-        {
-            const st = tlState('services');
-            st.q = '';
-            st.tags = [{
-                id: uid('F'),
-                field: 'a',
-                value: id
-            }];
-            st.av = null;
-            tlSet('services', []);
-            save();
-            go('services');
-            break
-        }
+        svcByAsset(id);
+        go('services');
+        break;
     case 'new-asset':
         S.modal = {
             t: 'asset',
@@ -879,6 +898,8 @@ document.addEventListener('keydown', e => {
             layers();
             if (back)
                 main()
+        } else if (S.rel) {
+            closeRel()
         } else if (Object.keys(S.tl).some(k => S.tl[k] && S.tl[k].addingView)) {
             Object.keys(S.tl).forEach(k => {
                 if (S.tl[k])

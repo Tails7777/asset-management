@@ -24,6 +24,7 @@
 - `js/state.js` — DSIM, DF/DAF/DNF/DDF, S, save/load (KEY = efros-am-ds21), геттеры A/SV/BP…
 - `js/views/*.js` — рендер разделов (или `js/views.js`, если ещё не разделён)
 - `js/views/tablelist.js` — единый стандарт табличных списков (DS 4.10): TLC, tlState/tlVis/tlOrder, tlFilt/tlBar/tlViews/tlSearch/tlTags/tlFilterHTML, TL, colListHTML
+- `js/views/rel.js` — счётчик связей и якорный список (DS 4.8): RELK, cntBtn, renderRel/openRel/closeRel, `#rel` в index.html
 - `js/app.js` — точка входа / инициализация
 
 ## Правила правок

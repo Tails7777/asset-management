@@ -213,14 +213,22 @@ function assetCols() {
         w: 78,
         s: 'svc',
         num: true,
-        cell: r => '<span class="mono">' + r.sv.length + '</span>'
+        cell: r => cntBtn('svc', r.sv.map(s => s.id), {
+            a: r.a.id
+        })
     }, {
         k: 'fnd',
         l: 'Наруш.',
         w: 88,
         s: 'fnd',
         num: true,
-        cell: r => r.f.length ? chip(SEV[r.f[0].sev].c, String(r.f.length)) : chip(C.ok, '0')
+        cell: r => {
+            const ms = r.f.reduce( (m, f) => !m || SEV[f.sev].w > SEV[m.sev].w ? f : m, null);
+            return cntBtn('fnd', r.f.map(f => f.id), {
+                color: ms ? SEV[ms.sev].c : null,
+                a: r.a.id
+            })
+        }
     }, {
         k: 'seen',
         l: 'Данные',

@@ -28,9 +28,9 @@ const DSIM = {
                     pid: null,
                     tab: '',
                     vm: {
-                        assets: 'cards',
-                        networks: 'cards',
-                        netdevices: 'cards',
+                        assets: 'table',
+                        networks: 'table',
+                        netdevices: 'table',
                         services: 'table'
                     },
                     nf: {
@@ -61,6 +61,7 @@ const DSIM = {
                     exc: {},
                     wl: {},
                     modal: null,
+                    rel: null,
                     nav: false,
                     sim: {
                         ...DSIM

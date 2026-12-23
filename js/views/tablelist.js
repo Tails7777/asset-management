@@ -56,13 +56,17 @@ function tlSort(id) {
 }
 function tlOrder(id, cols) {
     const st = tlState(id)
-      , keys = cols.map(c => c.k);
+      , keys = cols.map(c => c.k)
+      , act = cols.find(c => c.act);
     st.order = Array.from(new Set(st.order.filter(k => keys.includes(k)))).concat(keys.filter(k => !st.order.includes(k)));
+    /* Колонка действий всегда крайняя справа (DS 4.10) */
+    if (act && st.order[st.order.length - 1] !== act.k)
+        st.order = st.order.filter(k => k !== act.k).concat([act.k]);
     return st.order
 }
-/* Видимость колонки: req — всегда, off — по умолчанию скрыта, иначе включена */
+/* Видимость колонки: req и act — всегда, off — по умолчанию скрыта, иначе включена */
 function tlColOn(st, col) {
-    if (col.req)
+    if (col.req || col.act)
         return true;
     return st.cols[col.k] !== undefined ? st.cols[col.k] !== false : !col.off
 }
@@ -430,6 +434,9 @@ function colListHTML(id) {
         if (!col)
             return '';
         const on = tlColOn(st, col);
+        /* Колонка действий закреплена справа: не перетаскивается и не скрывается */
+        if (col.act)
+            return '<div class="colrow lock" data-col="' + H(k) + '"><span class="grip" style="opacity:.25">' + ic('drag', 13) + '</span><input type="checkbox" checked disabled aria-label="Колонка действий всегда справа"><span class="nm">' + H(col.l || 'Действия') + '</span><span class="rq">всегда справа</span></div>';
         return '<div class="colrow" draggable="true" data-col="' + H(k) + '"><span class="grip">' + ic('drag', 13) + '</span><input type="checkbox" data-colchk="' + H(k) + '"' + (on ? ' checked' : '') + (col.req ? ' disabled' : '') + ' aria-label="Показывать колонку ' + H(col.l) + '"><span class="nm">' + H(col.l || 'Действия') + '</span><span class="rq">' + (col.req ? 'обязательная' : col.w ? col.w + 'px' : '') + '</span></div>'
     }
     ).join('')

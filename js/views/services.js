@@ -49,6 +49,19 @@ function svcFields() {
         pred: (s, v) => s.conf === v
     }]
 }
+/* Фильтр реестра служб по активу: тег «Актив: <хост>» */
+function svcByAsset(id) {
+    const st = tlState('services');
+    st.q = '';
+    st.tags = [{
+        id: uid('F'),
+        field: 'a',
+        value: id
+    }];
+    st.av = null;
+    tlSet('services', []);
+    save()
+}
 function fSvc() {
     const r = tlFilt('services', S.svc, svcFields(), (s, q) => {
         const a = A(s.a);
@@ -198,8 +211,12 @@ function svcCols() {
         s: 'hits',
         num: true,
         cell: s => {
-            const h = s.hits.filter(x => !x.acc && !x.exc);
-            return h.length ? chip(SEV[h[0].sev].c, String(h.length)) : '<span class="dim">0</span>'
+            const h = s.hits.filter(x => !x.acc && !x.exc)
+              , ms = h.reduce( (m, f) => !m || SEV[f.sev].w > SEV[m.sev].w ? f : m, null);
+            return cntBtn('fnd', h.map(f => f.id), {
+                color: ms ? SEV[ms.sev].c : null,
+                a: s.a
+            })
         }
     }, {
         k: 'src',
