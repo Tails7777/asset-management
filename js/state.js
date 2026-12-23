@@ -106,8 +106,15 @@ const DSIM = {
                                 S[k] = p[k]
                         }
                         );
-                        if (p.assets && p.assets.length)
+                        if (p.assets && p.assets.length) {
                             S.assets = p.assets;
+                            /* миграция: активы прежних версий без подтипа — вывод из имени узла и версии ОС */
+                            S.assets.forEach(a => {
+                                if (!a.sub)
+                                    a.sub = subOf(a)
+                            }
+                            )
+                        }
                         if (p.tl && typeof p.tl === 'object')
                             S.tl = p.tl;
                         /* миграция: прежние общие представления (объект фильтров) → теги списка services */

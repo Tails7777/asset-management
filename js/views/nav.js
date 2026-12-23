@@ -47,7 +47,7 @@ function go(p, id) {
     S.gq = '';
     S.sel = [];
     S.tab = {
-        'asset-detail': 'services',
+        'asset-detail': 'ov',
         'svc-detail': 'findings',
         'net-detail': 'hosts',
         'dev-detail': 'if',

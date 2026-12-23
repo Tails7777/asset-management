@@ -85,3 +85,60 @@ const ST = {
                         l: 'Коллектор'
                     }
                 };
+
+/* Подтипы актива (сущность Device): подпись, иконка, цвет */
+const SUBS = {
+    host: {
+        l: 'Хост',
+        i: 'server',
+        c: C.info
+    },
+    server: {
+        l: 'Сервер',
+        i: 'server',
+        c: C.ind
+    },
+    hypervisor: {
+        l: 'Гипервизор',
+        i: 'layers',
+        c: C.pur
+    },
+    storage: {
+        l: 'СХД',
+        i: 'db',
+        c: C.cyan
+    },
+    network_device: {
+        l: 'Сетевое устройство',
+        i: 'rtr',
+        c: C.cyan
+    },
+    workstation: {
+        l: 'Рабочая станция',
+        i: 'win',
+        c: C.ok
+    },
+    ot_plc: {
+        l: 'Промышленный контроллер',
+        i: 'zap',
+        c: C.orange
+    }
+};
+/* Подтип актива: явный a.sub, иначе вывод из имени узла и версии ОС (миграция прежних данных) */
+function subOf(a) {
+    if (a.sub && SUBS[a.sub])
+        return a.sub;
+    const s = String(a.host || '') + ' ' + String(a.osn || '');
+    if (/^ws-|Windows (10|11)/.test(s))
+        return 'workstation';
+    if (/ot\.local|plc/i.test(s))
+        return 'ot_plc';
+    if (/esxi|hypervisor/i.test(s))
+        return 'hypervisor';
+    if (/^san-|storage|СХД/i.test(s))
+        return 'storage';
+    if (/^(sw|rt|fw|gw)-/i.test(s))
+        return 'network_device';
+    return 'server'
+}
+const SUB = a => SUBS[subOf(a)] || SUBS.host;

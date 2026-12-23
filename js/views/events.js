@@ -312,7 +312,9 @@ document.addEventListener('click', e => {
         {
             const v = S.modal.v
               , host = (v.host || '').trim()
-              , ip = (v.ip || '').trim();
+              , ip = (v.ip || '').trim()
+              , sub = SUBS[v.sub] ? v.sub : 'server'
+              , dev = sub === 'network_device' ? (v.dev || '') : '';
             if (!host) {
                 toast('Заполните имя узла', '', 'w');
                 return
@@ -326,6 +328,8 @@ document.addEventListener('click', e => {
                 ip: ip,
                 os: v.os || 'linux',
                 osn: v.osn || '—',
+                sub: sub,
+                dev: dev,
                 crit: v.crit || 'medium',
                 src: v.src || 'agent',
                 own: v.own || 'Не назначен',

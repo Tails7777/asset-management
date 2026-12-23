@@ -198,6 +198,24 @@
                         st: 'up',
                         z: 'industrial'
                     }]
+                }, {
+                    id: 'd4',
+                    n: 'sw-access-07',
+                    v: 'Cisco',
+                    m: 'Catalyst 2960X',
+                    ip: '10.0.0.7',
+                    role: 'Доступ уровня офиса',
+                    os: 'IOS-XE 17.3',
+                    seg: 'Office',
+                    mg: 'ssh',
+                    if: [{
+                        n: 'Gi1/0/24',
+                        ip: '10.10.8.2',
+                        cidr: '10.10.8.0/24',
+                        vlan: 8,
+                        st: 'up',
+                        z: 'trust'
+                    }]
                 }];
                 const CRIT = {
                     critical: {
@@ -253,6 +271,7 @@
                 };
                 const AST = [{
                     id: 'a1',
+                    sub: 'server',
                     host: 'srv-db-01.corp.local',
                     ip: '10.10.5.20',
                     os: 'linux',
@@ -269,6 +288,7 @@
                     is: 'is1'
                 }, {
                     id: 'a2',
+                    sub: 'server',
                     host: 'srv-app-01.corp.local',
                     ip: '10.10.5.21',
                     os: 'linux',
@@ -285,6 +305,7 @@
                     is: 'is1'
                 }, {
                     id: 'a3',
+                    sub: 'server',
                     host: 'srv-web-01.corp.local',
                     ip: '10.10.5.22',
                     os: 'linux',
@@ -301,6 +322,7 @@
                     is: 'is2'
                 }, {
                     id: 'a4',
+                    sub: 'server',
                     host: 'dc-01.corp.local',
                     ip: '10.10.1.10',
                     os: 'windows',
@@ -317,6 +339,7 @@
                     is: 'is3'
                 }, {
                     id: 'a5',
+                    sub: 'server',
                     host: 'ca-01.corp.local',
                     ip: '10.10.1.11',
                     os: 'windows',
@@ -333,6 +356,7 @@
                     is: 'is3'
                 }, {
                     id: 'a6',
+                    sub: 'workstation',
                     host: 'ws-042.corp.local',
                     ip: '10.10.8.42',
                     os: 'windows',
@@ -349,6 +373,7 @@
                     is: 'is1'
                 }, {
                     id: 'a7',
+                    sub: 'server',
                     host: 'legacy-app.corp.local',
                     ip: '10.10.9.15',
                     os: 'windows',
@@ -365,6 +390,7 @@
                     is: 'is1'
                 }, {
                     id: 'a8',
+                    sub: 'ot_plc',
                     host: 'plc-gw-01.ot.local',
                     ip: '10.10.20.5',
                     os: 'linux',
@@ -379,6 +405,58 @@
                     bp: 'bp4',
                     ok: 'ok4',
                     is: 'is4'
+                }, {
+                    id: 'a9',
+                    sub: 'hypervisor',
+                    host: 'esxi-05.corp.local',
+                    ip: '10.10.1.30',
+                    os: 'linux',
+                    osn: 'VMware ESXi 7.0 U3',
+                    crit: 'high',
+                    own: 'Администраторы виртуализации',
+                    unit: 'ИТ-инфраструктура',
+                    src: 'ssh',
+                    seen: mins(33),
+                    edr: false,
+                    net: 'n2',
+                    bp: 'bp3',
+                    ok: 'ok3',
+                    is: 'is3'
+                }, {
+                    id: 'a10',
+                    sub: 'storage',
+                    host: 'san-01.corp.local',
+                    ip: '10.10.1.31',
+                    os: 'linux',
+                    osn: 'ArenaData 10 (СХД)',
+                    crit: 'high',
+                    own: 'Администраторы СХД',
+                    unit: 'ИТ-инфраструктура',
+                    src: 'collector',
+                    seen: mins(58),
+                    edr: false,
+                    net: 'n2',
+                    bp: 'bp3',
+                    ok: 'ok3',
+                    is: 'is3'
+                }, {
+                    id: 'a11',
+                    sub: 'network_device',
+                    host: 'sw-access-07.corp.local',
+                    ip: '10.0.0.7',
+                    os: 'linux',
+                    osn: 'Cisco IOS-XE 17.3',
+                    crit: 'medium',
+                    own: 'Сетевая служба',
+                    unit: 'ИТ-инфраструктура',
+                    src: 'ssh',
+                    seen: mins(14),
+                    edr: false,
+                    net: 'n3',
+                    bp: 'bp3',
+                    ok: 'ok3',
+                    is: 'is3',
+                    dev: 'd4'
                 }];
                 const SWS = [{
                     id: 'w1',
