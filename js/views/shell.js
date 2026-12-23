@@ -3,6 +3,7 @@
    роутер страниц page() по S.page, main() и layers() (лента событий). */
 
 function render() {
+    applyDens();
     const run = S.jobs.filter(j => j.st === 'running').length
       , nf = openF().length
       , nt = S.tasks.filter(t => t.st !== 'closed').length;

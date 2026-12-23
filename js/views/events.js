@@ -94,6 +94,14 @@ document.addEventListener('click', e => {
         layers();
         break;
     case 'mclose':
+        if (S.modal && S.modal.t === 'cols') {
+            tlColsRestore(S.modal);
+            S.modal = null;
+            save();
+            layers();
+            main();
+            break
+        }
         S.modal = null;
         layers();
         break;
@@ -114,12 +122,61 @@ document.addEventListener('click', e => {
         main();
         break;
     case 'sort':
-        if (S.sort.k === id)
-            S.sort.d *= -1;
-        else {
-            S.sort.k = id;
-            S.sort.d = ['name', 'asset'].includes(id) ? 1 : -1
+        tlSetSort(t.dataset.list || 'services', id);
+        main();
+        break;
+    case 'tl-cols':
+        tlColsOpen(id);
+        layers();
+        break;
+    case 'cols-reset':
+        {
+            const st = tlState(S.modal.list);
+            st.cols = {};
+            st.order = [];
+            const box = document.getElementById('colList');
+            if (box)
+                box.innerHTML = colListHTML(S.modal.list);
+            save();
+            main();
+            break
         }
+    case 'cols-cancel':
+        tlColsRestore(S.modal);
+        S.modal = null;
+        save();
+        layers();
+        main();
+        break;
+    case 'cols-apply':
+        S.modal = null;
+        save();
+        layers();
+        main();
+        toast('Колонки применены', '', 's');
+        break;
+    case 'dens':
+        S.dens = v === 'compact' ? 'compact' : 'normal';
+        applyDens();
+        save();
+        main();
+        break;
+    case 'tl-sel':
+        {
+            const list = t.dataset.list
+              , a = tlSel(list).slice()
+              , i = a.indexOf(id);
+            i >= 0 ? a.splice(i, 1) : a.push(id);
+            tlSet(list, a);
+            main();
+            break
+        }
+    case 'tl-all':
+        tlAll(t.dataset.list);
+        main();
+        break;
+    case 'tl-none':
+        tlSet(id, []);
         main();
         break;
     case 'sel':
@@ -570,16 +627,16 @@ document.addEventListener('click', e => {
         }
     case 'csv':
         {
-            const r = fSvc()
-              , head = ['service', 'asset', 'ip', 'os', 'state', 'autostart', 'account', 'binary', 'ports', 'risk', 'findings', 'bp', 'okii', 'is', 'network', 'source', 'confidence'];
-            const lines = [head.join(',')].concat(r.map(s => {
-                const a = A(s.a) || {}
-                  , n = NT(a.net);
-                return [s.n, a.host, a.ip, s.os, s.st, s.au, s.ac, s.bin, s.ports.join('|'), s.risk, s.hits.filter(h => !h.acc && !h.exc).map(h => h.rule).join('|'), BP(a.bp) ? BP(a.bp).n : '', OK(a.ok) ? OK(a.ok).n : '', IS(a.is) ? IS(a.is).n : '', n ? n.n : '', s.src, s.conf].map(x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(',')
+            const c = TLC[id || 'services'];
+            if (!c || !c.csv) {
+                toast('Экспорт недоступен', 'Список не поддерживает выгрузку', 'w');
+                break
             }
-            ));
-            dl('efros-services.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
-            toast('Выгружено', r.length + ' служб в CSV', 's');
+            const r = c.csv.rows()
+              , q = x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'
+              , lines = [c.csv.head.join(',')].concat(r.map(s => c.csv.row(s).map(q).join(',')));
+            dl(c.csv.name, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+            toast('Выгружено', r.length + ' ' + (c.csv.unit || 'записей') + ' в CSV', 's');
             break
         }
     case 'export':
@@ -661,6 +718,10 @@ document.addEventListener('click', e => {
         S.jobs = [];
         S.ev = [];
         S.sel = [];
+        S.tl = {};
+        S.tsel = {};
+        S.tsort = {};
+        S.dens = 'normal';
         S.f = {
             ...DF
         };
@@ -773,6 +834,13 @@ document.addEventListener('change', e => {
         S.modal.v[el.dataset.f] = el.value;
         return
     }
+    if (el.dataset.colchk && S.modal && S.modal.t === 'cols') {
+        const st = tlState(S.modal.list);
+        st.cols[el.dataset.colchk] = el.checked;
+        save();
+        main();
+        return
+    }
     const fm = {
         fos: 'os',
         fst: 'st',
@@ -845,8 +913,15 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
         hideTip();
         if (S.modal) {
+            const back = S.modal.t === 'cols';
+            if (back) {
+                tlColsRestore(S.modal);
+                save()
+            }
             S.modal = null;
-            layers()
+            layers();
+            if (back)
+                main()
         } else if (S.notif) {
             S.notif = false;
             render()
@@ -875,8 +950,16 @@ document.addEventListener('keydown', e => {
     }
 }
 );
-let dragV = null;
+let dragV = null
+  , dragC = null;
 document.addEventListener('dragstart', e => {
+    const c = e.target.closest('[data-col]');
+    if (c) {
+        dragC = c.dataset.col;
+        c.classList.add('drag');
+        e.dataTransfer.effectAllowed = 'move';
+        return
+    }
     const v = e.target.closest('[data-view]');
     if (!v)
         return;
@@ -886,6 +969,14 @@ document.addEventListener('dragstart', e => {
 }
 );
 document.addEventListener('dragover', e => {
+    const c = e.target.closest('[data-col]');
+    if (c && dragC) {
+        e.preventDefault();
+        document.querySelectorAll('.colrow.over').forEach(x => x.classList.remove('over'));
+        if (c.dataset.col !== dragC)
+            c.classList.add('over');
+        return
+    }
     const v = e.target.closest('[data-view]');
     if (!v || !dragV)
         return;
@@ -896,6 +987,33 @@ document.addEventListener('dragover', e => {
 }
 );
 document.addEventListener('drop', e => {
+    const c = e.target.closest('[data-col]');
+    if (c && dragC) {
+        e.preventDefault();
+        const list = S.modal && S.modal.list
+          , cfg = list && TLC[list];
+        if (cfg) {
+            const st = tlState(list)
+              , ord = tlOrder(list, cfg.cols).slice()
+              , i = ord.indexOf(dragC)
+              , j = ord.indexOf(c.dataset.col);
+            if (i >= 0 && j >= 0 && i !== j) {
+                const m = ord.splice(i, 1)[0];
+                ord.splice(j, 0, m);
+                st.order = ord;
+                save()
+            }
+            dragC = null;
+            document.querySelectorAll('.colrow').forEach(x => x.classList.remove('drag', 'over'));
+            const box = document.getElementById('colList');
+            if (box)
+                box.innerHTML = colListHTML(list);
+            main();
+            toast('Порядок колонок изменён', '', 's')
+        }
+        dragC = null;
+        return
+    }
     const v = e.target.closest('[data-view]');
     if (!v || !dragV)
         return;
@@ -919,6 +1037,8 @@ document.addEventListener('drop', e => {
 );
 document.addEventListener('dragend', () => {
     dragV = null;
-    document.querySelectorAll('.vc').forEach(x => x.classList.remove('drag', 'over'))
+    dragC = null;
+    document.querySelectorAll('.vc').forEach(x => x.classList.remove('drag', 'over'));
+    document.querySelectorAll('.colrow').forEach(x => x.classList.remove('drag', 'over'))
 }
 );

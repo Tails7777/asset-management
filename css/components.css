@@ -489,12 +489,16 @@ thead th {
                 text-transform: uppercase;
                 font-weight: 700;
                 text-align: left;
-                padding: 10px 12px;
+                padding: var(--cy) var(--cx);
                 border-bottom: 1px solid var(--line);
                 white-space: nowrap;
                 position: sticky;
                 top: 0;
                 z-index: 2
+            }
+
+thead th.num {
+                text-align: right
             }
 
 thead th .th {
@@ -504,9 +508,18 @@ thead th .th {
             }
 
 tbody td {
-                padding: 10px 12px;
+                padding: var(--cy) var(--cx);
                 border-bottom: 1px solid var(--line3);
                 vertical-align: middle
+            }
+
+tbody td.num {
+                text-align: right;
+                white-space: nowrap
+            }
+
+tbody td.act {
+                white-space: nowrap
             }
 
 tbody tr {
@@ -870,4 +883,87 @@ input[type=checkbox]:checked::after {
 
 .rh b {
                 font-size: 13px
+            }
+
+/* ===== Реестр-таблица: единый стандарт списков (DS 4.10) ===== */
+.srch {
+                position: relative;
+                flex: 1 1 240px;
+                max-width: 340px
+            }
+
+.srch i {
+                position: absolute;
+                left: 10px;
+                top: 8px;
+                color: var(--muted);
+                font-style: normal;
+                pointer-events: none
+            }
+
+.srch input {
+                padding-left: 32px;
+                width: 100%
+            }
+
+table.tbl thead th .th {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px
+            }
+
+.clip {
+                display: block;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+.collist {
+                display: flex;
+                flex-direction: column;
+                gap: 4px
+            }
+
+.colrow {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 8px 10px;
+                border: 1px solid var(--line-calm);
+                border-radius: var(--r-btn);
+                background: var(--surface);
+                cursor: grab;
+                user-select: none
+            }
+
+.colrow:hover {
+                border-color: var(--line2);
+                background: var(--surface2)
+            }
+
+.colrow.drag {
+                opacity: .35
+            }
+
+.colrow.over {
+                border-color: var(--accent-line);
+                background: var(--btn-soft)
+            }
+
+.colrow .grip {
+                color: var(--muted);
+                display: flex;
+                flex: none
+            }
+
+.colrow .nm {
+                flex: 1;
+                font-size: 12.5px
+            }
+
+.colrow .rq {
+                font-size: 11px;
+                color: var(--label);
+                font-family: var(--mono)
             }

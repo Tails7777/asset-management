@@ -43,6 +43,8 @@
                 --mono: 'JetBrains Mono','SF Mono',Consolas,monospace;
                 --side: 244px;
                 --head: 60px;
+                --cy: 10px;
+                --cx: 12px;
                 --dur: .17s
             
     --line-calm: rgba(241,245,249,.10);

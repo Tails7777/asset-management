@@ -1,0 +1,5 @@
+_backups/
+.tmp_*
+*.tmp
+promt.md
+backup.ps1

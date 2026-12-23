@@ -49,6 +49,30 @@ function modal() {
         return mw('trash', C.bad, m.title, '<div class="al d">' + ic('warn', 16) + '<div><b>Подтвердите удаление</b>' + H(m.text) + ' Действие можно отменить в течение 9 секунд.</div></div>', 'trash', 'Удалить безвозвратно', 'del-ok', true);
     if (m.t === 'reset')
         return mw('trash', C.bad, 'Сбросить демо-данные', '<div class="al d">' + ic('warn', 16) + '<div><b>Все изменения будут потеряны</b>Принятые риски, исключения, whitelist, задачи, созданные активы и службы вернутся к исходному состоянию.</div></div>', 'trash', 'Сбросить данные', 'reset-ok', true);
+    if (m.t === 'cols')
+        return '<div class="mdl" role="dialog" aria-modal="true"><div class="mdl-h"><span style="color:' + C.ind + '">' + ic('cols', 16) + '</span><h3>Колонки списка</h3><div class="sp"></div>' + B({
+            act: 'cols-cancel',
+            i: 'x',
+            tip: 'Закрыть без применения',
+            v: 'gh',
+            sz: 'sm',
+            key: 'Esc'
+        }) + '</div><div class="mdl-b"><div class="al i">' + ic('drag', 16) + '<div><b>Видимость и порядок</b>Перетаскивайте строки, чтобы изменить порядок колонок. Обязательные колонки скрыть нельзя.</div></div><div class="collist" id="colList">' + colListHTML(m.list) + '</div></div><div class="mdl-f">' + B({
+            act: 'cols-reset',
+            i: 'refresh',
+            tip: 'Сбросить настройки колонок',
+            v: 'gh'
+        }) + B({
+            act: 'cols-cancel',
+            i: 'x',
+            tip: 'Отмена',
+            v: 'gh'
+        }) + B({
+            act: 'cols-apply',
+            i: 'check',
+            tip: 'Применить настройки колонок',
+            v: 'pri'
+        }) + '</div></div>';
     if (m.t === 'cve') {
         const ws = S.sw.filter(w => w.cve === m.id)
           , as = uniq(ws.map(w => w.a)).map(A).filter(Boolean)

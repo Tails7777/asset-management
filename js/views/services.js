@@ -64,11 +64,183 @@ function fSvc() {
     );
     return r
 }
+/* Массовые действия над выбранными службами */
+function svcBulk() {
+    return B({
+        act: 'b-acc',
+        i: 'shield',
+        tip: 'Принять риск по выбранным',
+        v: 'gh',
+        sz: 'sm'
+    }) + B({
+        act: 'b-task',
+        i: 'task',
+        tip: 'Создать задачи по выбранным',
+        v: 'gh',
+        sz: 'sm'
+    }) + B({
+        act: 'b-wl',
+        i: 'check',
+        tip: 'Добавить в whitelist',
+        v: 'gh',
+        sz: 'sm'
+    }) + B({
+        act: 'b-exc',
+        i: 'xc',
+        tip: 'Исключить из проверок',
+        v: 'gh',
+        sz: 'sm'
+    }) + B({
+        act: 'b-del',
+        i: 'trash',
+        tip: 'Удалить выбранные службы',
+        v: 'dgr',
+        sz: 'sm'
+    })
+}
+/* Экспорт отфильтрованного реестра служб в CSV */
+function svcCsv() {
+    return {
+        name: 'efros-services.csv',
+        unit: 'служб',
+        head: ['service', 'asset', 'ip', 'os', 'state', 'autostart', 'account', 'binary', 'ports', 'risk', 'findings', 'bp', 'okii', 'is', 'network', 'source', 'confidence'],
+        rows: () => fSvc(),
+        row: s => {
+            const a = A(s.a) || {}
+              , n = NT(a.net);
+            return [s.n, a.host, a.ip, s.os, s.st, s.au, s.ac, s.bin, s.ports.join('|'), s.risk, s.hits.filter(h => !h.acc && !h.exc).map(h => h.rule).join('|'), BP(a.bp) ? BP(a.bp).n : '', OK(a.ok) ? OK(a.ok).n : '', IS(a.is) ? IS(a.is).n : '', n ? n.n : '', s.src, s.conf]
+        }
+    }
+}
+/* Колонки реестра служб (DS 4.10: k — ключ, l — заголовок, s — ключ сортировки) */
+function svcCols() {
+    return [{
+        k: 'risk',
+        l: 'Risk',
+        w: 52,
+        s: 'risk',
+        cell: s => ring(s.risk, 32)
+    }, {
+        k: 'svc',
+        l: 'Служба',
+        s: 'name',
+        asc: true,
+        req: true,
+        cell: s => '<div class="tn mono">' + H(s.n) + (S.exc[s.id] ? ' <span class="dim">' + ic('xc', 11) + '</span>' : '') + '</div><div class="ts">' + osb(s.os) + ' ' + H(s.d) + '</div>'
+    }, {
+        k: 'asset',
+        l: 'Актив',
+        w: 136,
+        s: 'asset',
+        asc: true,
+        cell: s => {
+            const a = A(s.a);
+            return (a ? LK('asset', a.id, a.host.split('.')[0]) : '—') + '<div class="ts">' + (a ? H(CRIT[a.crit].l) : '') + '</div>'
+        }
+    }, {
+        k: 'st',
+        l: 'Состояние',
+        w: 104,
+        cell: s => chip(ST[s.st].c, ST[s.st].l)
+    }, {
+        k: 'au',
+        l: 'Автозапуск',
+        w: 104,
+        cell: s => chip(AU[s.au].c, AU[s.au].l)
+    }, {
+        k: 'ac',
+        l: 'УЗ',
+        w: 130,
+        cell: s => {
+            const priv = PRIV.includes(s.ac) || /Administrator$/i.test(s.ac);
+            return '<span class="mono" style="font-size:11.5px;color:' + (priv ? 'var(--warn)' : 'var(--txt2)') + '">' + H(s.ac) + '</span>'
+        }
+    }, {
+        k: 'bin',
+        l: 'Бинарник',
+        cell: s => {
+            const bad = s.os === 'windows' ? UWIN.test(s.bin) || /\s/.test(s.bin) && !/^"/.test(s.bin) : UNIX.test(s.bin);
+            return '<span class="mono trunc" style="font-size:11.5px;color:' + (bad ? 'var(--bad)' : 'var(--txt2)') + '" title="' + H(s.bin) + '">' + (bad ? '⚠ ' : '') + H(s.bin) + '</span>'
+        }
+    }, {
+        k: 'ports',
+        l: 'Порты',
+        w: 88,
+        s: 'ports',
+        num: true,
+        cell: s => s.ports.length ? s.ports.slice(0, 2).map(p => '<span class="pill">' + p + '</span>').join(' ') + (s.ports.length > 2 ? '<span class="dim"> +' + (s.ports.length - 2) + '</span>' : '') : '<span class="dim">—</span>'
+    }, {
+        k: 'hits',
+        l: 'Наруш.',
+        w: 78,
+        s: 'hits',
+        num: true,
+        cell: s => {
+            const h = s.hits.filter(x => !x.acc && !x.exc);
+            return h.length ? chip(SEV[h[0].sev].c, String(h.length)) : '<span class="dim">0</span>'
+        }
+    }, {
+        k: 'src',
+        l: 'Источник',
+        w: 112,
+        cell: s => chip(SRC[s.src].c, SRC[s.src].l) + '<div class="ts" style="color:' + (s.conf === 'confirmed' ? 'var(--ok)' : 'var(--warn)') + '">' + (s.conf === 'confirmed' ? 'Подтверждено' : 'Предполагается') + '</div>'
+    }, {
+        k: 'seen',
+        l: 'Данные',
+        w: 80,
+        s: 'seen',
+        cell: s => {
+            const hr = (Date.now() - new Date(s.seen)) / 36e5;
+            return '<span style="font-size:11.5px;color:' + (hr < 24 ? CH.ok : hr < 72 ? CH.warn : CH.bad) + '">' + rel(s.seen) + '</span>'
+        }
+    }, {
+        k: 'act',
+        l: '',
+        w: 96,
+        act: true,
+        cell: s => '<div class="ibgrp">' + B({
+            act: 'open-svc',
+            id: s.id,
+            i: 'eye',
+            tip: 'Открыть карточку службы',
+            v: 'gh',
+            sz: 'sm'
+        }) + B({
+            act: 'edit-svc',
+            id: s.id,
+            i: 'edit',
+            tip: 'Редактировать службу',
+            v: 'gh',
+            sz: 'sm'
+        }) + B({
+            act: 'del-svc',
+            id: s.id,
+            i: 'trash',
+            tip: 'Удалить службу',
+            v: 'gh',
+            sz: 'sm'
+        }) + '</div>'
+    }]
+}
 function pSvcs() {
     const rows = fSvc()
       , f = S.f
-      , all = rows.length > 0 && rows.every(r => S.sel.includes(r.id))
-      , v = S.vm.services;
+      , v = S.vm.services
+      , cfg = {
+        id: 'services',
+        cols: svcCols(),
+        rows: rows,
+        open: 'open-svc',
+        bulk: svcBulk,
+        csv: svcCsv(),
+        create: {
+            act: 'new-svc',
+            i: 'plus',
+            tip: 'Создать службу',
+            key: 'N'
+        }
+    };
+    TLC.services = cfg;
     const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('layers', 20) + 'Службы ОС</h1><p>systemd units и службы Windows SCM. Служба связывает бинарник установленного ПО с открытым сетевым портом.</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'vm',
         id: 'services',
@@ -83,8 +255,9 @@ function pSvcs() {
         tip: 'Показать таблицей',
         v: 'gh',
         on: v === 'table'
-    }) + B({
+    }) + '</div>' + (v === 'table' ? tlBar(cfg) : '<div class="ibgrp">' + B({
         act: 'csv',
+        id: 'services',
         i: 'dl',
         tip: 'Экспорт в CSV',
         v: 'gh'
@@ -94,7 +267,7 @@ function pSvcs() {
         tip: 'Создать службу',
         v: 'pri',
         key: 'N'
-    }) + '</div></div>';
+    }) + '</div>') + '</div>';
     const filt = '<div class="views"><span>Представления</span>' + S.views.map(x => '<span class="vc' + (S.av === x.id ? ' on' : '') + '" draggable="true" data-view="' + x.id + '"><span style="opacity:.5;display:flex">' + ic('drag', 11) + '</span><span class="nm" data-act="view" data-id="' + x.id + '">' + H(x.n) + '</span>' + B({
         act: 'view-del',
         id: x.id,
@@ -189,79 +362,7 @@ function pSvcs() {
             }) + '</div></div></div>'
         }
         ).join('') + '</div>';
-    return head + filt + bulk + '<div class="pnl"><div class="pnl-b t">' + tbl([{
-        l: '',
-        w: 34
-    }, {
-        l: 'Risk',
-        w: 52,
-        s: 'risk'
-    }, {
-        l: 'Служба',
-        s: 'name'
-    }, {
-        l: 'Актив',
-        w: 136,
-        s: 'asset'
-    }, {
-        l: 'Состояние',
-        w: 104
-    }, {
-        l: 'Автозапуск',
-        w: 104
-    }, {
-        l: 'УЗ',
-        w: 130
-    }, {
-        l: 'Бинарник'
-    }, {
-        l: 'Порты',
-        w: 88,
-        s: 'ports'
-    }, {
-        l: 'Наруш.',
-        w: 78,
-        s: 'hits'
-    }, {
-        l: 'Источник',
-        w: 112
-    }, {
-        l: 'Данные',
-        w: 80,
-        s: 'seen'
-    }, {
-        l: '',
-        w: 96
-    }], rows.map(s => {
-        const a = A(s.a)
-          , h = s.hits.filter(x => !x.acc && !x.exc)
-          , priv = PRIV.includes(s.ac) || /Administrator$/i.test(s.ac)
-          , bad = s.os === 'windows' ? (UWIN.test(s.bin) || (/\s/.test(s.bin) && !/^"/.test(s.bin))) : UNIX.test(s.bin)
-          , hr = (Date.now() - new Date(s.seen)) / 36e5;
-        return '<tr class="cl' + (S.sel.includes(s.id) ? ' sel' : '') + '" data-act="open-svc" data-id="' + s.id + '"><td><input type="checkbox" data-act="sel" data-id="' + s.id + '"' + (S.sel.includes(s.id) ? ' checked' : '') + ' aria-label="Выбрать службу"></td><td>' + ring(s.risk, 32) + '</td><td><div class="tn mono">' + H(s.n) + (S.exc[s.id] ? ' <span class="dim">' + ic('xc', 11) + '</span>' : '') + '</div><div class="ts">' + osb(s.os) + ' ' + H(s.d) + '</div></td><td>' + (a ? LK('asset', a.id, a.host.split('.')[0]) : '—') + '<div class="ts">' + (a ? H(CRIT[a.crit].l) : '') + '</div></td><td>' + chip(ST[s.st].c, ST[s.st].l) + '</td><td>' + chip(AU[s.au].c, AU[s.au].l) + '</td><td><span class="mono" style="font-size:11.5px;color:' + (priv ? 'var(--warn)' : 'var(--txt2)') + '">' + H(s.ac) + '</span></td><td><span class="mono trunc" style="font-size:11.5px;color:' + (bad ? 'var(--bad)' : 'var(--txt2)') + '" title="' + H(s.bin) + '">' + (bad ? '⚠ ' : '') + H(s.bin) + '</span></td><td>' + (s.ports.length ? s.ports.slice(0, 2).map(p => '<span class="pill">' + p + '</span>').join(' ') + (s.ports.length > 2 ? '<span class="dim"> +' + (s.ports.length - 2) + '</span>' : '') : '<span class="dim">—</span>') + '</td><td>' + (h.length ? chip(SEV[h[0].sev].c, String(h.length)) : '<span class="dim">0</span>') + '</td><td>' + chip(SRC[s.src].c, SRC[s.src].l) + '<div class="ts" style="color:' + (s.conf === 'confirmed' ? 'var(--ok)' : 'var(--warn)') + '">' + (s.conf === 'confirmed' ? 'Подтверждено' : 'Предполагается') + '</div></td><td><span style="font-size:11.5px;color:' + (hr < 24 ? CH.ok : hr < 72 ? CH.warn : CH.bad) + '">' + rel(s.seen) + '</span></td><td><div class="ibgrp">' + B({
-            act: 'open-svc',
-            id: s.id,
-            i: 'eye',
-            tip: 'Открыть карточку службы',
-            v: 'gh',
-            sz: 'sm'
-        }) + B({
-            act: 'edit-svc',
-            id: s.id,
-            i: 'edit',
-            tip: 'Редактировать службу',
-            v: 'gh',
-            sz: 'sm'
-        }) + B({
-            act: 'del-svc',
-            id: s.id,
-            i: 'trash',
-            tip: 'Удалить службу',
-            v: 'gh',
-            sz: 'sm'
-        }) + '</div></td></tr>'
-    }
-    )).replace('<th style="width:34px"><span class="th"></span></th>', '<th style="width:34px"><input type="checkbox" data-act="sel-all"' + (all ? ' checked' : '') + ' aria-label="Выбрать все"></th>') + '</div></div>'
+    return head + filt + TL(cfg)
 }
 function unitFile(s) {
     return ['[Unit]', 'Description=' + s.d, 'After=network.target', '', '[Service]', 'Type=' + (s.kind === 'socket' ? 'notify' : 'simple'), 'ExecStart=' + s.bin, 'User=' + s.ac, 'Restart=on-failure', 'NoNewPrivileges=' + s.nnp, 'ProtectSystem=' + s.prot, 'PrivateTmp=' + s.ptmp, '', '[Install]', 'WantedBy=multi-user.target'].join('\n')

@@ -68,6 +68,10 @@ const DSIM = {
                         d: -1
                     },
                     sel: [],
+                    tl: {},
+                    tsel: {},
+                    tsort: {},
+                    dens: 'normal',
                     views: [],
                     av: null,
                     addingView: false,
@@ -115,7 +119,9 @@ const DSIM = {
                             wl: S.wl,
                             views: S.views,
                             assets: S.assets,
-                            svc: S.svc
+                            svc: S.svc,
+                            tl: S.tl,
+                            dens: S.dens
                         }))
                     } catch (e) {}
                 }
@@ -131,6 +137,10 @@ const DSIM = {
                         );
                         if (p.assets && p.assets.length)
                             S.assets = p.assets;
+                        if (p.tl && typeof p.tl === 'object')
+                            S.tl = p.tl;
+                        if (p.dens)
+                            S.dens = p.dens;
                         if (p.svc && p.svc.length) {
                             S.svc = p.svc;
                             SID = Math.max.apply(null, S.svc.map(s => +String(s.id).slice(1) || 0))
