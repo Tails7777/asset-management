@@ -1,0 +1,50 @@
+/* Токены дизайн-системы Efros AM (DS v2.2) */
+:root {
+                --bg: #0F111A;
+                --surface: #141925;
+                --surface2: #1E2536;
+                --overlay: #1C2333;
+                --input: #0B0D14;
+                --scrim: rgba(8,11,16,.74);
+                --txt: #F1F5F9;
+                --txt2: #94A3B8;
+                --label: #64748B;
+                --muted: #475569;
+                --line: rgba(241,245,249,.08);
+                --line2: rgba(241,245,249,.15);
+                --line3: rgba(241,245,249,.04);
+                --btn: #1E3A8A;
+                --btn-hi: #26479E;
+                --btn-soft: rgba(30,58,138,.22);
+                --indigo: #6366F1;
+                --ok: #10B981;
+                --warn: #F59E0B;
+                --bad: #F43F5E;
+                --info: #38BDF8;
+                --purple: #8B5CF6;
+                --cyan: #22D3EE;
+                --rose: #FB7185;
+                --ch-ok: #3F9E7C;
+                --ch-warn: #C0913C;
+                --ch-bad: #C25F6B;
+                --ch-info: #4E90B4;
+                --ch-pur: #7C6DAE;
+                --ch-cyan: #48949E;
+                --ch-ind: #6C7BB4;
+                --ch-slate: #6B7686;
+                --link: #7FB0DC;
+                --link-hi: #A9CDEB;
+                --link-bg: rgba(127,176,220,.12);
+                --r-card: 8px;
+                --r-btn: 6px;
+                --r-chip: 4px;
+                --shadow: 0 4px 6px -1px rgba(0,0,0,.3),0 2px 4px -1px rgba(0,0,0,.2);
+                --sans: 'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+                --mono: 'JetBrains Mono','SF Mono',Consolas,monospace;
+                --side: 244px;
+                --head: 60px;
+                --dur: .17s
+            
+    --line-calm: rgba(241,245,249,.10);
+    --accent-line: rgba(99,102,241,.35);
+}

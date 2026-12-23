@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Efros AM · Реестр активов, КИИ и конфигураций · DS v2.2</title>
+<!--
+  ИСПРАВЛЕНИЕ «СЪЕХАВШИХ» ТАБЛИЦ (DS v2.2, п.3):
+  1. Шапка и тело — ОДИН <table>, без рассинхрона колонок (ранее header/body расходились по ширине).
+  2. table-layout: auto; паддинг ячеек 10px 12px; border-bottom: var(--line3).
+  3. overflow: hidden на <td> ЗАПРЕЩЁН — обрезка только во вложенном .clip (именно она ломала ширины).
+  4. Числовые колонки: tabular-nums + right-align — цифры больше не «пляшут».
+  5. Sticky-шапка и закреплённые колонки (чекбокс / имя / действия) имеют непрозрачный фон — ничего не просвечивает.
+  6. DS 4.8: 0 → «—», 1 → текстовая ссылка, 2+ → .cntb + якорная панель под триггером (не модалка).
+  7. DS 4.9: «Сеть» и «Шлюз» — разные колонки, одна колонка — одна сущность.
+-->
+<style>
+/* ============ Токены DS v2.2 ============ */
+:root{
+  color-scheme:dark;
+  --bg:#0f1319; --surface:#151a22; --surface2:#1b2230; --overlay:#212a3a; --scrim:rgba(7,10,15,.62);
+  --line:#2a3345; --line2:#35425c; --line3:#232c3c; --line-calm:#2c3648;
+  --text:#e8ecf4; --text2:#a9b3c7; --text3:#7e8aa0;
+  --accent:#5b8def; --accent-hi:#79a3f4; --accent-line:#3d5f9e; --btn-soft:#22304a; --indigo:#6272e0;
+  --ok:#5fc793; --warn:#e0b45c; --bad:#ef7d7d; --info:#6fb3e8;            /* семантика: только текст/точки */
+  --ch-ok:#4fae7c; --ch-warn:#bf9d55; --ch-bad:#c47070; --ch-info:#5b93c4; /* chart-палитра: заливки, S 34–48% */
+  --ch-pur:#9678c9; --ch-cyan:#4fa8b0; --ch-ind:#6b74c9;
+  --r:6px; --r-sm:4px;
+  --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
+  --sans:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:13px/1.45 var(--sans);min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit;color:var(--text)}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:2px} /* DS 9: без размытия */
+::selection{background:var(--btn-soft)}
+mark{background:var(--btn-soft);color:var(--text);border-radius:2px;padding:0 1px}
+.mono{font-family:var(--mono);font-size:12px}
+.dim{color:var(--text3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Скроллбары в палитре проекта (все прокручиваемые зоны) */
+*{scrollbar-width:thin;scrollbar-color:var(--line2) var(--surface)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:5px;border:2px solid var(--surface)}
+::-webkit-scrollbar-thumb:hover{background:var(--accent-line)}
+::-webkit-scrollbar-corner{background:var(--surface)}
+
+/* ============ Иконки и иконочные кнопки (DS 1) ============ */
+.ic{display:block;flex:none}
+.ib{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:var(--r);
+    color:var(--text2);transition:background 150ms ease-out,color 150ms ease-out,border-color 150ms ease-out}
+.ib:hover{background:var(--surface2);color:var(--text)}
+.ib.xs{width:24px;height:24px}.ib.sm{width:28px;height:28px}.ib.md{width:32px;height:32px}.ib.lg{width:38px;height:38px}
+.ib.primary{background:var(--accent);color:#f2f6ff}
+.ib.primary:hover{background:var(--accent-hi)}
+.ib.danger:hover{color:var(--bad)}
+.ib.on{background:var(--btn-soft);border-color:var(--accent-line);color:var(--text)}
+.ib:disabled{opacity:.4;cursor:default}
+.spin{animation:rot 200ms ease-out 1}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* Ссылки и ОС-бейджи: только текст, без иконок и подчёркивания (DS 7) */
+.link{color:var(--accent);text-decoration:none;text-align:left;transition:color 150ms ease-out}
+.link:hover{color:var(--accent-hi)}
+.os{color:var(--text2);white-space:nowrap}
+.dash{color:var(--text3)}
+
+/* Чипсы: покой / активные (DS 6) */
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;
+      border:1px solid var(--line-calm);background:var(--surface2);color:var(--text2);white-space:nowrap;
+      transition:border-color 150ms ease-out,background 150ms ease-out,color 150ms ease-out}
+button.chip:hover{border-color:var(--line2);color:var(--text)}
+button.chip.on{border-color:var(--accent-line);background:var(--btn-soft);color:var(--text)}
+.chip .x{margin-right:-4px}
+.dot{width:6px;height:6px;border-radius:50%;flex:none}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}.dot.info{background:var(--info)}
+.st{cursor:default}
+
+/* Счётчик связей .cntb (DS 4.8) */
+.cntb{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:32px;padding:0 8px;
+      font:600 12px var(--mono);color:var(--text);border:1px solid var(--line-calm);background:var(--surface2);border-radius:var(--r-sm);
+      transition:border-color 150ms ease-out,background 150ms ease-out}
+.cntb:hover,.cntb[aria-expanded="true"]{border-color:var(--accent-line);background:var(--btn-soft)}
+.cntb.warnc{color:var(--warn)}
+
+/* ============ Топбар ============ */
+.topbar{position:fixed;inset:0 0 auto 0;height:56px;z-index:50;display:flex;align-items:center;gap:14px;padding:0 18px;
+        background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-size:15px;letter-spacing:.02em;white-space:nowrap}
+.brand .ic{color:var(--accent)}
+.brand b{font-weight:700}
+.ver{font-size:11px;color:var(--text3);border:1px solid var(--line-calm);background:var(--surface2);border-radius:10px;padding:1px 8px}
+.gsearch{position:relative;flex:1;max-width:420px;min-width:120px}
+.gsearch .ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+.gsearch input{width:100%;height:32px;padding:0 34px 0 32px;background:var(--surface2);border:1px solid var(--line-calm);
+               border-radius:var(--r);transition:border-color 150ms ease-out}
+.gsearch input::placeholder{color:var(--text3)}
+.gsearch input:focus{border-color:var(--accent-line)}
+.gsearch kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font:11px var(--mono);color:var(--text3);
+             border:1px solid var(--line-calm);border-radius:3px;padding:0 5px;background:var(--surface)}
+.sync{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text3);white-space:nowrap}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pul 2s ease-out infinite} /* DS 10: ≤1/сек */
+@keyframes pul{0%,100%{opacity:1}50%{opacity:.35}}
+.tb-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.bellwrap{position:relative}
+.bdot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--bad);border:2px solid var(--surface)}
+.user{display:flex;align-items:center;gap:9px;padding-left:12px;border-left:1px solid var(--line)}
+.ava{width:28px;height:28px;border-radius:50%;background:var(--ch-ind);color:#f0f2fb;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.uname{font-size:12px;line-height:1.25}
+.uname small{display:block;color:var(--text3);font-size:11px}
+
+/* ============ Каркас страницы ============ */
+.page{max-width:1560px;margin:0 auto;padding:76px 20px 40px}
+.phead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.phead h1{font-size:20px;font-weight:650;letter-spacing:.01em}
+.phead .sub{color:var(--text3);font-size:12px}
+.reveal{animation:up 200ms ease-out both}
+@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* KPI + risk-кольца: донат 11px, трек --surface2, только chart-палитра */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.kpi .kv{font-size:15px;font-weight:650}
+.kpi .kl{font-size:12px;color:var(--text2);margin-top:1px}
+.kpi .ks{font-size:11px;color:var(--text3);margin-top:3px}
+.ring-t{font:600 14px var(--sans);fill:var(--text)}
+.ring-val{transition:stroke-dashoffset 200ms ease-out}
+
+/* Вкладки */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:0;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:13px;color:var(--text2);border-bottom:2px solid transparent;
+     margin-bottom:-1px;white-space:nowrap;transition:color 150ms ease-out,border-color 150ms ease-out}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.tcnt{font:600 11px var(--mono);color:var(--text3);background:var(--surface2);border:1px solid var(--line-calm);border-radius:9px;padding:1px 7px}
+.tab[aria-selected="true"] .tcnt{color:var(--text);border-color:var(--accent-line);background:var(--btn-soft)}
+
+/* Панель реестра */
+.panel{background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+.toolbar{padding:12px 14px;border-bottom:1px solid var(--line3);display:flex;flex-direction:column;gap:10px}
+.trow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tlabel{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-right:2px}
+.tspacer{flex:1}
+.rcount{font-size:12px;color:var(--text3);white-space:nowrap}
+.sel-wrap{position:relative;display:inline-flex}
+select{appearance:none;height:28px;padding:0 26px 0 10px;background:var(--surface2);border:1px solid var(--line-calm);border-radius:var(--r-sm);
+       font-size:12px;color:var(--text2);cursor:pointer;transition:border-color 150ms ease-out}
+select:hover{border-color:var(--line2)}
+.sel-wrap .ic{position:absolute;right:7px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+
+/*Bulk-панель */
+.bulk{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--btn-soft);border-bottom:1px solid var(--accent-line)}
+.bulk b{font-size:12px}
+
+/* ============ ТАБЛИЦА — ядро исправления (DS 3) ============ */
+.table-scroll{overflow:auto;max-height:calc(100vh - 380px);min-height:280px}
+table.grid{width:100%;min-width:1280px;border-collapse:separate;border-spacing:0;table-layout:auto} /* DS 3: auto */
+.grid th{position:sticky;top:0;z-index:7;background:var(--surface2);padding:10px 12px;text-align:left;
+         font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);
+         border-bottom:1px solid var(--line2);white-space:nowrap}
+.th-btn{display:inline-flex;align-items:center;gap:5px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit}
+.th-btn:hover{color:var(--text2)}
+.th-btn .ic{opacity:0;transition:opacity 150ms ease-out,transform 150ms ease-out}
+th[aria-sort] .th-btn{color:var(--text)}
+th[aria-sort] .ic{opacity:1}
+th[aria-sort="descending"] .ic{transform:rotate(180deg)}
+.grid td{padding:10px 12px;border-bottom:1px solid var(--line3);vertical-align:middle;font-size:13px;background:var(--surface);
+         transition:background 150ms ease-out} /* overflow:hidden на td ЗАПРЕЩЁН */
+.grid tbody tr:hover td{background:#1a2130}
+.grid tbody tr.sel td{background:#1d2740}
+.grid tbody tr.flash td{background:var(--btn-soft)}
+.clip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* обрезка только здесь */
+.clip.w-name{max-width:230px}.clip.w-os{max-width:160px}.clip.w-owner{max-width:140px}.clip.w-net{max-width:130px}.clip.w-kii{max-width:170px}.clip.w-cfg{max-width:250px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+th.num .th-btn{flex-direction:row-reverse}
+/* закреплённые колонки: непрозрачный фон, без «просветов» при скролле */
+.stick-0{position:sticky;left:0;z-index:3;width:44px;min-width:44px}
+.stick-1{position:sticky;left:44px;z-index:3;border-right:1px solid transparent}
+.stick-r{position:sticky;right:0;z-index:3;border-left:1px solid transparent}
+th.stick-0,th.stick-1,th.stick-r{z-index:8}
+.table-scroll.scrolled .stick-1{border-right-color:var(--line3)}
+.table-scroll.scrolled .stick-r{border-left-color:var(--line3)}
+input[type="checkbox"]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.name-link{font-weight:600}
+.row-actions{display:flex;gap:4px;justify-content:flex-end}
+.riskc{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.riskc b{font-size:12px}
+.bar{width:86px;height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%;border-radius:3px;transition:width 200ms ease-out}
+.barv{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-size:12px}
+.catb{font:700 12px var(--mono)}
+.catb.c1{color:var(--bad)}.catb.c2{color:var(--warn)}.catb.c3{color:var(--info)}
+.empty{padding:56px 20px;text-align:center;color:var(--text3)}
+.empty .ic{margin:0 auto 12px;color:var(--line2)}
+.empty h3{font-size:14px;color:var(--text2);margin-bottom:4px}
+.tfoot{display:flex;align-items:center;gap:12px;padding:10px 14px;flex-wrap:wrap}
+.tfoot .info{font-size:12px;color:var(--text3);font-variant-numeric:tabular-nums}
+.pager{display:flex;align-items:center;gap:6px;margin-left:auto}
+.pnum{font:12px var(--mono);color:var(--text2);min-width:44px;text-align:center}
+
+/* ============ Тултип (DS 2): портал в body, z200, 120мс ============ */
+#tip{position:fixed;z-index:200;display:none;max-width:260px;padding:5px 9px;font-size:12px;line-height:1.35;color:var(--text);
+     background:var(--overlay);border:1px solid var(--line2);border-radius:4px;pointer-events:none;opacity:0;transition:opacity 150ms ease-out}
+#tip.on{opacity:1}
+
+/* ============ Якорная панель (DS 4.8): под триггером, не модалка ============ */
+.anchor{position:fixed;z-index:190;background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r);
+        box-shadow:0 6px 10px rgba(5,8,12,.4);opacity:0;transform:translateY(-4px);transition:opacity 150ms ease-out,transform 150ms ease-out}
+.anchor.on{opacity:1;transform:none}
+.a-head{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line3);font-size:11px;
+        text-transform:uppercase;letter-spacing:.06em;color:var(--text3)}
+.a-list{max-height:300px;overflow:auto;padding:4px}
+.a-row{display:flex;align-items:center;gap:9px;width:100%;padding:7px 9px;border-radius:var(--r-sm);text-align:left;font-size:12px;
+       transition:background 150ms ease-out}
+button.a-row:hover{background:var(--btn-soft)}
+.a-row .grow{flex:1;min-width:0}
+.a-row .t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a-row small{display:block;color:var(--text3);font-size:11px}
+.a-foot{padding:8px 12px;border-top:1px solid var(--line3);font-size:12px}
+.a-form{display:flex;gap:6px;padding:10px 12px}
+.a-form input{flex:1;height:28px;padding:0 9px;background:var(--surface2);border:1px solid var(--line-calm);border-radius:var(--r-sm);font-size:12px}
+.a-form input:focus{border-color:var(--accent-line)}
+.chk-row{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:var(--r-sm);font-size:12px;cursor:pointer}
+.chk-row:hover{background:var(--btn-soft)}
+
+/* ============ Drawer (SSoT-карточка / форма) ============ */
+#drawer-root{position:fixed;inset:0;z-index:120;pointer-events:none}
+#drawer-root .scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity 200ms ease-out}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(500px,94vw);background:var(--surface);border-left:1px solid var(--line2);
+        box-shadow:-8px 0 10px rgba(5,8,12,.35);display:flex;flex-direction:column;transform:translateX(24px);opacity:0;
+        transition:transform 200ms ease-out,opacity 200ms ease-out}
+#drawer-root.open{pointer-events:auto}
+#drawer-root.open .scrim{opacity:1}
+#drawer-root.open .drawer{transform:none;opacity:1}
+.d-head{display:flex;align-items:flex-start;gap:11px;padding:16px 18px;border-bottom:1px solid var(--line3)}
+.d-head .ic{color:var(--accent);margin-top:2px}
+.d-head h2{font-size:16px;font-weight:650;line-height:1.3}
+.d-head .sub{font-size:11px;color:var(--text3);margin-top:2px}
+.d-head .ib{margin-left:auto}
+.d-body{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:18px}
+.d-foot{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--line3)}
+.d-sec h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:9px}
+.d-risk{display:flex;align-items:center;gap:14px;background:var(--surface2);border:1px solid var(--line-calm);border-radius:8px;padding:12px 14px}
+.d-risk .rv{font-size:18px;font-weight:700}
+.d-risk .rl{font-size:12px;color:var(--text2)}
+.sevs{display:flex;gap:10px;margin-top:5px;font-size:11px;color:var(--text2);flex-wrap:wrap}
+.sevs span{display:inline-flex;align-items:center;gap:5px}
+dl.pass{display:grid;grid-template-columns:130px 1fr;row-gap:8px;column-gap:12px;font-size:12px}
+dl.pass dt{color:var(--text3)}
+dl.pass dd{min-width:0}
+.vrow{display:flex;align-items:center;gap:9px;width:100%;padding:7px 9px;border:1px solid var(--line3);border-radius:var(--r-sm);
+      margin-bottom:6px;text-align:left;font-size:12px;transition:border-color 150ms ease-out,background 150ms ease-out}
+.vrow:hover{border-color:var(--line2);background:var(--surface2)}
+.vrow .grow{flex:1;min-width:0}
+.vrow .t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2)}
+.cvss{font:600 12px var(--mono);color:var(--text2)}
+.srow{display:flex;align-items:center;gap:9px;padding:6px 2px;font-size:12px;border-bottom:1px solid var(--line3)}
+.srow:last-child{border-bottom:0}
+.srow .grow{flex:1;min-width:0}
+.note{font-size:11px;color:var(--text3);margin-top:8px;line-height:1.5}
+/* форма */
+.f-grid{display:flex;flex-direction:column;gap:13px}
+.f-field label{display:block;font-size:11px;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+.f-field input[type="text"],.f-field input[type="number"],.f-field select{width:100%;height:32px;padding:0 10px;background:var(--surface2);
+       border:1px solid var(--line-calm);border-radius:var(--r-sm);font-size:13px;transition:border-color 150ms ease-out}
+.f-field input:focus,.f-field select:focus{border-color:var(--accent-line)}
+.f-field .err{display:none;font-size:11px;color:var(--bad);margin-top:4px}
+.f-field.bad input{border-color:var(--bad)}
+.f-field.bad .err{display:block}
+.f-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ============ Тосты ============ */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:150;display:flex;flex-direction:column;gap:8px;max-width:min(380px,90vw)}
+.toast{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r);
+       box-shadow:0 6px 10px rgba(5,8,12,.4);font-size:12px;animation:up 180ms ease-out both}
+.toast .grow{flex:1;min-width:0}
+
+/* ============ Адаптив ============ */
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.sync,.uname,.ver{display:none}.gsearch{max-width:none}}
+@media (max-width:640px){
+  .page{padding:70px 10px 30px}.topbar{padding:0 10px;gap:8px}
+  .kpis{display:flex;overflow-x:auto;padding-bottom:4px}.kpi{min-width:230px}
+  .table-scroll{max-height:none}.f-2{grid-template-columns:1fr}
+  .phead h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+
+<!-- SVG-спрайт иконок -->
+<svg hidden aria-hidden="true"><defs>
+<g id="_s" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></g>
+</defs>
+<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-cols" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+<symbol id="i-chl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
+<symbol id="i-chr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></symbol>
+<symbol id="i-chu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></symbol>
+<symbol id="i-chd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M17 8h1M17 12h1"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand"><svg class="ic" width="22" height="22"><use href="#i-shield"/></svg><span>Efros&nbsp;<b>AM</b></span><span class="ver">DS v2.2</span></div>
+  <div class="gsearch">
+    <svg class="ic" width="15" height="15"><use href="#i-search"/></svg>
+    <input id="search" type="text" placeholder="Поиск по реестру…" aria-label="Поиск по реестру" autocomplete="off">
+    <kbd>/</kbd>
+  </div>
+  <div class="sync"><span class="pulse" aria-hidden="true"></span><span id="sync-time">Синхронизировано 14:32</span></div>
+  <div class="tb-actions">
+    <button class="ib md" id="btn-refresh" data-act="refresh" aria-label="Обновить данные" data-tip="Обновить данные"><svg class="ic" width="16" height="16"><use href="#i-refresh"/></svg></button>
+    <span class="bellwrap">
+      <button class="ib md" id="btn-bell" data-act="bell" aria-label="Открыть уведомления" data-tip="Открыть уведомления" aria-expanded="false"><svg class="ic" width="16" height="16"><use href="#i-bell"/></svg></button>
+      <span class="bdot" id="bell-dot"></span>
+    </span>
+    <button class="ib md primary" id="btn-add" data-act="add" aria-label="Добавить актив" data-tip="Добавить актив"><svg class="ic" width="16" height="16"><use href="#i-plus"/></svg></button>
+    <div class="user"><span class="ava">АС</span><span class="uname">А. Соколов<small>Администратор ИБ</small></span></div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="phead reveal"><h1>Реестр активов, КИИ и конфигураций</h1><span class="sub">Единое окно контекста · AM + VM + Compliance</span></div>
+  <section class="kpis reveal" id="kpis" style="animation-delay:40ms" aria-label="Сводные показатели"></section>
+  <div class="reveal" style="animation-delay:80ms">
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Разделы реестра"></nav>
+    <section class="panel">
+      <div class="toolbar" id="toolbar"></div>
+      <div class="bulk" id="bulk" hidden></div>
+      <div class="table-scroll" id="tscroll">
+        <table class="grid" id="grid" aria-label="Реестр"></table>
+      </div>
+      <div class="tfoot" id="tfoot"></div>
+    </section>
+  </div>
+</main>
+
+<div id="drawer-root"></div>
+<div id="tip" role="tooltip"></div>
+<div id="toasts" aria-live="polite"></div>
+<noscript><p style="padding:80px 20px">Для работы реестра включите JavaScript.</p></noscript>
+
+<script>
+'use strict';
+/* ================= Утилиты ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=(n,s=16)=>`<svg class="ic" width="${s}" height="${s}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const DASH='<span class="dash">—</span>'; // DS 4.8: связей нет
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmtTime=d=>d.toTimeString().slice(0,5);
+function hl(text,q){ // безопасная подсветка совпадений поиска
+  if(!q) return esc(text);
+  const i=text.toLowerCase().indexOf(q.toLowerCase());
+  if(i<0) return esc(text);
+  return esc(text.slice(0,i))+'<mark>'+esc(text.slice(i,i+q.length))+'</mark>'+esc(text.slice(i+q.length));
+}
+
+/* ================= Демо-данные (сид) ================= */
+const NETWORKS=[
+  {id:'n1',name:'ЦОД · PROD',cidr:'10.10.0.0/24',gw:'10.10.0.1',vlan:100},
+  {id:'n2',name:'Офис · LAN',cidr:'192.168.10.0/24',gw:'192.168.10.1',vlan:20},
+  {id:'n3',name:'DMZ',cidr:'172.16.5.0/28',gw:'172.16.5.1',vlan:50},
+  {id:'n4',name:'АСУ ТП',cidr:'10.20.0.0/24',gw:'10.20.0.1',vlan:200},
+  {id:'n5',name:'Резерв ЦОД',cidr:'10.30.0.0/24',gw:'10.30.0.1',vlan:300},
+];
+const net=id=>NETWORKS.find(n=>n.id===id)||null;
+const V=(cve,sev,cvss,title)=>({cve,sev,cvss,title});
+const S=(n,v,pub)=>({n,v,pub});
+const SEED={
+assets:[
+ {id:'a1',name:'srv-1c-app-01',type:'server',os:'Windows Server 2019',ip:'10.10.0.11',net:'n1',owner:'А. Соколов',status:'active',kii:['k2'],vulns:[V('CVE-2023-21554','high',8.8,'RCE в Microsoft Message Queuing'),V('CVE-2024-21412','med',6.5,'Обход защиты SmartScreen')],soft:[S('1С:Предприятие','8.3.24','1С'),S('Агент Efros','2.2.1','Эфрос'),S('Kaspersky Endpoint','12.1','Лаборатория Касперского')],services:[]},
+ {id:'a2',name:'srv-db-pg-01',type:'server',os:'Ubuntu 22.04 LTS',ip:'10.10.0.12',net:'n1',owner:'М. Орлова',status:'active',kii:['k2','k7'],vulns:[V('CVE-2021-44228','crit',10,'Log4Shell — RCE в Log4j'),V('CVE-2024-6387','high',8.1,'regreSSHion в OpenSSH'),V('CVE-2023-4863','med',6.8,'Переполнение в libwebp')],soft:[S('PostgreSQL','15.4','PGDG'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a3',name:'srv-ad-01',type:'server',os:'Windows Server 2022',ip:'10.10.0.10',net:'n1',owner:'И. Петров',status:'active',kii:['k1'],vulns:[V('CVE-2024-49113','high',7.5,'DoS в LDAP (LDAPNightmare)')],soft:[S('Active Directory DS','2022','Microsoft'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a4',name:'ws-fin-014',type:'arm',os:'Windows 11 23H2',ip:'192.168.10.24',net:'n2',owner:'Д. Ким',status:'active',kii:['k2'],vulns:[],soft:[S('1С:Тонкий клиент','8.3.24','1С'),S('КриптоПро CSP','5.0','КРИПТО-ПРО'),S('MS Office LTSC','2021','Microsoft'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a5',name:'plc-line-01',type:'other',os:'SIMATIC S7 FW 2.9',ip:'10.20.0.21',net:'n4',owner:'Д. Ким',status:'maintenance',kii:['k4'],vulns:[V('BDU:2024-00891','crit',9.8,'Обход аутентификации в SIMATIC S7')],soft:[],services:[]},
+ {id:'a6',name:'hmi-line-01',type:'arm',os:'Astra Linux 1.7',ip:'10.20.0.22',net:'n4',owner:'Д. Ким',status:'active',kii:['k4'],vulns:[V('CVE-2023-4911','high',7.8,'Looney Tunables (glibc)'),V('CVE-2024-1086','med',6.7,'UAF в netfilter')],soft:[S('MasterSCADA','4.9','ИнСАТ')],services:[]},
+ {id:'a7',name:'fw-perimeter-01',type:'network',os:'PAN-OS 10.2',ip:'172.16.5.2',net:'n3',owner:'И. Петров',status:'active',kii:[],vulns:[V('CVE-2024-3400','crit',10,'RCE в GlobalProtect PAN-OS')],soft:[],services:[{n:'GlobalProtect (443)',c:'ok'},{n:'SSH (22)',c:'ok'},{n:'SNMP v2c (161)',c:'warn'}]},
+ {id:'a8',name:'sw-core-01',type:'network',os:'Cisco IOS 15.2',ip:'10.10.0.2',net:'n1',owner:'',status:'active',kii:[],vulns:[V('CVE-2023-20198','high',8.6,'Создание привилегированной учётной записи IOS XE'),V('CVE-2022-20968','med',5.3,'Переполнение в CDP')],soft:[],services:[{n:'SSH (22)',c:'ok'},{n:'SNMP v2c (161)',c:'warn'}]},
+ {id:'a9',name:'vm-k8s-node-03',type:'vm',os:'Ubuntu 22.04 LTS',ip:'10.10.0.33',net:'n1',owner:'М. Орлова',status:'active',kii:['k7'],vulns:[V('CVE-2024-21626','crit',8.6,'runc: побег из контейнера'),V('CVE-2024-6387','high',8.1,'regreSSHion в OpenSSH'),V('CVE-2023-44487','high',7.5,'HTTP/2 Rapid Reset'),V('CVE-2024-3094','med',6.9,'Бэкдор в xz-utils')],soft:[S('containerd','1.7.13','CNCF'),S('kubelet','1.29.2','Kubernetes'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a10',name:'srv-mail-01',type:'server',os:'Astra Linux 1.7',ip:'10.10.0.15',net:'n1',owner:'А. Соколов',status:'active',kii:['k5'],vulns:[V('CVE-2023-42793','med',5.9,'Раскрытие токенов TeamCity')],soft:[S('RuPost','2.4','РУПОСТ'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a11',name:'ws-hr-007',type:'arm',os:'Windows 10 22H2',ip:'192.168.10.31',net:'n2',owner:'',status:'reserve',kii:[],vulns:[V('CVE-2024-30040','low',3.3,'Обход меток безопасности Windows')],soft:[S('MS Office LTSC','2021','Microsoft'),S('1С:ЗУП клиент','8.3.22','1С'),S('Агент Efros','2.1.9','Эфрос')],services:[]},
+ {id:'a12',name:'srv-backup-01',type:'server',os:'Windows Server 2019',ip:'10.30.0.5',net:'n5',owner:'И. Петров',status:'maintenance',kii:[],vulns:[],soft:[S('Veeam B&R','12.1','Veeam'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a13',name:'vm-web-portal-01',type:'vm',os:'Debian 12',ip:'172.16.5.10',net:'n3',owner:'А. Соколов',status:'active',kii:['k3'],vulns:[V('CVE-2024-4577','high',8.4,'Инъекция аргументов PHP-CGI'),V('CVE-2023-44487','high',7.5,'HTTP/2 Rapid Reset')],soft:[S('nginx','1.24.0','nginx'),S('PHP-FPM','8.2.14','PHP Group'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a14',name:'srv-sed-01',type:'server',os:'Astra Linux 1.7',ip:'10.10.0.18',net:'n1',owner:'М. Орлова',status:'active',kii:['k6'],vulns:[],soft:[S('Directum RX','4.10','Directum'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a15',name:'ws-dir-001',type:'arm',os:'macOS 14 Sonoma',ip:'192.168.10.10',net:'n2',owner:'Е. Смирнова',status:'active',kii:[],vulns:[],soft:[S('MS Office 365','16.84','Microsoft'),S('Zoom','6.0','Zoom'),S('Telegram','10.12','Telegram'),S('Агент Efros','2.2.1','Эфрос'),S('Xcode CLT','15.3','Apple')],services:[]},
+ {id:'a16',name:'sw-access-12',type:'network',os:'Cisco IOS 15.2',ip:'192.168.10.3',net:'n2',owner:'',status:'active',kii:[],vulns:[V('CVE-2022-20968','med',5.3,'Переполнение в CDP')],soft:[],services:[{n:'SSH (22)',c:'ok'},{n:'Telnet (23)',c:'warn'}]},
+ {id:'a17',name:'srv-billing-01',type:'server',os:'RHEL 8.9',ip:'10.10.0.20',net:'n1',owner:'Д. Ким',status:'active',kii:['k7'],vulns:[V('CVE-2024-1086','high',7.8,'UAF в netfilter nf_tables'),V('CVE-2023-38545','med',6.5,'SOCKS5 heap overflow в curl')],soft:[S('Oracle DB','19c','Oracle'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a18',name:'vm-test-stand-02',type:'vm',os:'Windows Server 2019',ip:'10.30.0.40',net:'n5',owner:'',status:'isolated',kii:[],vulns:[V('CVE-2020-1472','crit',10,'Zerologon'),V('CVE-2021-34527','high',8.8,'PrintNightmare'),V('CVE-2022-22965','med',6.2,'Spring4Shell')],soft:[S('Агент Efros','2.0.4','Эфрос')],services:[]},
+ {id:'a19',name:'ups-cod-01',type:'other',os:'APC NMC 3.1',ip:'10.10.0.9',net:'n1',owner:'И. Петров',status:'active',kii:[],vulns:[V('CVE-2023-20860','low',3.1,'Раскрытие версии прошивки NMC')],soft:[],services:[{n:'HTTPS (443)',c:'ok'}]},
+ {id:'a20',name:'ws-fin-021',type:'arm',os:'Windows 11 23H2',ip:'192.168.10.27',net:'n2',owner:'Д. Ким',status:'active',kii:['k2'],vulns:[V('CVE-2024-38063','high',8.2,'RCE в TCP/IP Windows')],soft:[S('1С:Тонкий клиент','8.3.24','1С'),S('КриптоПро CSP','5.0','КРИПТО-ПРО'),S('MS Office LTSC','2021','Microsoft'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a21',name:'srv-hv-02',type:'server',os:'Hyper-V Server 2022',ip:'10.10.0.6',net:'n1',owner:'А. Соколов',status:'active',kii:[],vulns:[V('CVE-2024-21407','high',8.1,'RCE в Windows Hyper-V')],soft:[S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a22',name:'cam-yard-04',type:'other',os:'Hikvision FW 5.7',ip:'192.168.10.64',net:'n2',owner:'',status:'active',kii:[],vulns:[V('CVE-2021-36260','crit',9.8,'Командная инъекция в веб-сервере камеры'),V('CVE-2023-28808','med',6.4,'Раскрытие учётных данных')],soft:[],services:[{n:'RTSP (554)',c:'ok'},{n:'HTTP (80)',c:'warn'}]},
+ {id:'a23',name:'vm-ci-runner-01',type:'vm',os:'Ubuntu 24.04 LTS',ip:'10.10.0.35',net:'n1',owner:'М. Орлова',status:'active',kii:[],vulns:[],soft:[S('GitLab Runner','16.11','GitLab'),S('Docker CE','26.1','Docker'),S('Агент Efros','2.2.1','Эфрос')],services:[]},
+ {id:'a24',name:'srv-file-01',type:'server',os:'Windows Server 2016',ip:'10.10.0.14',net:'n1',owner:'',status:'maintenance',kii:['k6'],vulns:[V('CVE-2024-38021','high',7.9,'RCE в Microsoft Office'),V('CVE-2022-30190','low',3.9,'Follina (MSDT)')],soft:[S('DFS Replication','2016','Microsoft'),S('Агент Efros','2.1.9','Эфрос')],services:[]},
+],
+kii:[
+ {id:'k1',name:'Единая система идентификации',cat:2,reg:'К-003/2025',subject:'ООО «Эфрос Индастри»',att:'valid',attDate:'09.2027',process:'Аутентификация сотрудников и подрядчиков',assets:['a3']},
+ {id:'k2',name:'ERP и расчёты (1С)',cat:1,reg:'К-001/2024',subject:'ООО «Эфрос Индастри»',att:'valid',attDate:'12.2027',process:'Финансовые расчёты, бухгалтерский учёт',assets:['a1','a2','a4','a20']},
+ {id:'k3',name:'Портал самообслуживания',cat:2,reg:'К-007/2025',subject:'ООО «Эфрос Индастри»',att:'progress',attDate:'—',process:'Обслуживание клиентов, приём заявок',assets:['a13']},
+ {id:'k4',name:'АСУ ТП линии розлива',cat:1,reg:'К-014/2024',subject:'ООО «Эфрос Индастри»',att:'valid',attDate:'06.2028',process:'Управление технологической линией розлива',assets:['a5','a6']},
+ {id:'k5',name:'Корпоративная почта',cat:3,reg:'К-021/2026',subject:'ООО «Эфрос Индастри»',att:'expired',attDate:'03.2026',process:'Внутренние и внешние коммуникации',assets:['a10']},
+ {id:'k6',name:'СЭД и архив',cat:2,reg:'К-009/2025',subject:'ООО «Эфрос Индастри»',att:'valid',attDate:'11.2027',process:'Документооборот, хранение договоров',assets:['a14','a24']},
+ {id:'k7',name:'Биллинг и K8s-платформа',cat:1,reg:'К-002/2024',subject:'ООО «Эфрос Индастри»',att:'valid',attDate:'12.2027',process:'Тарификация услуг, контейнерная платформа',assets:['a2','a9','a17']},
+],
+configs:[
+ {id:'c1',name:'ФСТЭК №239 · УЗ-1',baseline:'Приказ ФСТЭК №239',ver:'3.2',applied:['a1','a2','a3','a5','a6','a9','a13','a17'],drift:['a2','a9'],comp:86,status:'active',updated:'12.12.2026'},
+ {id:'c2',name:'CIS Windows Server 2019 · L2',baseline:'CIS Benchmark v2.0',ver:'1.4',applied:['a1','a3','a12','a21','a24'],drift:['a24'],comp:92,status:'active',updated:'08.12.2026'},
+ {id:'c3',name:'Astra Linux Hardening',baseline:'Внутренний стандарт ИБ',ver:'2.0',applied:['a6','a10','a14'],drift:[],comp:97,status:'active',updated:'05.12.2026'},
+ {id:'c4',name:'Периметр · PAN / Cisco',baseline:'Внутренний стандарт ИБ',ver:'1.1',applied:['a7','a8','a16'],drift:['a7','a8'],comp:78,status:'active',updated:'10.12.2026'},
+ {id:'c5',name:'АРМ · базовый профиль',baseline:'Приказ ФСТЭК №17',ver:'2.5',applied:['a4','a11','a15','a20'],drift:['a11','a20'],comp:81,status:'active',updated:'11.12.2026'},
+ {id:'c6',name:'K8s Node Baseline',baseline:'CIS Kubernetes v1.9',ver:'0.9',applied:['a9','a23'],drift:[],comp:64,status:'draft',updated:'14.12.2026'},
+]};
+const NOTIFS=[
+ {t:'14:02',txt:'CVE-2024-3400 · критическая уязвимость на fw-perimeter-01',tab:'assets',id:'a7',tone:'bad'},
+ {t:'11:47',txt:'Аттестация «Корпоративная почта» просрочена',tab:'kii',id:'k5',tone:'warn'},
+ {t:'09:15',txt:'Дрейф конфигурации: периметр, 2 актива',tab:'configs',id:'c4',tone:'warn'},
+];
+
+/* ================= Хранилище ================= */
+const DBK='efros.am.db.v1', UIK='efros.am.ui.v1';
+let DB;
+try{const raw=JSON.parse(localStorage.getItem(DBK));DB=(raw&&Array.isArray(raw.assets)&&raw.assets.length)?raw:structuredClone(SEED);}catch{DB=structuredClone(SEED);}
+const saveDB=()=>{try{localStorage.setItem(DBK,JSON.stringify(DB));}catch{}};
+let UI={colsOff:{assets:['type','gw'],kii:[],configs:[]},views:{assets:[],kii:[],configs:[]},pageSize:12};
+try{const raw=JSON.parse(localStorage.getItem(UIK));if(raw)UI={...UI,...raw,colsOff:{...UI.colsOff,...raw.colsOff},views:{...UI.views,...raw.views}};}catch{}
+const saveUI=()=>{try{localStorage.setItem(UIK,JSON.stringify(UI));}catch{}};
+
+/* ================= Справочники ================= */
+const TYPE={server:['Сервер','server'],arm:['АРМ','monitor'],network:['Сетевое','globe'],vm:['ВМ','layers'],other:['Устройство','cpu']};
+const AST={active:['Активен','ok'],maintenance:['Обслуживание','warn'],isolated:['Изолирован','bad'],reserve:['В резерве','info']};
+const ATT={valid:['Аттестован','ok'],progress:['В процессе','info'],expired:['Просрочен','bad']};
+const CST={active:['Применён','ok'],draft:['Черновик','info']};
+const SEV={crit:['Критическая','bad',22],high:['Высокая','warn',12],med:['Средняя','info',5],low:['Низкая','ok',2]};
+const risk=a=>clamp(a.vulns.reduce((s,v)=>s+SEV[v.sev][2],0)+(a.owner?0:4),0,100);
+const bandCol=s=>s<35?'var(--ch-ok)':s<70?'var(--ch-warn)':'var(--ch-bad)'; // chart-палитра, не семантика
+const compCol=p=>p>=90?'var(--ch-ok)':p>=75?'var(--ch-info)':'var(--ch-warn)';
+const kiiOf=a=>a.kii.map(id=>DB.kii.find(k=>k.id===id)).filter(Boolean);
+const asset=id=>DB.assets.find(a=>a.id===id);
+function checksFor(a){ // демо-проверки соответствия, детерминированы по активу
+  const h=[...a.id].reduce((s,c)=>s+c.charCodeAt(0),0);
+  const crit=a.vulns.some(v=>v.sev==='crit');
+  return [
+    ['Антивирусная защита',a.type==='network'||a.type==='other'?'warn':'ok','УПД.10'],
+    ['Обновления ОС',crit?'bad':(h%3===0?'warn':'ok'),'УПД.4'],
+    ['Парольная политика',a.owner?(h%4===0?'warn':'ok'):'warn','ИАФ.1'],
+    ['Регистрация событий',a.status==='isolated'?'bad':(h%5===0?'warn':'ok'),'РСБ.1'],
+    ['Контроль целостности',a.status==='maintenance'?'warn':'ok','ОЦЛ.1'],
+  ];
+}
+
+/* ================= Состояние ================= */
+const state={
+  tab:'assets', search:'', bellRead:false,
+  t:{
+    assets:{page:1,sort:{key:'name',dir:1},view:'all',sel:new Set(),f:{types:new Set(),status:'all',kii:false,net:null}},
+    kii:{page:1,sort:{key:'cat',dir:1},view:'all',sel:new Set(),f:{cats:new Set(),att:'all'}},
+    configs:{page:1,sort:{key:'name',dir:1},view:'all',sel:new Set(),f:{drift:false,status:'all'}},
+  }
+};
+const T=()=>state.t[state.tab];
+
+/* ================= Кольца и бары ================= */
+function ring(pct,color,size,sw,label,anim){
+  const r=(size-sw)/2,c=2*Math.PI*r,off=c*(1-clamp(pct,0,100)/100),cx=size/2;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+    <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="${sw}"/>
+    <circle class="ring-val" cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"
+      stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(anim?c:off).toFixed(1)}" ${anim?`data-off="${off.toFixed(1)}"`:''} transform="rotate(-90 ${cx} ${cx})"/>
+    ${label!=null?`<text class="ring-t" x="50%" y="50%" dominant-baseline="central" text-anchor="middle">${esc(label)}</text>`:''}
+  </svg>`;
+}
+const bar=p=>`<span class="barv"><span class="bar"><i style="width:${clamp(p,0,100)}%;background:${compCol(p)}"></i></span>${p}%</span>`;
+const statusChip=(map,k)=>{const [l,t]=map[k];return `<span class="chip st"><span class="dot ${t}"></span>${esc(l)}</span>`;};
+
+/* ================= Ячейки связей (DS 4.8) ================= */
+function cntCell(n,{one,act,id,tip,warnc}){
+  if(n===0) return DASH;
+  if(n===1) return `<button class="link mono" data-act="${act}" data-id="${id}" aria-expanded="false">${esc(one)}</button>`;
+  return `<button class="cntb${warnc?' warnc':''}" data-act="${act}" data-id="${id}" aria-label="${esc(tip)}: ${n}" data-tip="${esc(tip)}" aria-expanded="false">${n}</button>`;
+}
+function actionsCell(tab,id){
+  return `<span class="row-actions">
+    <button class="ib sm" data-act="open" data-tab="${tab}" data-id="${id}" aria-label="Открыть карточку" data-tip="Открыть карточку">${ic('open',15)}</button>
+    <button class="ib sm" data-act="edit" data-tab="${tab}" data-id="${id}" aria-label="Редактировать" data-tip="Редактировать">${ic('edit',14)}</button>
+    <button class="ib sm danger" data-act="del" data-tab="${tab}" data-id="${id}" aria-label="Удалить" data-tip="Удалить">${ic('trash',15)}</button>
+  </span>`;
+}
+
+/* ================= Конфигурации вкладок ================= */
+const TABS={
+assets:{
+  label:'Активы', addTip:'Добавить актив',
+  cols:[
+    {id:'name',l:'Актив',sort:'name',sticky:1,cls:'w-name'},
+    {id:'type',l:'Тип',sort:'type',opt:1},
+    {id:'os',l:'ОС',sort:'os',opt:1,cls:'w-os'},
+    {id:'ip',l:'IP-адрес',sort:'ip',opt:1},
+    {id:'net',l:'Сеть',sort:'net',opt:1,cls:'w-net'},   // DS 4.9: сеть отдельно
+    {id:'gw',l:'Шлюз',sort:'gw',opt:1},                  // DS 4.9: шлюз отдельно
+    {id:'owner',l:'Ответственный',sort:'owner',opt:1,cls:'w-owner'},
+    {id:'vulns',l:'Уязв.',sort:'vulns',num:1},
+    {id:'soft',l:'ПО',sort:'soft',num:1},
+    {id:'kii',l:'Объект КИИ',sort:'kii',cls:'w-kii'},
+    {id:'risk',l:'Риск',sort:'risk',num:1},
+    {id:'status',l:'Статус',sort:'status'},
+  ],
+  search:a=>[a.name,a.os,a.ip,net(a.net)?.name||'',a.owner,...a.vulns.map(v=>v.cve)].join(' '),
+  val(a,k){switch(k){case 'net':return net(a.net)?.name||'';case 'gw':return net(a.net)?.gw||'';case 'vulns':return a.vulns.length;case 'soft':return a.soft.length;case 'kii':return a.kii.length;case 'risk':return risk(a);case 'status':return Object.keys(AST).indexOf(a.status);case 'type':return TYPE[a.type][0];default:return a[k]??'';}},
+  filter(a,f){
+    if(f.types.size&&!f.types.has(a.type))return false;
+    if(f.status!=='all'&&a.status!==f.status)return false;
+    if(f.kii&&!a.kii.length)return false;
+    if(f.net&&a.net!==f.net)return false;
+    return true;
+  },
+  cell(a,c,q){switch(c.id){
+    case 'name':return `<button class="link name-link" data-act="open" data-id="${a.id}"><span class="clip w-name">${hl(a.name,q)}</span></button>`;
+    case 'type':return `<span class="dim">${TYPE[a.type][0]}</span>`;
+    case 'os':return `<span class="os clip w-os">${esc(a.os)}</span>`; // DS 7: только текст
+    case 'ip':return `<span class="mono">${esc(a.ip)}</span>`;
+    case 'net':{const n=net(a.net);return n?`<button class="link" data-act="net-peek" data-id="${n.id}" aria-expanded="false"><span class="clip w-net">${esc(n.name)}</span></button>`:DASH;}
+    case 'gw':{const n=net(a.net);return n?`<span class="mono dim">${n.gw}</span>`:DASH;}
+    case 'owner':return a.owner?`<span class="clip w-owner">${hl(a.owner,q)}</span>`:DASH;
+    case 'vulns':return cntCell(a.vulns.length,{one:a.vulns[0]?.cve,act:'cnt-vulns',id:a.id,tip:'Показать уязвимости'});
+    case 'soft':return cntCell(a.soft.length,{one:a.soft[0]?.n,act:'cnt-soft',id:a.id,tip:'Показать установленное ПО'});
+    case 'kii':{const ks=kiiOf(a);return cntCell(ks.length,{one:ks[0]?.name,act:'cnt-kii',id:a.id,tip:'Показать объекты КИИ'});}
+    case 'risk':{const r=risk(a);return `<span class="riskc">${ring(r,bandCol(r),26,3.5,null,false)}<b>${r}</b></span>`;}
+    case 'status':return statusChip(AST,a.status);
+  }},
+  views:[
+    {id:'all',l:'Все активы',f:{}},
+    {id:'kii1',l:'КИИ 1 категории',f:{kii:true},pred:a=>kiiOf(a).some(k=>k.cat===1)},
+    {id:'crit',l:'Критические уязвимости',f:{},pred:a=>a.vulns.some(v=>v.sev==='crit')},
+    {id:'noowner',l:'Без ответственного',f:{},pred:a=>!a.owner},
+  ],
+},
+kii:{
+  label:'Объекты КИИ', addTip:'Добавить объект КИИ',
+  cols:[
+    {id:'name',l:'Объект КИИ',sort:'name',sticky:1,cls:'w-cfg'},
+    {id:'cat',l:'Категория',sort:'cat',num:1},
+    {id:'reg',l:'Рег. номер',sort:'reg',opt:1},
+    {id:'assets',l:'Активы',sort:'assets',num:1},
+    {id:'att',l:'Аттестация',sort:'att'},
+    {id:'attDate',l:'Срок',sort:'attDate',opt:1},
+    {id:'subject',l:'Субъект',sort:'subject',opt:1,cls:'w-cfg'},
+  ],
+  search:k=>[k.name,k.reg,k.subject,k.process].join(' '),
+  val(k,key){switch(key){case 'assets':return k.assets.length;case 'att':return Object.keys(ATT).indexOf(k.att);default:return k[key]??'';}},
+  filter(k,f){if(f.cats.size&&!f.cats.has(k.cat))return false;if(f.att!=='all'&&k.att!==f.att)return false;return true;},
+  cell(k,c,q){switch(c.id){
+    case 'name':return `<button class="link name-link" data-act="open" data-id="${k.id}"><span class="clip w-cfg">${hl(k.name,q)}</span></button>`;
+    case 'cat':return `<span class="catb c${k.cat}">${k.cat} кат.</span>`;
+    case 'reg':return `<span class="mono dim">${esc(k.reg)}</span>`;
+    case 'assets':return cntCell(k.assets.length,{one:asset(k.assets[0])?.name,act:'cnt-assets',id:k.id,tip:'Показать активы объекта'});
+    case 'att':return statusChip(ATT,k.att);
+    case 'attDate':return `<span class="mono dim">${esc(k.attDate)}</span>`;
+    case 'subject':return `<span class="clip w-cfg dim">${esc(k.subject)}</span>`;
+  }},
+  views:[
+    {id:'all',l:'Все объекты',f:{}},
+    {id:'cat1',l:'1 категория',f:{cats:[1]}},
+    {id:'expired',l:'Просроченная аттестация',f:{att:'expired'}},
+  ],
+},
+configs:{
+  label:'Конфигурации', addTip:'Добавить конфигурацию',
+  cols:[
+    {id:'name',l:'Профиль',sort:'name',sticky:1,cls:'w-cfg'},
+    {id:'baseline',l:'Базовый стандарт',sort:'baseline',opt:1,cls:'w-cfg'},
+    {id:'ver',l:'Версия',sort:'ver'},
+    {id:'applied',l:'Применён',sort:'applied',num:1},
+    {id:'drift',l:'Дрейф',sort:'drift',num:1},
+    {id:'comp',l:'Соответствие',sort:'comp'},
+    {id:'status',l:'Статус',sort:'status'},
+    {id:'updated',l:'Обновлён',sort:'updated',opt:1},
+  ],
+  search:c=>[c.name,c.baseline,c.ver].join(' '),
+  val(c,k){switch(k){case 'applied':return c.applied.length;case 'drift':return c.drift.length;case 'ver':return parseFloat(c.ver)||0;case 'updated':{const [d,m,y]=c.updated.split('.');return `${y}${m}${d}`;}default:return c[k]??'';}},
+  filter(c,f){if(f.drift&&!c.drift.length)return false;if(f.status!=='all'&&c.status!==f.status)return false;return true;},
+  cell(c,col,q){switch(col.id){
+    case 'name':return `<button class="link name-link" data-act="open" data-id="${c.id}"><span class="clip w-cfg">${hl(c.name,q)}</span></button>`;
+    case 'baseline':return `<span class="clip w-cfg dim">${esc(c.baseline)}</span>`;
+    case 'ver':return `<span class="mono">v${esc(c.ver)}</span>`;
+    case 'applied':return cntCell(c.applied.length,{one:asset(c.applied[0])?.name,act:'cnt-applied',id:c.id,tip:'Показать активы с профилем'});
+    case 'drift':return cntCell(c.drift.length,{one:asset(c.drift[0])?.name,act:'cnt-drift',id:c.id,tip:'Показать дрейф конфигурации',warnc:1});
+    case 'comp':return bar(c.comp);
+    case 'status':return statusChip(CST,c.status);
+    case 'updated':return `<span class="mono dim">${esc(c.updated)}</span>`;
+  }},
+  views:[
+    {id:'all',l:'Все профили',f:{}},
+    {id:'drift',l:'С дрейфом',f:{drift:true}},
+    {id:'draft',l:'Черновики',f:{status:'draft'}},
+  ],
+}};
+const visCols=tab=>TABS[tab].cols.filter(c=>!UI.colsOff[tab].includes(c.id));
+
+/* ================= Выборка: фильтр → поиск → сортировка ================= */
+function rowsFor(tab){
+  const cfg=TABS[tab],st=state.t[tab];
+  let rows=DB[tab].filter(r=>cfg.filter(r,st.f));
+  const view=cfg.views.find(v=>v.id===st.view)||UI.views[tab].find(v=>v.id===st.view);
+  if(view?.pred)rows=rows.filter(view.pred);
+  if(state.search){const q=state.search.toLowerCase();rows=rows.filter(r=>cfg.search(r).toLowerCase().includes(q));}
+  const {key,dir}=st.sort;
+  rows.sort((a,b)=>{const va=cfg.val(a,key),vb=cfg.val(b,key);
+    const r=typeof va==='number'?va-vb:String(va).localeCompare(String(vb),'ru');return r*dir;});
+  return rows;
+}
+
+/* ================= Рендер: KPI ================= */
+function renderKpis(){
+  const A=DB.assets,K=DB.kii,C=DB.configs;
+  const critV=A.reduce((s,a)=>s+a.vulns.filter(v=>v.sev==='crit').length,0);
+  const critA=A.filter(a=>a.vulns.some(v=>v.sev==='crit')).length;
+  const k1=K.filter(k=>k.cat===1).length;
+  const comp=Math.round(C.reduce((s,c)=>s+c.comp,0)/Math.max(1,C.length));
+  const act=A.filter(a=>a.status==='active').length;
+  const cards=[
+    {v:A.length,l:'Активы под контролем',s:`активных: ${act} из ${A.length}`,pct:act/Math.max(1,A.length)*100,col:'var(--ch-info)',t:A.length},
+    {v:K.length,l:'Значимые объекты КИИ',s:`1 категории: ${k1}`,pct:k1/Math.max(1,K.length)*100,col:'var(--ch-pur)',t:K.length},
+    {v:critV,l:'Критические уязвимости',s:`на ${critA} активах`,pct:critA/Math.max(1,A.length)*100,col:'var(--ch-bad)',t:critV},
+    {v:comp+'%',l:'Соответствие ФСТЭК',s:`среднее по ${C.length} профилям`,pct:comp,col:'var(--ch-ok)',t:comp+'%'},
+  ];
+  $('#kpis').innerHTML=cards.map(c=>`<div class="kpi">${ring(c.pct,c.col,64,11,c.t,true)}<div><div class="kv">${esc(c.v)}</div><div class="kl">${esc(c.l)}</div><div class="ks">${esc(c.s)}</div></div></div>`).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$$('#kpis .ring-val').forEach(el=>el.style.strokeDashoffset=el.dataset.off)));
+}
+
+/* ================= Рендер: вкладки / тулбар ================= */
+function renderTabs(){
+  $('#tabs').innerHTML=Object.entries(TABS).map(([id,c])=>
+    `<button class="tab" role="tab" id="tab-${id}" data-act="tab" data-id="${id}" aria-selected="${state.tab===id}" tabindex="${state.tab===id?0:-1}">${c.label}<span class="tcnt">${DB[id].length}</span></button>`).join('');
+  const tip=TABS[state.tab].addTip;const b=$('#btn-add');b.setAttribute('aria-label',tip);b.setAttribute('data-tip',tip);
+}
+function selWrap(id,opts,val){
+  return `<span class="sel-wrap"><select id="${id}" aria-label="${esc(opts.label)}">${opts.items.map(([v,l])=>`<option value="${v}"${v===val?' selected':''}>${esc(l)}</option>`).join('')}</select>${ic('chd',13)}</span>`;
+}
+function renderToolbar(){
+  const tab=state.tab,st=T(),cfg=TABS[tab];
+  const custom=UI.views[tab];
+  const views=[...cfg.views,...custom].map(v=>{
+    const on=st.view===v.id;
+    const del=v.custom?`<button class="ib xs x" data-act="view-del" data-id="${v.id}" aria-label="Удалить представление" data-tip="Удалить представление">${ic('x',11)}</button>`:'';
+    return `<span class="chip${on?' on':''}" style="padding-right:${v.custom?'4px':'10px'}"><button class="chip-btn" data-act="view" data-id="${v.id}" style="all:unset;cursor:pointer">${esc(v.l)}</button>${del}</span>`;
+  }).join('');
+  let filters='';
+  if(tab==='assets'){
+    filters=Object.entries(TYPE).map(([k,[l]])=>`<button class="chip${st.f.types.has(k)?' on':''}" data-act="type" data-id="${k}">${l}</button>`).join('')
+      +`<button class="chip${st.f.kii?' on':''}" data-act="kii-only">Только КИИ</button>`
+      +selWrap('f-status',{label:'Фильтр по статусу',items:[['all','Все статусы'],...Object.entries(AST).map(([k,[l]])=>[k,l])]},st.f.status);
+    if(st.f.net){const n=net(st.f.net);filters+=`<span class="chip on">Сеть: ${esc(n?.name||'')}<button class="ib xs x" data-act="net-clear" aria-label="Сбросить фильтр по сети" data-tip="Сбросить фильтр по сети">${ic('x',11)}</button></span>`;}
+  }else if(tab==='kii'){
+    filters=[1,2,3].map(c=>`<button class="chip${st.f.cats.has(c)?' on':''}" data-act="cat" data-id="${c}">${c} категория</button>`).join('')
+      +selWrap('f-att',{label:'Фильтр по аттестации',items:[['all','Вся аттестация'],...Object.entries(ATT).map(([k,[l]])=>[k,l])]},st.f.att);
+  }else{
+    filters=`<button class="chip${st.f.drift?' on':''}" data-act="drift">С дрейфом</button>`
+      +selWrap('f-cstatus',{label:'Фильтр по статусу профиля',items:[['all','Все статусы'],...Object.entries(CST).map(([k,[l]])=>[k,l])]},st.f.status);
+  }
+  const dirty=state.search||st.view!=='all'||JSON.stringify(serializeF(tab))!==JSON.stringify(serializeF(tab,defaultF(tab)));
+  const total=rowsFor(tab).length;
+  $('#toolbar').innerHTML=`
+    <div class="trow"><span class="tlabel">Представления</span>${views}
+      <button class="ib sm" id="btn-view-save" data-act="view-save-open" aria-label="Сохранить представление" data-tip="Сохранить представление" aria-expanded="false">${ic('bookmark',15)}</button>
+    </div>
+    <div class="trow">${filters}
+      ${dirty?`<button class="link" data-act="reset" style="font-size:12px">Сбросить</button>`:''}
+      <span class="tspacer"></span><span class="rcount">${total} записей</span>
+      <button class="ib sm" id="btn-cols" data-act="cols-open" aria-label="Настроить колонки" data-tip="Настроить колонки" aria-expanded="false">${ic('cols',15)}</button>
+      <button class="ib sm" data-act="export" aria-label="Экспортировать в CSV" data-tip="Экспортировать в CSV">${ic('download',15)}</button>
+    </div>`;
+}
+function defaultF(tab){return tab==='assets'?{types:new Set(),status:'all',kii:false,net:null}:tab==='kii'?{cats:new Set(),att:'all'}:{drift:false,status:'all'};}
+function serializeF(tab,f=TABS&&state.t[tab].f){const o={...f};if(o.types)o.types=[...o.types];if(o.cats)o.cats=[...o.cats];return o;}
+function deserializeF(tab,o){const f={...defaultF(tab),...o};if(f.types)f.types=new Set(f.types);if(f.cats)f.cats=new Set(f.cats);return f;}
+
+/* ================= Рендер: таблица ================= */
+function renderTable(){
+  const tab=state.tab,cfg=TABS[tab],st=T(),cols=visCols(tab);
+  const all=rowsFor(tab),size=UI.pageSize,pages=Math.max(1,Math.ceil(all.length/size));
+  st.page=clamp(st.page,1,pages);
+  const rows=all.slice((st.page-1)*size,st.page*size);
+  const q=state.search;
+  const sortAttr=k=>st.sort.key===k?` aria-sort="${st.sort.dir===1?'ascending':'descending'}"`:'';
+  let thead=`<tr><th class="stick-0"><input type="checkbox" id="sel-all" aria-label="Выбрать все строки на странице"></th>`;
+  for(const c of cols){
+    const stick=c.sticky?' stick-1':'';
+    thead+=`<th class="${c.num?'num':''}${stick}"${sortAttr(c.sort)}><button class="th-btn" data-act="sort" data-id="${c.sort}">${esc(c.l)}${ic('chu',12)}</button></th>`;
+  }
+  thead+=`<th class="stick-r num"><span class="sr">Действия</span></th></tr>`;
+  let tbody='';
+  if(!rows.length){
+    tbody=`<tr><td colspan="${cols.length+2}"><div class="empty">${ic('search',34)}<h3>Ничего не найдено</h3><p>Измените запрос или сбросьте фильтры.</p><p style="margin-top:10px"><button class="link" data-act="reset">Сбросить фильтры</button></p></div></td></tr>`;
+  }else for(const r of rows){
+    const sel=st.sel.has(r.id);
+    tbody+=`<tr data-id="${r.id}" class="${sel?'sel':''}"><td class="stick-0"><input type="checkbox" class="sel-row" data-id="${r.id}" ${sel?'checked':''} aria-label="Выбрать строку ${esc(r.name)}"></td>`;
+    for(const c of cols)tbody+=`<td class="${c.num?'num':''}${c.sticky?' stick-1':''}">${cfg.cell(r,c,q)}</td>`;
+    tbody+=`<td class="stick-r">${actionsCell(tab,r.id)}</td></tr>`;
+  }
+  $('#grid').innerHTML=`<thead>${thead}</thead><tbody>${tbody}</tbody>`;
+  $('#tfoot').innerHTML=`
+    <span class="info">Показано ${all.length?((st.page-1)*size+1):0}–${Math.min(st.page*size,all.length)} из ${all.length}</span>
+    ${selWrap('pagesize',{label:'Размер страницы',items:[[12,'12 / стр.'],[25,'25 / стр.'],[50,'50 / стр.']]},size)}
+    <span class="pager">
+      <button class="ib sm" data-act="prev" ${st.page<=1?'disabled':''} aria-label="Предыдущая страница" data-tip="Предыдущая страница">${ic('chl',15)}</button>
+      <span class="pnum">${st.page} / ${pages}</span>
+      <button class="ib sm" data-act="next" ${st.page>=pages?'disabled':''} aria-label="Следующая страница" data-tip="Следующая страница">${ic('chr',15)}</button>
+    </span>`;
+  updateSelUI(rows);
+  // перепривязка триггеров якорных панелей после перерисовки тулбара
+  if(anchor?.kind==='cols')anchor.trigger=$('#btn-cols');
+  if(anchor?.kind==='save')anchor.trigger=$('#btn-view-save');
+}
+function updateSelUI(pageRows){
+  const st=T();const rows=pageRows||rowsFor(state.tab).slice((st.page-1)*UI.pageSize,st.page*UI.pageSize);
+  const all=$('#sel-all');
+  if(all){const n=rows.filter(r=>st.sel.has(r.id)).length;all.checked=n>0&&n===rows.length;all.indeterminate=n>0&&n<rows.length;}
+  const bulk=$('#bulk');
+  if(st.sel.size){
+    bulk.hidden=false;
+    bulk.innerHTML=`<b>Выбрано: ${st.sel.size}</b><span class="tspacer"></span>
+      <button class="ib sm" data-act="export-sel" aria-label="Экспортировать выбранные" data-tip="Экспортировать выбранные">${ic('download',15)}</button>
+      <button class="ib sm danger" data-act="del-sel" aria-label="Удалить выбранные" data-tip="Удалить выбранные">${ic('trash',15)}</button>
+      <button class="ib sm" data-act="sel-clear" aria-label="Очистить выбор" data-tip="Очистить выбор">${ic('x',14)}</button>`;
+  }else{bulk.hidden=true;bulk.innerHTML='';}
+}
+function render(){renderTabs();renderToolbar();renderTable();}
+function renderAll(){renderKpis();render();}
+function flashRow(id){const tr=$(`#grid tr[data-id="${id}"]`);if(!tr)return;tr.classList.add('flash');setTimeout(()=>tr.classList.remove('flash'),1200);}
+function filtersChanged(){const st=T();st.page=1;st.sel.clear();st.view='custom';render();}
+
+/* ================= Тултипы (DS 2): 120 мс, портал в body, z200 ================= */
+const tip=$('#tip');let tipT=0,tipEl=null;
+function showTip(el){
+  const t=el.getAttribute('data-tip');if(!t||!el.isConnected)return;
+  tip.textContent=t;tip.style.display='block';
+  const r=el.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;
+  let x=clamp(r.left+r.width/2-tw/2,8,innerWidth-tw-8),y=r.top-th-8;
+  if(y<8)y=r.bottom+8;
+  tip.style.left=x+'px';tip.style.top=y+'px';tip.classList.add('on');
+}
+function hideTip(){clearTimeout(tipT);tip.classList.remove('on');tip.style.display='none';tipEl=null;}
+document.addEventListener('pointerover',e=>{
+  const el=e.target.closest?.('[data-tip]');if(el===tipEl)return;
+  hideTip();tipEl=el;if(el)tipT=setTimeout(()=>showTip(el),120);
+});
+document.addEventListener('pointerout',e=>{if(tipEl&&(!e.relatedTarget||!tipEl.contains(e.relatedTarget)))hideTip();});
+document.addEventListener('pointerdown',hideTip,true);
+document.addEventListener('focusin',e=>{const el=e.target.closest?.('[data-tip]');hideTip();if(el){tipEl=el;tipT=setTimeout(()=>showTip(el),120);}});
+document.addEventListener('focusout',hideTip);
+document.addEventListener('scroll',hideTip,true);
+
+/* ================= Якорная панель (DS 4.8): под триггером, не модалка ================= */
+let anchor=null;
+function closeAnchor(){
+  if(!anchor)return;
+  anchor.trigger?.setAttribute('aria-expanded','false');
+  anchor.el.remove();anchor=null;
+}
+function openAnchor(trigger,html,{w=320,label='Панель',kind=''}={}){
+  closeAnchor();
+  const el=document.createElement('div');
+  el.className='anchor';el.style.width=Math.min(w,innerWidth-16)+'px';
+  el.setAttribute('role','dialog');el.setAttribute('aria-label',label);
+  el.innerHTML=html;document.body.appendChild(el);
+  const r=trigger.getBoundingClientRect(),h=el.offsetHeight,ww=el.offsetWidth;
+  let top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);
+  el.style.left=clamp(r.left,8,innerWidth-ww-8)+'px';el.style.top=top+'px';
+  requestAnimationFrame(()=>el.classList.add('on'));
+  trigger.setAttribute('aria-expanded','true');
+  anchor={el,trigger,kind};
+  return el;
+}
+document.addEventListener('pointerdown',e=>{
+  if(anchor&&!anchor.el.contains(e.target)&&!(anchor.trigger&&anchor.trigger.contains(e.target)))closeAnchor();
+});
+addEventListener('resize',closeAnchor);
+document.addEventListener('scroll',e=>{if(anchor&&!anchor.el.contains(e.target))closeAnchor();},true);
+const toggleAnchor=b=>{if(anchor&&anchor.trigger===b){closeAnchor();return true;}return false;};
+
+/* ---- содержимое якорных панелей ---- */
+const aRow=(attrs,inner)=>`<button class="a-row" ${attrs}>${inner}</button>`;
+function vulnPanel(a){
+  const rows=a.vulns.map(v=>aRow(`data-act="copy-cve" data-cve="${esc(v.cve)}" data-tip="Скопировать ${esc(v.cve)}"`,
+    `<span class="dot ${SEV[v.sev][1]}"></span><span class="grow"><span class="t mono">${esc(v.cve)}</span><small>${esc(v.title)}</small></span><span class="cvss">${v.cvss.toFixed(1)}</span>`)).join('');
+  return `<div class="a-head">${ic('alert',13)}Уязвимости · ${esc(a.name)}</div><div class="a-list">${rows}</div>
+    <div class="a-foot"><button class="link" data-act="open" data-tab="assets" data-id="${a.id}">Открыть карточку актива</button></div>`;
+}
+function softPanel(a){
+  const rows=a.soft.map(s=>`<div class="a-row"><span class="grow"><span class="t">${esc(s.n)}</span><small>${esc(s.pub)}</small></span><span class="mono dim">${esc(s.v)}</span></div>`).join('');
+  return `<div class="a-head">${ic('layers',13)}Установленное ПО · ${esc(a.name)}</div><div class="a-list">${rows}</div>
+    <div class="a-foot"><button class="link" data-act="open" data-tab="assets" data-id="${a.id}">Открыть карточку актива</button></div>`;
+}
+function assetListPanel(title,icon,ids,drift=[]){
+  const rows=ids.map(id=>{const a=asset(id);if(!a)return '';
+    const r=risk(a);
+    return aRow(`data-act="open" data-tab="assets" data-id="${id}"`,
+      `<span class="dot" style="background:${bandCol(r)}"></span><span class="grow"><span class="t">${esc(a.name)}</span><small>${esc(a.os)}</small></span>${drift.includes(id)?'<span class="chip st" style="height:20px;font-size:11px"><span class="dot warn"></span>дрейф</span>':`<span class="mono dim">${r}</span>`}`);
+  }).join('');
+  return `<div class="a-head">${ic(icon,13)}${esc(title)}</div><div class="a-list">${rows||'<div class="a-row dim">Список пуст</div>'}</div>`;
+}
+function kiiPanel(a){
+  const rows=kiiOf(a).map(k=>aRow(`data-act="open" data-tab="kii" data-id="${k.id}"`,
+    `<span class="catb c${k.cat}">${k.cat}</span><span class="grow"><span class="t">${esc(k.name)}</span><small>${esc(k.reg)}</small></span>${statusChip(ATT,k.att)}`)).join('');
+  return `<div class="a-head">${ic('shield',13)}Объекты КИИ · ${esc(a.name)}</div><div class="a-list">${rows}</div>`;
+}
+function netPanel(n){
+  const cnt=DB.assets.filter(a=>a.net===n.id).length;
+  return `<div class="a-head">${ic('globe',13)}Сеть</div>
+    <div style="padding:11px 13px"><dl class="pass">
+      <dt>Сегмент</dt><dd>${esc(n.name)}</dd><dt>CIDR</dt><dd class="mono">${n.cidr}</dd>
+      <dt>Шлюз</dt><dd class="mono">${n.gw}</dd><dt>VLAN</dt><dd class="mono">${n.vlan}</dd>
+      <dt>Активы</dt><dd>${cnt}</dd></dl></div>
+    <div class="a-foot"><button class="link" data-act="filter-net" data-id="${n.id}">Фильтровать реестр по сети</button></div>`;
+}
+function colsPanel(){
+  const tab=state.tab;
+  const rows=TABS[tab].cols.filter(c=>c.opt).map(c=>
+    `<label class="chk-row"><input type="checkbox" class="col-chk" data-id="${c.id}" ${UI.colsOff[tab].includes(c.id)?'':'checked'}>${esc(c.l)}</label>`).join('');
+  return `<div class="a-head">${ic('cols',13)}Колонки таблицы</div><div class="a-list">${rows||'<div class="a-row dim">Все колонки обязательные</div>'}</div>`;
+}
+
+/* ================= Drawer: SSoT-карточка и формы ================= */
+const droot=$('#drawer-root');let lastFocus=null,drawerCtx=null;
+function openDrawer(html,label,ctx){
+  lastFocus=document.activeElement;drawerCtx=ctx;
+  droot.innerHTML=`<div class="scrim" data-act="close-drawer"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</aside>`;
+  requestAnimationFrame(()=>droot.classList.add('open'));
+  setTimeout(()=>droot.querySelector('.ib')?.focus(),60);
+}
+function closeDrawer(){
+  if(!droot.innerHTML)return;
+  droot.classList.remove('open');drawerCtx=null;
+  setTimeout(()=>{droot.innerHTML='';},200);
+  lastFocus?.focus?.();
+}
+const dHead=(icon,title,sub)=>`<div class="d-head">${ic(icon,20)}<div><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>
+  <button class="ib sm" data-act="close-drawer" aria-label="Закрыть" data-tip="Закрыть">${ic('x',15)}</button></div>`;
+const dFoot=(tab,id)=>`<div class="d-foot">
+  <button class="ib md primary" data-act="edit" data-tab="${tab}" data-id="${id}" aria-label="Редактировать" data-tip="Редактировать">${ic('edit',15)}</button>
+  <button class="ib md danger" data-act="del" data-tab="${tab}" data-id="${id}" aria-label="Удалить" data-tip="Удалить">${ic('trash',15)}</button>
+  <span class="tspacer"></span><span class="dim" style="font-size:11px">SSoT · AM + VM + Compliance</span></div>`;
+
+function assetDrawer(a){
+  const r=risk(a),sevN=s=>a.vulns.filter(v=>v.sev===s).length;
+  const ks=kiiOf(a),n=net(a.net);
+  const vulns=a.vulns.length?a.vulns.map(v=>
+    `<button class="vrow" data-act="copy-cve" data-cve="${esc(v.cve)}" data-tip="Скопировать ${esc(v.cve)}">
+      <span class="dot ${SEV[v.sev][1]}"></span><span class="grow"><span class="mono">${esc(v.cve)}</span><span class="t">${esc(v.title)}</span></span>
+      <span class="cvss">${v.cvss.toFixed(1)}</span>${ic('copy',13)}</button>`).join(''):'<p class="dim" style="font-size:12px">Уязвимости не обнаружены.</p>';
+  const soft=a.soft.length?a.soft.map(s=>`<div class="srow"><span class="grow">${esc(s.n)}<small class="dim" style="display:block;font-size:11px">${esc(s.pub)}</small></span><span class="mono dim">${esc(s.v)}</span></div>`).join(''):'<p class="dim" style="font-size:12px">Данные об установленном ПО отсутствуют.</p>';
+  const services=a.services.length?`<section class="d-sec"><h3>Сетевые службы</h3>${a.services.map(s=>
+    `<div class="srow"><span class="grow mono">${esc(s.n)}</span><span class="chip st" style="height:20px;font-size:11px"><span class="dot ${s.c}"></span>${s.c==='ok'?'подтверждена':'эвристика'}</span></div>`).join('')}
+    <p class="note">Сетевая служба ≠ установленное ПО: службы определяются по трафику и имеют отдельный статус достоверности (концепция, §19).</p></section>`:'';
+  const checks=checksFor(a).map(([name,s,ref])=>`<div class="srow"><span class="dot ${s}"></span><span class="grow">${esc(name)}</span><span class="dim" style="font-size:11px">${esc(ref)}</span></div>`).join('');
+  return dHead(TYPE[a.type][1],a.name,`${TYPE[a.type][0]} · ${a.id}`)+`<div class="d-body">
+    <div class="d-risk">${ring(r,bandCol(r),56,8,r,true)}<div><div class="rv">${r} / 100</div><div class="rl">Интегральный риск</div>
+      <div class="sevs"><span><span class="dot bad"></span>Крит: ${sevN('crit')}</span><span><span class="dot warn"></span>Выс: ${sevN('high')}</span><span><span class="dot info"></span>Сред: ${sevN('med')}</span><span><span class="dot ok"></span>Низ: ${sevN('low')}</span></div></div></div>
+    <section class="d-sec" id="sec-am"><h3>Паспорт · AM</h3><dl class="pass">
+      <dt>Тип</dt><dd>${TYPE[a.type][0]}</dd><dt>ОС</dt><dd><span class="os">${esc(a.os)}</span></dd>
+      <dt>IP-адрес</dt><dd class="mono">${esc(a.ip)}</dd>
+      <dt>Сеть</dt><dd>${n?`<button class="link" data-act="net-peek" data-id="${n.id}" aria-expanded="false">${esc(n.name)}</button>`:DASH}</dd>
+      <dt>Шлюз</dt><dd class="mono">${n?n.gw:'—'}</dd>
+      <dt>Ответственный</dt><dd>${a.owner?esc(a.owner):DASH}</dd>
+      <dt>Статус</dt><dd>${statusChip(AST,a.status)}</dd>
+      <dt>Объекты КИИ</dt><dd>${ks.length?ks.map(k=>`<button class="link" data-act="open" data-tab="kii" data-id="${k.id}">${esc(k.name)}</button>`).join('<br>'):DASH}</dd>
+    </dl></section>
+    <section class="d-sec" id="sec-vm"><h3>Уязвимости · VM</h3>${vulns}</section>
+    <section class="d-sec"><h3>Установленное ПО</h3>${soft}</section>
+    ${services}
+    <section class="d-sec" id="sec-comp"><h3>Соответствие · Compliance</h3>${checks}<p class="note">Проверки по приказу ФСТЭК №239. Статусы пересчитываются при синхронизации агента.</p></section>
+  </div>`+dFoot('assets',a.id);
+}
+function kiiDrawer(k){
+  const list=k.assets.map(id=>{const a=asset(id);return a?aRow(`data-act="open" data-tab="assets" data-id="${id}"`,
+    `<span class="dot" style="background:${bandCol(risk(a))}"></span><span class="grow"><span class="t">${esc(a.name)}</span><small>${esc(a.os)}</small></span><span class="mono dim">${risk(a)}</span>`):'';}).join('');
+  return dHead('shield',k.name,`Объект КИИ · ${k.reg}`)+`<div class="d-body">
+    <section class="d-sec"><h3>Паспорт объекта</h3><dl class="pass">
+      <dt>Категория</dt><dd><span class="catb c${k.cat}">${k.cat} категория</span></dd>
+      <dt>Рег. номер</dt><dd class="mono">${esc(k.reg)}</dd><dt>Субъект КИИ</dt><dd>${esc(k.subject)}</dd>
+      <dt>Процесс</dt><dd>${esc(k.process)}</dd>
+      <dt>Аттестация</dt><dd>${statusChip(ATT,k.att)}</dd><dt>Срок</dt><dd class="mono">${esc(k.attDate)}</dd>
+    </dl></section>
+    <section class="d-sec"><h3>Связанные активы · ${k.assets.length}</h3>${list||'<p class="dim" style="font-size:12px">Активы не привязаны.</p>'}</section>
+    <section class="d-sec"><h3>Соответствие</h3>
+      <div class="srow"><span class="dot ${k.att==='expired'?'bad':'ok'}"></span><span class="grow">Аттестат соответствия</span><span class="dim" style="font-size:11px">ФСТЭК №239</span></div>
+      <div class="srow"><span class="dot ${k.cat===1?'warn':'ok'}"></span><span class="grow">Модель угроз актуализирована</span><span class="dim" style="font-size:11px">МУ.1</span></div>
+      <p class="note">Значимые объекты 1 категории требуют ежегодного контроля защищённости.</p></section>
+  </div>`+dFoot('kii',k.id);
+}
+function cfgDrawer(c){
+  const mk=(ids,drift)=>ids.map(id=>{const a=asset(id);return a?aRow(`data-act="open" data-tab="assets" data-id="${id}"`,
+    `<span class="dot ${drift.includes(id)?'warn':'ok'}"></span><span class="grow"><span class="t">${esc(a.name)}</span><small>${esc(a.os)}</small></span>${drift.includes(id)?'<span class="chip st" style="height:20px;font-size:11px"><span class="dot warn"></span>дрейф</span>':'<span class="dim" style="font-size:11px">в норме</span>'}`):'';}).join('');
+  return dHead('cols',c.name,`Профиль конфигурации · v${c.ver}`)+`<div class="d-body">
+    <section class="d-sec"><h3>Паспорт профиля</h3><dl class="pass">
+      <dt>Базовый стандарт</dt><dd>${esc(c.baseline)}</dd><dt>Версия</dt><dd class="mono">v${esc(c.ver)}</dd>
+      <dt>Статус</dt><dd>${statusChip(CST,c.status)}</dd><dt>Обновлён</dt><dd class="mono">${esc(c.updated)}</dd>
+      <dt>Соответствие</dt><dd>${bar(c.comp)}</dd>
+    </dl></section>
+    <section class="d-sec"><h3>Дрейф конфигурации · ${c.drift.length}</h3>${c.drift.length?mk(c.drift,c.drift):'<p class="dim" style="font-size:12px">Дрейф не обнаружен — все активы соответствуют профилю.</p>'}</section>
+    <section class="d-sec"><h3>Применён к активам · ${c.applied.length}</h3>${mk(c.applied,c.drift)||'<p class="dim" style="font-size:12px">Профиль ещё не применён.</p>'}</section>
+  </div>`+dFoot('configs',c.id);
+}
+function openRecord(tab,id){
+  const r=DB[tab].find(x=>x.id===id);if(!r)return;
+  closeAnchor();
+  openDrawer(tab==='assets'?assetDrawer(r):tab==='kii'?kiiDrawer(r):cfgDrawer(r),r.name,{tab,id,mode:'view'});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>droot.querySelectorAll('.ring-val[data-off]').forEach(el=>el.style.strokeDashoffset=el.dataset.off)));
+}
+
+/* ---- формы создания/редактирования ---- */
+const fText=(id,l,val,ph='')=>`<div class="f-field" data-f="${id}"><label for="ff-${id}">${l}</label><input type="text" id="ff-${id}" name="${id}" value="${esc(val??'')}" placeholder="${esc(ph)}" autocomplete="off"><div class="err"></div></div>`;
+const fSel=(id,l,items,val)=>`<div class="f-field"><label for="ff-${id}">${l}</label><span class="sel-wrap" style="display:flex"><select id="ff-${id}" name="${id}" style="flex:1;height:32px">${items.map(([v,lb])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(lb)}</option>`).join('')}</select>${ic('chd',13)}</span></div>`;
+function formDrawer(tab,r){
+  const isNew=!r;const title=(isNew?'Создание · ':'Редактирование · ')+TABS[tab].label;
+  let fields='';
+  if(tab==='assets'){
+    fields=fText('name','Имя актива *',r?.name,'srv-app-01')
+      +`<div class="f-2">${fSel('type','Тип',Object.entries(TYPE).map(([k,[l]])=>[k,l]),r?.type||'server')}${fSel('status','Статус',Object.entries(AST).map(([k,[l]])=>[k,l]),r?.status||'active')}</div>`
+      +fText('os','Операционная система',r?.os,'Windows Server 2022')
+      +`<div class="f-2">${fText('ip','IP-адрес *',r?.ip,'10.10.0.10')}${fSel('net','Сеть',[['','— нет —'],...NETWORKS.map(n=>[n.id,n.name])],r?.net||'')}</div>`
+      +`<div class="f-2">${fText('owner','Ответственный',r?.owner,'Фамилия И.')}${fSel('kii','Объект КИИ',[['','— не значимый —'],...DB.kii.map(k=>[k.id,k.name])],r?.kii?.[0]||'')}</div>`;
+  }else if(tab==='kii'){
+    fields=fText('name','Наименование объекта *',r?.name)
+      +`<div class="f-2">${fSel('cat','Категория значимости',[[1,'1 категория'],[2,'2 категория'],[3,'3 категория']],r?.cat||2)}${fText('reg','Рег. номер *',r?.reg,'К-000/2026')}</div>`
+      +fText('subject','Субъект КИИ',r?.subject||'ООО «Эфрос Индастри»')
+      +fText('process','Критический процесс',r?.process)
+      +`<div class="f-2">${fSel('att','Аттестация',Object.entries(ATT).map(([k,[l]])=>[k,l]),r?.att||'progress')}${fText('attDate','Срок аттестации',r?.attDate,'12.2027')}</div>`;
+  }else{
+    fields=fText('name','Название профиля *',r?.name)
+      +fText('baseline','Базовый стандарт',r?.baseline||'Внутренний стандарт ИБ')
+      +`<div class="f-2">${fText('ver','Версия *',r?.ver||'1.0')}${fSel('status','Статус',Object.entries(CST).map(([k,[l]])=>[k,l]),r?.status||'draft')}</div>`
+      +`<div class="f-field" data-f="comp"><label for="ff-comp">Соответствие, %</label><input type="number" id="ff-comp" name="comp" min="0" max="100" value="${r?.comp??70}"><div class="err"></div></div>`;
+  }
+  openDrawer(dHead(isNew?'plus':'edit',title,r?r.name:'Новая запись')+
+    `<form id="rec-form" class="d-body" novalidate><div class="f-grid">${fields}</div>
+     <p class="note">Поля со звёздочкой обязательны. Изменения применяются оптимистично и попадают в реестр сразу.</p></form>
+     <div class="d-foot">
+       <button class="ib md primary" type="submit" form="rec-form" aria-label="Сохранить" data-tip="Сохранить">${ic('check',16)}</button>
+       <button class="ib md" data-act="close-drawer" aria-label="Отменить" data-tip="Отменить">${ic('x',15)}</button>
+       <span class="tspacer"></span><span class="dim" style="font-size:11px">${isNew?'Новая запись':esc(r.id)}</span>
+     </div>`,title,{tab,id:r?.id||null,mode:'form'});
+}
+function setErr(form,name,msg){
+  const f=form.querySelector(`[data-f="${name}"]`);if(!f)return;
+  f.classList.toggle('bad',!!msg);f.querySelector('.err').textContent=msg||'';
+}
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='rec-form')return;
+  e.preventDefault();
+  const {tab,id}=drawerCtx;const fd=new FormData(e.target);const g=k=>String(fd.get(k)||'').trim();
+  let ok=true;
+  if(!g('name')){setErr(e.target,'name','Укажите наименование');ok=false;}else setErr(e.target,'name','');
+  if(tab==='assets'){
+    const ip=g('ip');const ipOk=/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)&&ip.split('.').every(o=>+o<=255);
+    if(!ipOk){setErr(e.target,'ip','Формат: 10.10.0.1');ok=false;}else setErr(e.target,'ip','');
+  }
+  if(tab==='kii'&&!g('reg')){setErr(e.target,'reg','Укажите рег. номер');ok=false;}
+  if(tab==='configs'){const c=+g('comp');if(!(c>=0&&c<=100)){setErr(e.target,'comp','0–100');ok=false;}}
+  if(!ok)return;
+  let rec=id?DB[tab].find(x=>x.id===id):null;const isNew=!rec;
+  if(isNew){rec={id:tab[0]+Date.now()};DB[tab].push(rec);}
+  if(tab==='assets'){
+    Object.assign(rec,{name:g('name'),type:g('type'),os:g('os')||'—',ip:g('ip'),net:g('net')||null,owner:g('owner'),status:g('status'),
+      kii:g('kii')?[g('kii')]:[],vulns:rec.vulns||[],soft:rec.soft||[],services:rec.services||[]});
+    DB.kii.forEach(k=>{const i=k.assets.indexOf(rec.id);if(i>=0)k.assets.splice(i,1);});
+    if(g('kii')){const k=DB.kii.find(x=>x.id===g('kii'));if(k&&!k.assets.includes(rec.id))k.assets.push(rec.id);}
+  }else if(tab==='kii'){
+    Object.assign(rec,{name:g('name'),cat:+g('cat'),reg:g('reg'),subject:g('subject')||'ООО «Эфрос Индастри»',process:g('process')||'—',att:g('att'),attDate:g('attDate')||'—',assets:rec.assets||[]});
+  }else{
+    Object.assign(rec,{name:g('name'),baseline:g('baseline'),ver:g('ver')||'1.0',status:g('status'),comp:+g('comp'),
+      updated:new Date().toLocaleDateString('ru-RU'),applied:rec.applied||[],drift:rec.drift||[]});
+  }
+  saveDB();closeDrawer();renderAll();flashRow(rec.id);
+  toast(isNew?'Запись создана':'Изменения сохранены',{tone:'ok'});
+});
+
+/* ================= Удаление + Undo ================= */
+function removeRows(tab,ids){
+  const buf=ids.map(id=>({idx:DB[tab].findIndex(x=>x.id===id),row:DB[tab].find(x=>x.id===id)})).filter(b=>b.row).sort((a,b)=>b.idx-a.idx);
+  if(!buf.length)return;
+  buf.forEach(b=>DB[tab].splice(b.idx,1));
+  if(tab==='assets')DB.kii.forEach(k=>k.assets=k.assets.filter(id=>!ids.includes(id)));
+  state.t[tab].sel.clear();saveDB();closeDrawer();renderAll();
+  const name=buf.length===1?`«${buf[0].row.name}»`:`${buf.length} записей`;
+  toast(`Удалено: ${name}`,{tone:'warn',undo(){
+    buf.sort((a,b)=>a.idx-b.idx).forEach(b=>DB[tab].splice(Math.min(b.idx,DB[tab].length),0,b.row));
+    if(tab==='assets')buf.forEach(b=>b.row.kii.forEach(kid=>{const k=DB.kii.find(x=>x.id===kid);if(k&&!k.assets.includes(b.row.id))k.assets.push(b.row.id);}));
+    saveDB();renderAll();flashRow(buf[0].row.id);toast('Восстановлено',{tone:'ok'});
+  }});
+}
+
+/* ================= Тосты ================= */
+function toast(msg,{tone='ok',undo}={}){
+  const box=$('#toasts');
+  while(box.children.length>=3)box.firstChild.remove();
+  const el=document.createElement('div');el.className='toast';
+  el.innerHTML=`<span class="dot ${tone}"></span><span class="grow">${esc(msg)}</span>
+    ${undo?`<button class="ib sm u" aria-label="Отменить удаление" data-tip="Отменить удаление">${ic('undo',15)}</button>`:''}
+    <button class="ib sm c" aria-label="Закрыть уведомление" data-tip="Закрыть уведомление">${ic('x',13)}</button>`;
+  box.appendChild(el);
+  const kill=()=>{el.remove();};
+  el.querySelector('.c').addEventListener('click',kill);
+  if(undo)el.querySelector('.u').addEventListener('click',()=>{kill();undo();});
+  setTimeout(kill,undo?8000:5000);
+}
+
+/* ================= Экспорт CSV ================= */
+function exportCSV(rows){
+  const tab=state.tab,cols=visCols(tab),cfg=TABS[tab];
+  const cell=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const head=cols.map(c=>cell(c.l)).join(';');
+  const body=rows.map(r=>cols.map(c=>{
+    let v=cfg.val(r,c.sort);
+    if(c.id==='status')v=(tab==='assets'?AST:tab==='kii'?ATT:CST)[r.status]?.[0]||r.status;
+    if(c.id==='att')v=ATT[r.att][0];
+    if(c.id==='cat')v=r.cat+' категория';
+    return cell(v);
+  }).join(';')).join('\r\n');
+  const blob=new Blob(['\ufeff'+head+'\r\n'+body],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`efros-am-${tab}-${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast(`Экспортировано записей: ${rows.length}`,{tone:'info'});
+}
+
+/* ================= Представления ================= */
+function applyView(id){
+  const tab=state.tab,st=T();
+  const v=TABS[tab].views.find(x=>x.id===id)||UI.views[tab].find(x=>x.id===id);
+  if(!v)return;
+  st.f=deserializeF(tab,v.f||{});st.view=id;st.page=1;st.sel.clear();
+  if(v.sort)st.sort={...v.sort};
+  render();
+}
+
+/* ================= Глобальная делегация кликов ================= */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act,id=b.dataset.id,tab=b.dataset.tab||state.tab,st=T();
+  switch(act){
+    case 'tab':{if(state.tab===id)break;state.tab=id;closeAnchor();render();break;}
+    case 'view':applyView(id);break;
+    case 'view-del':{UI.views[state.tab]=UI.views[state.tab].filter(v=>v.id!==id);if(T().view===id)T().view='all';saveUI();render();toast('Представление удалено',{tone:'info'});break;}
+    case 'view-save-open':{
+      if(toggleAnchor(b))break;
+      const el=openAnchor(b,`<div class="a-head">${ic('bookmark',13)}Сохранить представление</div>
+        <div class="a-form"><input id="view-name" type="text" placeholder="Название…" aria-label="Название представления" maxlength="40">
+        <button class="ib sm primary" data-act="view-save" aria-label="Сохранить представление" data-tip="Сохранить представление">${ic('check',14)}</button></div>`,
+        {w:300,label:'Сохранить представление',kind:'save'});
+      setTimeout(()=>el.querySelector('input').focus(),60);break;}
+    case 'view-save':{
+      const inp=anchor?.el.querySelector('#view-name');const name=inp?.value.trim();
+      if(!name){inp?.focus();break;}
+      const v={id:'u'+Date.now(),l:name,custom:1,f:serializeF(state.tab),sort:{...st.sort}};
+      UI.views[state.tab].push(v);saveUI();closeAnchor();st.view=v.id;render();toast('Представление сохранено',{tone:'ok'});break;}
+    case 'type':{st.f.types.has(id)?st.f.types.delete(id):st.f.types.add(id);filtersChanged();break;}
+    case 'cat':{const c=+id;st.f.cats.has(c)?st.f.cats.delete(c):st.f.cats.add(c);filtersChanged();break;}
+    case 'kii-only':st.f.kii=!st.f.kii;filtersChanged();break;
+    case 'drift':st.f.drift=!st.f.drift;filtersChanged();break;
+    case 'net-clear':st.f.net=null;filtersChanged();break;
+    case 'filter-net':{state.tab='assets';const s=state.t.assets;s.f=defaultF('assets');s.f.net=id;closeAnchor();closeDrawer();filtersChanged();break;}
+    case 'reset':{state.search='';$('#search').value='';st.f=defaultF(state.tab);st.view='all';st.page=1;st.sel.clear();render();break;}
+    case 'sort':{if(st.sort.key===id)st.sort.dir*=-1;else st.sort={key:id,dir:1};renderTable();break;}
+    case 'prev':st.page--;renderTable();break;
+    case 'next':st.page++;renderTable();break;
+    case 'cols-open':{if(toggleAnchor(b))break;openAnchor(b,colsPanel(),{w:260,label:'Колонки таблицы',kind:'cols'});break;}
+    case 'export':exportCSV(rowsFor(state.tab));break;
+    case 'export-sel':exportCSV(DB[state.tab].filter(r=>st.sel.has(r.id)));break;
+    case 'add':closeAnchor();formDrawer(state.tab,null);break;
+    case 'refresh':{
+      const svg=b.querySelector('.ic');svg.classList.remove('spin');void svg.getBoundingClientRect();svg.classList.add('spin');
+      $('#sync-time').textContent='Синхронизировано '+fmtTime(new Date());
+      toast('Реестр синхронизирован',{tone:'info'});break;}
+    case 'bell':{
+      if(toggleAnchor(b))break;
+      const rows=NOTIFS.map(n=>aRow(`data-act="open" data-tab="${n.tab}" data-id="${n.id}"`,
+        `<span class="dot ${n.tone}"></span><span class="grow"><span class="t" style="white-space:normal">${esc(n.txt)}</span><small>${n.t}</small></span>`)).join('');
+      openAnchor(b,`<div class="a-head">${ic('bell',13)}Уведомления</div><div class="a-list">${rows}</div>
+        <div class="a-foot"><button class="link" data-act="bell-read">Отметить все прочитанными</button></div>`,{w:330,label:'Уведомления'});
+      break;}
+    case 'bell-read':state.bellRead=true;$('#bell-dot').hidden=true;closeAnchor();toast('Уведомления прочитаны',{tone:'info'});break;
+    case 'open':closeAnchor();openRecord(tab,id);break;
+    case 'edit':{const r=DB[tab].find(x=>x.id===id);closeAnchor();formDrawer(tab,r);break;}
+    case 'del':removeRows(tab,[id]);break;
+    case 'del-sel':removeRows(state.tab,[...st.sel]);break;
+    case 'sel-clear':st.sel.clear();renderTable();break;
+    case 'cnt-vulns':{if(toggleAnchor(b))break;const a=asset(id);openAnchor(b,vulnPanel(a),{w:360,label:'Уязвимости актива'});break;}
+    case 'cnt-soft':{if(toggleAnchor(b))break;const a=asset(id);openAnchor(b,softPanel(a),{w:330,label:'Установленное ПО'});break;}
+    case 'cnt-kii':{if(toggleAnchor(b))break;const a=asset(id);openAnchor(b,kiiPanel(a),{w:360,label:'Объекты КИИ'});break;}
+    case 'cnt-assets':{if(toggleAnchor(b))break;const k=DB.kii.find(x=>x.id===id);openAnchor(b,assetListPanel('Активы · '+k.name,'shield',k.assets),{w:340,label:'Активы объекта КИИ'});break;}
+    case 'cnt-applied':{if(toggleAnchor(b))break;const c=DB.configs.find(x=>x.id===id);openAnchor(b,assetListPanel('Применён · '+c.name,'cols',c.applied,c.drift),{w:340,label:'Активы с профилем'});break;}
+    case 'cnt-drift':{if(toggleAnchor(b))break;const c=DB.configs.find(x=>x.id===id);openAnchor(b,assetListPanel('Дрейф · '+c.name,'alert',c.drift,c.drift),{w:340,label:'Дрейф конфигурации'});break;}
+    case 'net-peek':{if(toggleAnchor(b))break;openAnchor(b,netPanel(net(id)),{w:300,label:'Сеть'});break;}
+    case 'copy-cve':{
+      const cve=b.dataset.cve;
+      const done=()=>toast(`${cve} скопирован в буфер`,{tone:'info'});
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(cve).then(done,done);
+      else{const t=document.createElement('textarea');t.value=cve;document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch{}t.remove();done();}
+      break;}
+    case 'close-drawer':closeDrawer();break;
+  }
+});
+
+/* ================= Change / input ================= */
+document.addEventListener('change',e=>{
+  const t=e.target,st=T();
+  if(t.id==='pagesize'){UI.pageSize=+t.value;saveUI();st.page=1;renderTable();return;}
+  if(t.id==='f-status'){st.f.status=t.value;filtersChanged();return;}
+  if(t.id==='f-att'){st.f.att=t.value;filtersChanged();return;}
+  if(t.id==='f-cstatus'){st.f.status=t.value;filtersChanged();return;}
+  if(t.id==='sel-all'){
+    const rows=rowsFor(state.tab).slice((st.page-1)*UI.pageSize,st.page*UI.pageSize);
+    rows.forEach(r=>t.checked?st.sel.add(r.id):st.sel.delete(r.id));
+    renderTable();return;
+  }
+  if(t.classList.contains('sel-row')){
+    t.checked?st.sel.add(t.dataset.id):st.sel.delete(t.dataset.id);
+    t.closest('tr').classList.toggle('sel',t.checked);updateSelUI();return;
+  }
+  if(t.classList.contains('col-chk')){
+    const off=UI.colsOff[state.tab];const i=off.indexOf(t.dataset.id);
+    if(t.checked&&i>=0)off.splice(i,1);if(!t.checked&&i<0)off.push(t.dataset.id);
+    saveUI();renderTable();return;
+  }
+});
+let searchT=0;
+$('#search').addEventListener('input',e=>{
+  clearTimeout(searchT);
+  searchT=setTimeout(()=>{state.search=e.target.value.trim();T().page=1;T().sel.clear();render();},140);
+});
+
+/* ================= Клавиатура ================= */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(anchor){closeAnchor();return;}
+    if(droot.innerHTML){closeDrawer();return;}
+  }
+  if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('#search').focus();return;}
+  if(e.key==='Enter'&&e.target.id==='view-name'){e.preventDefault();anchor?.el.querySelector('[data-act="view-save"]')?.click();return;}
+  // ловушка фокуса в drawer
+  if(e.key==='Tab'&&droot.innerHTML){
+    const f=[...droot.querySelectorAll('button,input,select,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);
+    if(!f.length)return;
+    const first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  }
+  // стрелки по вкладкам
+  if(e.target.classList?.contains('tab')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
+    const ids=Object.keys(TABS);const i=ids.indexOf(state.tab);
+    const next=ids[(i+(e.key==='ArrowRight'?1:ids.length-1))%ids.length];
+    state.tab=next;render();$('#tab-'+next).focus();
+  }
+});
+
+/* ================= Sticky-тень при горизонтальном скролле ================= */
+$('#tscroll').addEventListener('scroll',e=>{
+  e.currentTarget.classList.toggle('scrolled',e.currentTarget.scrollLeft>0);
+},{passive:true});
+
+/* ================= Старт ================= */
+$('#sync-time').textContent='Синхронизировано '+fmtTime(new Date());
+renderAll();
+</script>
+</body>
+</html>

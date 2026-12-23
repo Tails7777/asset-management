@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Efros AM · Подключение и привязка устройств</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Efros DS v2.2 · Professional Dark · Refined ===== */
+:root{
+  --bg:#0F111A;--surface:#141925;--surface2:#1E2536;--overlay:#1C2333;--input:#0B0D14;
+  --txt:#F1F5F9;--txt2:#94A3B8;--label:#64748B;--muted:#475569;
+  --btn:#1E3A8A;--indigo:#6366F1;--ok:#10B981;--warn:#F59E0B;--bad:#F43F5E;--info:#38BDF8;--purple:#8B5CF6;--cyan:#22D3EE;
+  --ch-ok:#3F9E7C;--ch-warn:#C0913C;--ch-bad:#C25F6B;--ch-info:#4E90B4;--ch-pur:#7C6DAE;--ch-cyan:#48949E;--ch-ind:#6C7BB4;
+  --line:rgba(100,116,139,.22);--line2:rgba(100,116,139,.40);--hover:rgba(241,245,249,.05);
+  --rowhover:rgba(30,37,54,.72);--scrim:rgba(15,17,26,.74);
+  --r:10px;--rs:7px;--rx:5px;--sh:0 22px 52px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+  --ff:'Inter','Segoe UI',system-ui,sans-serif;--fm:'JetBrains Mono',Consolas,monospace;
+  --top:56px;--leftw:380px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt2);font:14px/1.5 var(--ff);-webkit-font-smoothing:antialiased;overflow:hidden}
+*{scrollbar-width:thin;scrollbar-color:var(--surface2) var(--bg)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg);border-left:1px solid var(--line)}
+::-webkit-scrollbar-thumb{background:var(--surface2);border:2px solid var(--bg);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--label)}
+::-webkit-scrollbar-corner{background:var(--bg)}
+::selection{background:rgba(99,102,241,.32);color:var(--txt)}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;border-radius:4px}
+h1,h2,h3,h4{margin:0;color:var(--txt);font-weight:600;letter-spacing:-.01em}
+p{margin:0}button{cursor:pointer;background:none;border:none;padding:0;font:inherit;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:var(--fm);font-variant-numeric:tabular-nums}
+.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.i.sm{width:13px;height:13px}.i.lg{width:20px;height:20px}
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bgfx .mesh{position:absolute;inset:-8%;background:
+  radial-gradient(820px 560px at 3% -8%,rgba(108,123,180,.19),transparent 62%),
+  radial-gradient(720px 500px at 98% 0%,rgba(72,148,158,.13),transparent 64%),
+  radial-gradient(680px 600px at 60% 104%,rgba(124,109,174,.10),transparent 62%);
+  animation:drift 58s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(-2%,1.5%,0) scale(1.05)}}
+.bgfx .grid{position:absolute;inset:0;opacity:.4;background-image:linear-gradient(rgba(100,116,139,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(100,116,139,.05) 1px,transparent 1px);background-size:33px 33px}
+.bgfx .grain{position:absolute;inset:0;opacity:.035;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* top */
+.top{position:fixed;top:0;left:0;right:0;height:var(--top);z-index:60;display:flex;align-items:center;gap:12px;padding:0 16px;background:rgba(20,25,37,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;flex:none}
+.bmark{width:26px;height:26px;border-radius:7px;background:var(--input);border:1px solid var(--line2);display:grid;place-items:center;color:var(--ch-ind)}
+.bname{font-size:14px;font-weight:700;color:var(--txt);letter-spacing:.02em}
+.bver{font-family:var(--fm);font-size:11px;color:var(--label);border:1px solid var(--line);border-radius:20px;padding:1px 7px}
+.gsearch{position:relative;flex:1;max-width:340px;min-width:120px}
+.gsearch input{width:100%;height:31px;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:0 38px 0 30px;color:var(--txt);font-size:13px}
+.gsearch input::placeholder{color:var(--muted)}
+.gsearch input:focus{outline:none;border-color:rgba(99,102,241,.55);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.gsearch>.i{position:absolute;left:9px;top:8px;color:var(--label)}
+.kbd{position:absolute;right:8px;top:7px;font-family:var(--fm);font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.tright{margin-left:auto;display:flex;align-items:center;gap:8px}
+.userchip{display:flex;align-items:center;gap:7px;height:28px;padding:0 10px 0 4px;border-radius:20px;background:var(--input);border:1px solid var(--line);font-size:12px;color:var(--txt2)}
+.uav{width:20px;height:20px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;color:var(--purple);font-size:10px;font-weight:700}
+/* controls */
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:var(--rs);background:var(--surface2);border:1px solid var(--line);color:var(--txt2);font-size:12.5px;font-weight:500;white-space:nowrap;transition:.15s}
+.btn:hover{box-shadow:inset 0 0 0 99px var(--hover);color:var(--txt);border-color:var(--line2)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.42;pointer-events:none}
+.btn.primary{background:rgba(99,102,241,.14);border-color:rgba(99,102,241,.48);color:var(--txt)}
+.btn.primary:hover{background:rgba(99,102,241,.22)}
+.btn.primary .chip{width:20px;height:20px;border-radius:5px;background:var(--btn);display:grid;place-items:center;color:var(--txt);margin-left:-4px}
+.btn.sm{height:25px;padding:0 8px;font-size:12px}
+.btn.ghost{background:transparent}
+.btn.danger:hover{border-color:rgba(244,63,94,.5);color:var(--txt)}
+.btn.danger:hover .i{color:var(--bad)}
+.ibtn{width:25px;height:25px;border-radius:var(--rx);display:grid;place-items:center;color:var(--label);border:1px solid transparent;transition:.15s}
+.ibtn:hover{background:var(--surface2);color:var(--txt);border-color:var(--line)}
+.ibtn.on{color:var(--indigo);background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.35)}
+.ibtn.danger:hover{color:var(--bad);border-color:rgba(244,63,94,.4)}
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:var(--overlay);border:1px solid var(--line2);color:var(--txt2);font-size:11px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:96;pointer-events:none;box-shadow:var(--sh)}
+.tipb[data-tip]:hover::after{bottom:auto;top:calc(100% + 7px)}
+.seg{display:inline-flex;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:2px;gap:2px}
+.seg button{height:22px;padding:0 9px;border-radius:5px;font-size:11.5px;color:var(--label);display:flex;align-items:center;gap:5px;transition:.15s}
+.seg button:hover{color:var(--txt2)}
+.seg button.on{background:var(--surface2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line2)}
+.seg button.on .i{color:var(--indigo)}
+.seg.wide{display:flex;width:100%}.seg.wide button{flex:1;justify-content:center}
+.switch{width:30px;height:17px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);position:relative;transition:.18s;flex:none}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--label);transition:.18s}
+.switch.on{background:rgba(99,102,241,.22);border-color:rgba(99,102,241,.5)}
+.switch.on::after{left:15px;background:var(--indigo)}
+.trow{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer;font-size:12px;color:var(--txt2);width:100%;text-align:left}
+.trow:hover{color:var(--txt)}
+.inp{height:28px;width:100%;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:0 8px;color:var(--txt);font-size:12.5px;transition:.15s}
+.inp::placeholder{color:var(--muted)}
+.inp:focus{outline:none;border-color:rgba(99,102,241,.55);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.inp.bad{border-color:rgba(244,63,94,.55)}
+.inp.mono{font-family:var(--fm)}
+select.inp{appearance:none;padding-right:22px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2364748B' stroke-width='1.8'%3E%3Cpath d='M2 4.5 6 8.5 10 4.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}
+textarea.inp{height:auto;min-height:60px;padding:6px 8px;resize:vertical;line-height:1.45;font-family:var(--fm);font-size:11.5px}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--rs);overflow:hidden;background:var(--input);height:28px}
+.stepper button{width:22px;height:100%;display:grid;place-items:center;color:var(--label);font-size:14px;flex:none}
+.stepper button:hover{background:var(--surface2);color:var(--txt)}
+.stepper input{width:100%;min-width:0;height:100%;background:transparent;border:none;text-align:center;color:var(--txt);font-family:var(--fm);font-size:12.5px}
+.stepper input:focus{outline:none;background:var(--surface2)}
+.chip{height:24px;padding:0 9px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);color:var(--txt2);font-size:11.5px;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.chip:hover{color:var(--txt);border-color:var(--line2)}
+.chip.on{background:rgba(99,102,241,.14);border-color:rgba(99,102,241,.45);color:var(--txt)}
+.chip .cnt{font-family:var(--fm);font-size:10px;color:var(--label)}
+.chip.on .cnt{color:var(--txt2)}
+.badge{display:inline-flex;align-items:center;gap:5px;height:19px;padding:0 7px;border-radius:20px;font-size:11px;font-weight:600;background:var(--surface2);border:1px solid var(--line);color:var(--txt2);white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:rgba(16,185,129,.34)}
+.badge.warn{color:var(--warn);border-color:rgba(245,158,11,.34)}
+.badge.bad{color:var(--bad);border-color:rgba(244,63,94,.34)}
+.badge.info{color:var(--info);border-color:rgba(56,189,248,.34)}
+.badge.pur{color:var(--purple);border-color:rgba(139,92,246,.34)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.lbl{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--label);font-weight:600}
+.hint{font-size:11px;color:var(--label);line-height:1.4}
+.note{display:flex;gap:8px;padding:8px 9px;border-radius:var(--rs);background:var(--input);border:1px solid var(--line);font-size:11.5px;line-height:1.45;color:var(--txt2)}
+.note .i{margin-top:1px;flex:none}
+.note.ok{border-color:rgba(63,158,124,.4);background:rgba(63,158,124,.1)}
+.note.warn{border-color:rgba(245,158,11,.34);background:rgba(192,145,60,.09)}
+.note.bad{border-color:rgba(244,63,94,.34);background:rgba(194,95,107,.09)}
+/* shell */
+.app{position:fixed;top:var(--top);left:0;right:0;bottom:0;z-index:1;display:flex;flex-direction:column}
+.phead{flex:none;display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line);background:linear-gradient(100deg,rgba(30,37,54,.72),rgba(20,25,37,0) 62%);flex-wrap:wrap}
+.phead h2{font-size:15.5px;display:flex;align-items:center;gap:8px}
+.layoutbadge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:20px;background:rgba(63,158,124,.12);border:1px solid rgba(63,158,124,.4);font-size:11px;color:var(--ok);font-weight:600}
+.layoutbadge .mono{color:var(--txt2);font-weight:400}
+/* две колонки */
+.split{flex:1;min-height:0;display:grid;grid-template-columns:clamp(288px,var(--leftw),42%) 6px minmax(0,1fr)}
+.gutter{cursor:col-resize;position:relative;z-index:5}
+.gutter::after{content:'';position:absolute;left:1px;top:0;bottom:0;width:4px;border-radius:3px;background:var(--line2);transition:background .15s}
+.gutter:hover::after,.gutter.act::after{background:var(--indigo)}
+.gutter::before{content:'';position:absolute;left:-1px;top:50%;transform:translateY(-50%);width:8px;height:34px;border-radius:4px;background:var(--surface2);border:1px solid var(--line2);z-index:1}
+body.resizing{cursor:col-resize;user-select:none}
+.colhead{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:rgba(20,25,37,.66)}
+.colhead .cn{width:19px;height:19px;border-radius:5px;background:var(--input);border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--fm);font-size:10px;font-weight:700;color:var(--ch-pur);flex:none}
+.colhead h3{font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colhead .rt{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}
+/* LEFT */
+.left{container-type:inline-size;container-name:leftcol;display:flex;flex-direction:column;min-height:0;height:100%;background:rgba(11,13,20,.34);border-right:1px solid var(--line);position:relative;overflow:hidden}
+.left::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--laccent,transparent);transition:background .25s;z-index:2}
+.left.creating{--laccent:var(--indigo)}
+.lhead{flex:none;padding:9px 12px 8px;border-bottom:1px solid var(--line)}
+.meterline{display:flex;align-items:center;gap:7px;margin-top:7px;font-family:var(--fm);font-size:10px;color:var(--muted)}
+.meterline .mb{flex:1;height:3px;border-radius:2px;background:var(--surface2);overflow:hidden}
+.meterline .mb i{display:block;height:100%;background:var(--ch-ok);transition:width .3s,background .3s}
+.meterline .st2{color:var(--ok)}
+.meterline .st2.warn{color:var(--warn)}
+.lbody{flex:1;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:9px}
+.spacer{flex:1 1 auto;min-height:6px}
+.lstatus{flex:none;display:flex;flex-direction:column;gap:8px}
+.lfoot{flex:none;padding:9px 12px;border-top:1px solid var(--line);background:rgba(11,13,20,.66);display:flex;gap:7px;align-items:center;flex-wrap:wrap;box-shadow:0 -8px 22px rgba(0,0,0,.32)}
+.lsec{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:9px 10px;flex:none}
+.lsec>.lh{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.lsec>.lh .li{width:18px;height:18px;border-radius:5px;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;color:var(--ch-ind);flex:none}
+.lsec>.lh h4{font-size:11.5px}
+.lsec>.lh .rn{margin-left:auto;font-family:var(--fm);font-size:9.5px;color:var(--muted)}
+.f{margin-bottom:7px}
+.f:last-child{margin-bottom:0}
+.f>label{display:flex;align-items:center;gap:4px;margin-bottom:3px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--label);font-weight:600}
+.f>label .req{color:var(--bad)}
+.f>label .opt{font-size:9.5px;color:var(--muted);text-transform:none;letter-spacing:0}
+.f .fe{font-size:10.5px;color:var(--bad);margin-top:3px;display:flex;align-items:center;gap:4px}
+.f .fh{font-size:10.5px;color:var(--label);margin-top:3px;line-height:1.35}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.pair.wide1{grid-template-columns:1.3fr 1fr}
+@container leftcol (max-width:339px){.pair,.pair.wide1{grid-template-columns:1fr}}
+.disclose{display:flex;align-items:center;gap:7px;width:100%;padding:6px 8px;border:1px dashed var(--line2);border-radius:var(--rs);background:rgba(11,13,20,.3);color:var(--txt2);font-size:11.5px;transition:.15s;margin-top:2px}
+.disclose:hover{border-color:rgba(99,102,241,.5);color:var(--txt)}
+.disclose .n{margin-left:auto;font-family:var(--fm);font-size:9.5px;color:var(--muted)}
+.pickfield{display:flex;align-items:center;gap:8px;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:6px 8px;width:100%;text-align:left;transition:.15s}
+.pickfield:hover{border-color:rgba(99,102,241,.45);box-shadow:inset 0 0 0 99px var(--hover)}
+.pickfield .cnt{margin-left:auto;font-family:var(--fm);font-size:9.5px;color:var(--label);flex:none}
+.psum{display:flex;flex-direction:column;gap:4px;margin-top:7px;padding:7px 8px;border:1px solid var(--line);border-radius:var(--rs);background:var(--input)}
+.psum .r{display:flex;gap:8px;font-size:11.5px;align-items:baseline}
+.psum .r .k{color:var(--label);min-width:78px;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.psum .r .v{color:var(--txt);flex:1;min-width:0;word-break:break-all}
+.secretwrap{position:relative;display:flex;align-items:center}
+.secretwrap .inp{padding-right:28px}
+.secretwrap .ibtn{position:absolute;right:2px}
+.meter{display:flex;gap:3px;margin-top:4px}
+.meter i{height:3px;flex:1;border-radius:2px;background:var(--surface2)}
+.tagbox{display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:3px 5px;min-height:28px}
+.tagbox input{background:transparent;border:none;outline:none;color:var(--txt);font-size:11.5px;min-width:60px;flex:1;height:20px}
+.tagpill{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 3px 0 6px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);font-size:10.5px;color:var(--txt2)}
+.console{background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:6px 7px;font-family:var(--fm);font-size:10px;line-height:1.6;max-height:104px;overflow-y:auto}
+.console .ln{display:flex;gap:6px}
+.console .ln .t{color:var(--muted)}
+/* RIGHT */
+.right{container-type:inline-size;container-name:rightcol;display:flex;flex-direction:column;min-height:0;min-width:0;height:100%}
+.bindstrip{flex:none;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:rgba(108,123,180,.07)}
+.bindstrip .pic{width:26px;height:26px;border-radius:7px;background:var(--input);border:1px solid var(--line2);display:grid;place-items:center;color:var(--ch-pur);flex:none}
+.bc{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--txt2);background:var(--input);border:1px solid var(--line);border-radius:20px;padding:2px 8px}
+.bc b{font-family:var(--fm);color:var(--txt)}
+.rsum{flex:none;display:flex;align-items:center;gap:13px;padding:9px 14px;border-bottom:1px solid var(--line);background:rgba(11,13,20,.4);flex-wrap:wrap}
+.pbar{height:8px;border-radius:5px;background:var(--surface2);overflow:hidden;display:flex;min-width:150px;flex:1}
+.pbar span{transition:width .4s cubic-bezier(.2,.7,.3,1)}
+.rstats{display:flex;gap:12px;flex-wrap:wrap}
+.rstat{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--txt2)}
+.rstat b{font-family:var(--fm);font-size:14px;color:var(--txt)}
+.rtools{flex:none;display:flex;gap:6px;align-items:center;padding:7px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:rgba(11,13,20,.2)}
+.rscroll{flex:1;overflow:auto;min-height:0}
+.rfoot{flex:none;display:flex;align-items:center;gap:9px;padding:9px 14px;border-top:1px solid var(--line);background:rgba(11,13,20,.66);flex-wrap:wrap;box-shadow:0 -8px 22px rgba(0,0,0,.32)}
+.rfoot .stat{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--label)}
+.rfoot .stat b{font-family:var(--fm);color:var(--txt);font-weight:600}
+table.dev{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+table.dev th{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--label);font-weight:600;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line2);background:#10141F;position:sticky;top:0;z-index:2;white-space:nowrap}
+table.dev td{padding:5px 8px;border-bottom:1px solid var(--line);color:var(--txt2);white-space:nowrap}
+table.dev tr.off td{opacity:.44}
+table.dev tr:hover td{background:var(--rowhover)}
+table.dev .inp{height:26px;font-size:12px;padding:0 7px}
+table.dev select.inp{padding-right:21px}
+@container rightcol (max-width:699px){.col-status{display:none}}
+.namecell{display:flex;align-items:center;gap:8px}
+.tchip{width:21px;height:21px;border-radius:6px;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;color:var(--ch-cyan);flex:none}
+.dname{color:var(--txt);font-weight:500;font-size:12.5px}
+.dsub{font-size:10px;color:var(--muted)}
+.arrow{color:var(--muted);margin:0 3px}
+.ovr{font-size:9px;color:var(--indigo);border:1px solid rgba(99,102,241,.4);border-radius:3px;padding:0 3px;margin-left:4px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:11.5px}
+.spin{width:11px;height:11px;border-radius:50%;border:2px solid var(--surface2);border-top-color:var(--ch-ind);animation:spin .7s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rowacts{display:flex;gap:1px;opacity:.35;transition:.15s}
+tr:hover .rowacts,tr:focus-within .rowacts{opacity:1}
+@media(hover:none){.rowacts{opacity:1}}
+.empty{padding:26px 16px;text-align:center;color:var(--label)}
+.empty .i{width:23px;height:23px;color:var(--muted);margin-bottom:7px}
+.cbx{width:15px;height:15px;border-radius:4px;border:1px solid var(--line2);background:var(--input);display:grid;place-items:center;color:transparent;transition:.14s;flex:none}
+.cbx:hover{border-color:var(--indigo)}
+.cbx.on{background:rgba(99,102,241,.2);border-color:var(--indigo);color:var(--indigo)}
+.radio{width:15px;height:15px;border-radius:50%;border:1px solid var(--line2);background:var(--input);display:grid;place-items:center;flex:none}
+.radio.on{border-color:var(--indigo)}
+.radio.on::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--indigo)}
+/* overlays */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:70;backdrop-filter:blur(2px);animation:fade .18s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.anchor{position:fixed;width:340px;max-width:calc(100vw - 20px);background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--sh);z-index:78;overflow:hidden;animation:ain .16s cubic-bezier(.2,.7,.3,1)}
+@keyframes ain{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
+.ahead{display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid var(--line)}
+.ahead h4{font-size:13px}.ahead .w{margin-left:auto;font-family:var(--fm);font-size:10px;color:var(--muted)}
+.asearch{padding:9px 11px;border-bottom:1px solid var(--line)}
+.field{position:relative;display:flex;align-items:center}
+.field>.i{position:absolute;left:9px;color:var(--label);pointer-events:none}
+.inp.ico{padding-left:30px;height:30px}
+.alist{max-height:290px;overflow-y:auto;padding:5px}
+.aitem{display:flex;align-items:center;gap:9px;padding:6px 7px;border-radius:var(--rx);cursor:pointer;transition:.12s;width:100%;text-align:left}
+.aitem:hover{background:var(--surface2)}
+.aitem .nm{font-size:13px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aitem .sb{font-family:var(--fm);font-size:10px;color:var(--label)}
+.afoot{display:flex;align-items:center;gap:8px;padding:9px 11px;border-top:1px solid var(--line);background:rgba(11,13,20,.35)}
+.afoot .n{font-size:12px;color:var(--label)}
+.abody{padding:11px;max-height:330px;overflow-y:auto}
+.modal{position:fixed;z-index:82;top:50%;left:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100vw - 24px);max-height:calc(100vh - 60px);background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden;animation:ain .18s cubic-bezier(.2,.7,.3,1)}
+.mhead{display:flex;align-items:center;gap:9px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.mhead h3{font-size:15px}
+.mbody{padding:14px;overflow-y:auto}
+.mfoot{display:flex;align-items:center;gap:9px;padding:11px 14px;border-top:1px solid var(--line);background:rgba(11,13,20,.4)}
+.mlist{border:1px solid var(--line);border-radius:var(--rs);max-height:220px;overflow-y:auto;margin:11px 0}
+.mrow{display:flex;align-items:center;gap:9px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12px}
+.mrow:last-child{border-bottom:none}
+.drawer{position:fixed;top:var(--top);right:0;bottom:0;width:480px;max-width:100vw;background:var(--surface);border-left:1px solid var(--line2);z-index:66;display:flex;flex-direction:column;box-shadow:-24px 0 60px rgba(0,0,0,.45);animation:dwin .24s cubic-bezier(.2,.7,.3,1)}
+@keyframes dwin{from{transform:translateX(26px);opacity:0}to{transform:none;opacity:1}}
+.dhead{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line);flex:none}
+.dbody{overflow-y:auto;padding:13px;flex:1}
+.iprow{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--rs);background:var(--input);margin-bottom:5px}
+.iprow .a{font-family:var(--fm);font-size:12.5px;color:var(--txt)}
+.iprow .m{font-size:10px;color:var(--muted)}
+.connrow{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:var(--rs);background:var(--input);margin-bottom:6px;flex-wrap:wrap}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:95;display:flex;flex-direction:column;gap:9px;width:352px;max-width:calc(100vw - 24px)}
+.toast{background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;animation:tin .22s cubic-bezier(.2,.7,.3,1)}
+@keyframes tin{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+.toast.out{animation:tout .2s ease forwards}
+@keyframes tout{to{opacity:0;transform:translateX(20px)}}
+.tin{display:flex;align-items:flex-start;gap:9px;padding:10px 11px}
+.tin .msg{font-size:13px;color:var(--txt)}
+.tin .sb{font-size:11px;color:var(--label);margin-top:2px}
+.tdet{border-top:1px solid var(--line);padding:9px 11px;font-size:12px;max-height:190px;overflow-y:auto}
+.tdet .r{display:flex;gap:8px;padding:3px 0;align-items:flex-start}
+.tbar{height:2px;background:var(--surface2)}
+.tbar i{display:block;height:100%;animation:drain linear forwards}
+@keyframes drain{from{width:100%}to{width:0}}
+.flash{animation:fl .8s ease}
+@keyframes fl{0%{box-shadow:0 0 0 0 rgba(63,158,124,.5)}100%{box-shadow:0 0 0 16px rgba(63,158,124,0)}}
+@media(max-width:1080px){.gsearch{max-width:220px}}
+@media(max-width:860px){.bver,.kbd{display:none}.gsearch input{padding-right:10px}.phead{padding:9px 12px}}
+@media(max-width:620px){
+  body{overflow:auto}
+  .app{position:static;height:auto;padding-top:var(--top)}
+  .split{grid-template-columns:1fr}
+  .gutter{display:none}
+  .left{height:auto;border-right:none;border-bottom:1px solid var(--line);overflow:visible}
+  .lbody{overflow:visible}.spacer{display:none}
+  .lfoot,.rfoot{position:sticky;bottom:0;z-index:15}
+  .right{height:auto}.rscroll{max-height:60vh}
+  .drawer{width:100vw}
+  .toasts{right:8px;left:8px;width:auto}
+  .colhead,.lhead,.lbody,.lfoot,.rtools,.bindstrip,.rsum,.rfoot{padding-left:12px;padding-right:12px}
+  .userchip{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v6c0 4.2 2.9 7.4 7 8.5 4.1-1.1 7-4.3 7-8.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M18 12v3M15 12v2.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0z"/><path d="M12 16.5V21"/></symbol>
+<symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3" stroke-width="3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3z"/><path d="M12 10v4M12 16.6h.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="m14 6 4 4"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M8 11.5l4 4 4-4M4 19h16"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.8 4.5"/><path d="M20 5v6h-6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16M9.5 9.6A2.8 2.8 0 0 0 12 14.8c.7 0 1.4-.3 1.9-.7"/><path d="M6.3 6.6C3.9 8.2 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.7 0 3.2-.5 4.4-1.2M17.8 15.3c2-1.6 3.7-3.3 3.7-3.3S18 5.5 12 5.5c-.9 0-1.7.1-2.5.4"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12z"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6.5" rx="1.6"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="1.6"/><path d="M7 7.2h.01M7 16.8h.01"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.3"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 1 0 5.7 5.7l1.3-1.3"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 9h9.5a5.5 5.5 0 0 1 0 11H8"/><path d="M7.5 5.5 4 9l3.5 3.5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5H10"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+<symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7.2v4.3M12 11.5 6.4 16.4M12 11.5l5.6 4.9"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 7l5 5-5 5"/></symbol>
+<symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M8 14.5 12 10.5l4 4"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M8 10.5l4 4 4-4"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 11V4h7l9 9-7 7z"/><circle cx="8" cy="8" r="1.3"/></symbol>
+</defs></svg>
+
+<div class="bgfx"><div class="mesh"></div><div class="grid"></div><div class="grain"></div></div>
+
+<header class="top">
+  <div class="brand"><span class="bmark"><svg class="i"><use href="#i-shield"/></svg></span><span class="bname">EFROS&nbsp;AM</span><span class="bver">DS v2.2</span></div>
+  <div class="gsearch"><svg class="i sm"><use href="#i-search"/></svg><input id="gq" type="search" placeholder="Поиск устройства или IP…" autocomplete="off" aria-label="Поиск устройств"><span class="kbd">/</span><div id="gres"></div></div>
+  <div class="tright">
+    <button class="btn sm" data-act="demo"><svg class="i sm"><use href="#i-refresh"/></svg>Демо</button>
+    <span class="userchip"><span class="uav">СД</span>С. Дорохов</span>
+  </div>
+</header>
+
+<div class="app">
+  <div class="phead">
+    <h2><svg class="i lg" style="color:var(--ch-cyan)"><use href="#i-plug"/></svg>Подключение и привязка</h2>
+    <span class="layoutbadge" id="layoutBadge"><svg class="i sm"><use href="#i-cols"/></svg><span id="layoutTxt">2 колонки</span><span class="mono" id="layoutDims"></span></span>
+    <div class="seg" id="bProto"></div>
+    <div style="margin-left:auto;display:flex;gap:7px;flex-wrap:wrap">
+      <button class="btn sm" data-act="b-add"><svg class="i sm"><use href="#i-plus"/></svg>Добавить устройства</button>
+      <button class="btn sm" data-act="b-report"><svg class="i sm"><use href="#i-dl"/></svg>Отчёт</button>
+    </div>
+  </div>
+  <div class="split" id="split">
+    <div class="left" id="left"></div>
+    <div class="gutter" id="gutter" role="separator" aria-orientation="vertical" aria-label="Ширина колонки профиля" tabindex="0" data-tip="Тяните · двойной клик — сброс"></div>
+    <div class="right" id="right">
+      <div class="colhead">
+        <span class="cn" style="color:var(--ch-cyan)">2</span>
+        <h3>Устройства</h3>
+        <span class="badge info" id="rCount"></span>
+        <div class="rt"><button class="btn sm ghost" data-act="b-clear" data-tip="Вернуть исходную выборку"><svg class="i sm"><use href="#i-refresh"/></svg>Сброс выборки</button></div>
+      </div>
+      <div class="bindstrip" id="bindStrip"></div>
+      <div class="rsum" id="rsum" hidden></div>
+      <div class="rtools" id="rtools"></div>
+      <div class="rscroll"><table class="dev" id="devTable"></table></div>
+      <div class="rfoot" id="rfoot"></div>
+    </div>
+  </div>
+</div>
+
+<div id="layers"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+function md(h,rows){const e=s=>String(s).replace(/\|/g,'\\|').replace(/\n/g,' ');
+  return '| '+h.map(e).join(' | ')+' |\n|'+h.map(()=>'---').join('|')+'|\n'+rows.map(r=>'| '+r.map(e).join(' | ')+' |').join('\n');}
+function dl(name,text){try{const b=new Blob([text],{type:'text/markdown;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1200);toast('Файл сохранён',name,'ok');}catch(e){toast('Сохранение недоступно','','warn');}}
+function ring(v,o){o=o||{};const s=o.size||52,st=11,r=(s-st)/2,c=2*Math.PI*r,off=c*(1-clamp(v,0,100)/100);
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 '+s+' '+s+'" role="img" aria-label="'+Math.round(v)+' процентов">'+
+  '<circle cx="'+s/2+'" cy="'+s/2+'" r="'+r+'" fill="none" stroke="var(--surface2)" stroke-width="'+st+'"/>'+
+  '<circle cx="'+s/2+'" cy="'+s/2+'" r="'+r+'" fill="none" stroke="'+(o.color||'var(--ch-ok)')+'" stroke-width="'+st+'" stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+off.toFixed(2)+'" transform="rotate(-90 '+s/2+' '+s/2+')" style="transition:stroke-dashoffset .5s cubic-bezier(.2,.7,.3,1)"/>'+
+  '<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="var(--txt)" font-family="JetBrains Mono, monospace" font-size="'+Math.max(11,Math.round(s*.26))+'" font-weight="700">'+Math.round(v)+'</text></svg>';}
+const SUBICON={'Коммутатор':'i-net','Маршрутизатор':'i-net','Межсетевой экран':'i-shield','Сервер':'i-server','АРМ':'i-user','Точка доступа':'i-net'};
+const STATC={'В сети':'var(--ok)','Недоступен':'var(--bad)','Деградация':'var(--warn)'};
+const KINDS={management:'упр',production:'прод',backup:'рез',vip:'vip'};
+const KFULL={management:'Управляющий',production:'Продуктивный',backup:'Резервный',vip:'Виртуальный'};
+const REACH={ok:{t:'Доступен',c:'var(--ok)'},down:{t:'Недоступен',c:'var(--bad)'},unknown:{t:'Не проверен',c:'var(--muted)'}};
+
+/* ============ SEED ============ */
+function mkIps(id,sub,base,mgmt,status,i){
+  const p=base.split('.'),a=p[0],b=p[1],c=+p[2],dd=p[3],L=[];
+  const net=['Коммутатор','Маршрутизатор','Межсетевой экран','Точка доступа'].includes(sub);
+  if(net){L.push([mgmt,'management','VLAN 99',true,status==='Недоступен'?'down':'ok']);
+    L.push([base,'production','VLAN '+(10+i%40),false,status==='Недоступен'?'down':'ok']);
+    if(sub==='Маршрутизатор'||sub==='Межсетевой экран')L.push([a+'.'+b+'.'+(c+1)+'.'+dd,'vip','HSRP 10',false,'ok']);
+    if(i%3===0)L.push(['10.10.'+(100+i%9)+'.'+dd,'backup','mgmt-backup',false,i%6===0?'down':'ok']);}
+  else if(sub==='Сервер'){L.push([base,'production','bond0',true,status==='Недоступен'?'down':'ok']);
+    L.push([a+'.'+b+'.'+(c+1)+'.'+dd,'backup','eth1',false,i%5===0?'down':'ok']);
+    if(i%2===0)L.push([a+'.'+b+'.200.'+dd,'management','IPMI',false,'unknown']);}
+  else{L.push([base,'production','Ethernet',true,status==='Недоступен'?'down':'ok']);
+    if(i%4===0)L.push([a+'.'+b+'.'+(c+10)+'.'+dd,'backup','Wi-Fi',false,'unknown']);}
+  return L.map((x,k)=>({id:id+'-ip'+k,addr:x[0],kind:x[1],iface:x[2],primary:!!x[3],reach:x[4]}));}
+const DRAW=[
+ ['3Com 4400 SE Switch (1b)','Коммутатор','192.168.21.21','10.10.10.11','В сети','Высокий','ИТ-инфраструктура','С. Дорохов','3Com OS 3.02'],
+ ['3Com 4400 SE Switch (2b)','Коммутатор','192.168.21.22','10.10.10.12','В сети','Средний','ИТ-инфраструктура','С. Дорохов','3Com OS 3.02'],
+ ['Cisco Catalyst 9300 (core)','Коммутатор','192.168.10.2','10.10.10.2','В сети','Критичный','ИТ-инфраструктура','С. Дорохов','IOS-XE 17.9'],
+ ['Cisco ISR 4451 (gw)','Маршрутизатор','192.168.10.1','10.10.10.1','В сети','Критичный','ИТ-инфраструктура','Д. Кравец','IOS-XE 17.6'],
+ ['Eltex ESR-1200','Маршрутизатор','192.168.30.5','10.10.20.5','Деградация','Высокий','Производство','Н. Астахова','ESR 1.14'],
+ ['Eltex MES2324','Коммутатор','192.168.30.11','10.10.20.11','В сети','Средний','Производство','Н. Астахова','MES 4.0'],
+ ['Huawei S5731-H24T','Коммутатор','192.168.31.7','10.10.20.7','В сети','Средний','Производство','Н. Астахова','VRP 8.21'],
+ ['MikroTik CCR2004','Маршрутизатор','192.168.40.1','10.10.30.1','Недоступен','Высокий','Ритейл','П. Гущин','RouterOS 7.14'],
+ ['Juniper SRX340','Межсетевой экран','192.168.50.1','10.10.40.1','В сети','Критичный','ИТ-инфраструктура','Д. Кравец','Junos 22.4'],
+ ['UserGate D500','Межсетевой экран','192.168.50.9','10.10.40.9','В сети','Критичный','ИТ-инфраструктура','Д. Кравец','UGOS 6.1'],
+ ['msk-app-014','Сервер','10.24.8.114','10.24.8.114','В сети','Критичный','Платформа','И. Ковалёв','Ubuntu 22.04'],
+ ['msk-db-002','Сервер','10.24.8.202','10.24.8.202','В сети','Критичный','Данные','А. Ефимова','RHEL 9.4'],
+ ['spb-db-004','Сервер','10.31.4.204','10.31.4.204','Деградация','Критичный','Данные','А. Ефимова','RHEL 9.4'],
+ ['msk-bkp-03','Сервер','10.24.9.53','10.24.9.53','В сети','Средний','Инфраструктура','','Debian 12'],
+ ['ekb-vc-02','Сервер','10.52.2.12','10.52.2.12','В сети','Высокий','Инфраструктура','','ESXi 8.0'],
+ ['arm-fin-118','АРМ','10.44.19.118','10.44.19.118','В сети','Средний','Финансы','М. Литвин','Windows 11'],
+ ['arm-fin-124','АРМ','10.44.19.124','10.44.19.124','В сети','Средний','Финансы','М. Литвин','Windows 11'],
+ ['arm-hr-042','АРМ','10.44.21.42','10.44.21.42','Недоступен','Низкий','HR','П. Гущин','Windows 11'],
+ ['Cisco Aironet 9120 (12)','Точка доступа','192.168.60.12','10.10.50.12','В сети','Низкий','Офис','С. Дорохов','IOS-XE 17.9'],
+ ['Eltex WEP-3ax (07)','Точка доступа','192.168.60.27','10.10.50.27','В сети','Низкий','Офис','С. Дорохов','WEP 1.6'],
+ ['kzn-web-02','Сервер','10.71.1.22','10.71.1.22','В сети','Высокий','Платформа','И. Ковалёв','Ubuntu 22.04'],
+ ['kzn-app-09','Сервер','10.71.1.49','10.71.1.49','В сети','Средний','Платформа','И. Ковалёв','Astra 1.7'],
+ ['msk-mon-05','Сервер','10.24.9.75','10.24.9.75','В сети','Средний','Платформа','Е. Соловьёва','Debian 12'],
+ ['aws-gw-eu-03','Маршрутизатор','10.60.0.3','10.60.0.3','В сети','Высокий','Интеграции','Д. Кравец','Debian 12'],
+ ['spb-sw-core','Коммутатор','10.31.4.2','10.31.4.2','В сети','Высокий','ИТ-инфраструктура','С. Дорохов','IOS-XE 17.9'],
+ ['msk-fw-02','Межсетевой экран','10.24.8.3','10.24.8.3','В сети','Критичный','ИБ','Н. Астахова','IOS-XE 17.9'],
+ ['ekb-app-07','Сервер','10.52.2.37','10.52.2.37','В сети','Средний','Платформа','Н. Астахова','Astra 1.7'],
+ ['msk-test-12','Сервер','10.24.30.12','10.24.30.12','В сети','Низкий','Разработка','Е. Соловьёва','Ubuntu 24.04']
+];
+function seedDevices(){return DRAW.map((r,i)=>{const id='dev-'+(100+i);
+  return {id,name:r[0],sub:r[1],status:r[4],crit:r[5],bu:r[6],owner:r[7],os:r[8],
+    ips:mkIps(id,r[1],r[2],r[3],r[4],i),nat:(i===23||i===20)?'203.0.113.'+(10+i):'',conn:{ssh:null,snmp:null}};});}
+const SEED_PROFILES=[
+ {id:'ssh-main',name:'SSH · Основной',proto:'ssh',kind:'password',user:'efros_svc',secret:'Svc!2026#efros',passphrase:'',enable:false,enableSecret:'',ver:'v3',auth:'SHA',priv:'AES-128',authPass:'',privPass:'',community:'public',desc:'Сервисная учётная запись Efros',tags:['PROD','Базовый'],created:'2026-09-14',updated:'2026-12-17'},
+ {id:'ssh-svc',name:'SSH · Сервисный',proto:'ssh',kind:'key',user:'svc_audit',secret:'-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA…\n-----END OPENSSH PRIVATE KEY-----',passphrase:'',enable:false,enableSecret:'',ver:'v3',auth:'SHA',priv:'AES-128',authPass:'',privPass:'',community:'public',desc:'Ключевой доступ для аудита',tags:['Аудит'],created:'2026-10-02',updated:'2026-12-15'},
+ {id:'ssh-ansible',name:'SSH · Automation',proto:'ssh',kind:'key',user:'ansible',secret:'-----BEGIN OPENSSH PRIVATE KEY-----\nAAAAB3NzaC1yc2EAAAADAQAB…\n-----END OPENSSH PRIVATE KEY-----',passphrase:'ansible-vault',enable:false,enableSecret:'',ver:'v3',auth:'SHA',priv:'AES-128',authPass:'',privPass:'',community:'public',desc:'Автоматизация Linux-хостов',tags:['PROD','Automation'],created:'2026-08-21',updated:'2026-12-18'},
+ {id:'ssh-partner',name:'SSH · Подрядчик',proto:'ssh',kind:'password',user:'contractor',secret:'Ctr#2026tmp',passphrase:'',enable:true,enableSecret:'En@ble2026',ver:'v3',auth:'SHA',priv:'AES-128',authPass:'',privPass:'',community:'public',desc:'Временный доступ, ротация 30 дней',tags:['Временный'],created:'2026-11-11',updated:'2026-12-11'},
+ {id:'snmp-v3',name:'SNMP v3 · Мониторинг',proto:'snmp',kind:'password',user:'mon_ro',secret:'',passphrase:'',enable:false,enableSecret:'',ver:'v3',auth:'SHA',priv:'AES-128',authPass:'M0n!torAuth',privPass:'M0n!torPriv',community:'public',desc:'Только чтение, authPriv',tags:['PROD','Мониторинг'],created:'2026-07-30',updated:'2026-12-16'},
+ {id:'snmp-v2',name:'SNMP v2c · Legacy',proto:'snmp',kind:'password',user:'public',secret:'',passphrase:'',enable:false,enableSecret:'',ver:'v2c',auth:'MD5',priv:'—',authPass:'',privPass:'',community:'public',desc:'Устройства без поддержки v3',tags:['Legacy'],created:'2026-05-19',updated:'2026-11-28'}
+];
+const SEED_CONN=[['dev-100','ssh','ssh-main',22],['dev-102','ssh','ssh-main',22],['dev-102','snmp','snmp-v3',161],
+ ['dev-103','ssh','ssh-svc',22],['dev-103','snmp','snmp-v3',161],['dev-104','snmp','snmp-v2',161],
+ ['dev-106','ssh','ssh-main',22],['dev-107','snmp','snmp-v2',161],['dev-108','ssh','ssh-svc',2222],
+ ['dev-110','ssh','ssh-ansible',22],['dev-111','ssh','ssh-ansible',22],['dev-111','snmp','snmp-v3',161],
+ ['dev-112','ssh','ssh-main',22],['dev-114','ssh','ssh-main',22],['dev-118','snmp','snmp-v3',161],
+ ['dev-120','ssh','ssh-partner',2222],['dev-122','ssh','ssh-ansible',22],['dev-122','snmp','snmp-v3',161],
+ ['dev-124','ssh','ssh-main',22],['dev-125','ssh','ssh-svc',22],['dev-127','ssh','ssh-ansible',22]];
+const DEF_IDS=[0,1,2,4,5,6,7,9,13,15,18,19].map(i=>'dev-'+(100+i));
+
+/* ============ STATE ============ */
+const BLANK={name:'',proto:'ssh',kind:'password',user:'',secret:'',passphrase:'',enable:false,enableSecret:'',
+  ver:'v3',auth:'SHA',priv:'AES-128',authPass:'',privPass:'',community:'public',desc:'',tags:[]};
+const S={devices:seedDevices(),profiles:clone(SEED_PROFILES),b:null,run:0,timers:[],
+  showSecret:{},touched:{},submitted:false,console:[],leftW:380};
+function seedConn(){SEED_CONN.forEach(c=>{const d=S.devices.find(x=>x.id===c[0]);if(!d)return;
+  const p=S.profiles.find(x=>x.id===c[2]);const ip=d.ips.find(i=>i.kind==='management')||d.ips.find(i=>i.primary);
+  d.conn[c[1]]={profile:c[2],ipId:ip.id,custom:null,port:c[3],user:p?p.user:'',updated:'2026-12-17'};});}
+seedConn();
+const LS='efros-connect-only-v8';
+function save(){try{localStorage.setItem(LS,JSON.stringify({d:S.devices,p:S.profiles,w:S.leftW}));}catch(e){}}
+(function load(){try{const r=localStorage.getItem(LS);if(!r)return;const o=JSON.parse(r);
+  if(o&&Array.isArray(o.d)&&o.d.length&&o.d[0].ips)S.devices=o.d;
+  if(o&&Array.isArray(o.p)&&o.p.length)S.profiles=o.p;
+  if(o&&o.w)S.leftW=clamp(o.w,300,470);}catch(e){}})();
+const dev=id=>S.devices.find(d=>d.id===id);
+const prof=id=>S.profiles.find(p=>p.id===id);
+const pname=id=>{const p=prof(id);return p?p.name:'Новый профиль';};
+const pshort=id=>{const p=prof(id);return p?p.name.replace(/^(SSH|SNMP)\s·\s/,''):'новый';};
+const primaryIp=d=>d.ips.find(i=>i.primary)||d.ips[0];
+const mgmtIp=d=>d.ips.find(i=>i.kind==='management')||primaryIp(d);
+const boundCount=pid=>S.devices.filter(d=>['ssh','snmp'].some(k=>d.conn[k]&&d.conn[k].profile===pid)).length;
+
+/* ============ TOASTS / OVERLAYS ============ */
+let tseq=0;
+function toast(msg,sub,kind,opt){
+  opt=opt||{};const w=$('#toasts');while(w.children.length>2)w.firstChild.remove();
+  const id='t'+(++tseq),life=opt.undo?9000:(opt.details?9000:4200);
+  const col=kind==='bad'?'var(--bad)':kind==='warn'?'var(--warn)':kind==='info'?'var(--info)':'var(--ok)';
+  const ic=kind==='bad'||kind==='warn'?'i-alert':kind==='info'?'i-info':'i-check';
+  const n=document.createElement('div');n.className='toast';n.id=id;
+  n.innerHTML='<div class="tin"><svg class="i" style="color:'+col+';margin-top:2px"><use href="#'+ic+'"/></svg>'+
+    '<div style="flex:1;min-width:0"><div class="msg">'+esc(msg)+'</div>'+(sub?'<div class="sb">'+esc(sub)+'</div>':'')+
+    (opt.details?'<button class="btn sm ghost" style="margin-top:6px;padding:0;height:20px" data-act="tdet" data-tid="'+id+'">Подробнее</button>':'')+'</div>'+
+    (opt.undo?'<button class="btn sm" data-act="undo" data-tid="'+id+'"><svg class="i sm"><use href="#i-undo"/></svg>Отменить</button>':'')+
+    '<button class="ibtn" data-act="tclose" data-tid="'+id+'" aria-label="Закрыть"><svg class="i sm"><use href="#i-x"/></svg></button></div>'+
+    (opt.details?'<div class="tdet" id="det-'+id+'" hidden>'+opt.details+'</div>':'')+
+    '<div class="tbar"><i style="animation-duration:'+life+'ms;background:'+(kind==='bad'?'var(--ch-bad)':kind==='warn'?'var(--ch-warn)':'var(--ch-ind)')+'"></i></div>';
+  w.appendChild(n);if(opt.undo)n._undo=opt.undo;n._t=setTimeout(()=>tclose(id),life);}
+function tclose(id){const n=document.getElementById(id);if(!n)return;clearTimeout(n._t);n.classList.add('out');setTimeout(()=>n.remove(),200);}
+let panel=null,modal=null,drawer=null;
+function closePanel(){if(!panel)return;document.removeEventListener('scroll',repos,true);window.removeEventListener('resize',repos);panel.node.remove();panel=null;}
+function repos(){if(!panel)return;const r=panel.anchor.getBoundingClientRect(),n=panel.node,w=Math.min(340,window.innerWidth-20);
+  n.style.width=w+'px';const h=n.offsetHeight;let left=clamp(r.left,10,window.innerWidth-w-10),top=r.bottom+8;
+  if(top+h>window.innerHeight-10){const up=r.top-h-8;top=up>62?up:clamp(window.innerHeight-h-10,62,window.innerHeight-h-10);}
+  n.style.left=left+'px';n.style.top=top+'px';}
+function openPanel(o){
+  closePanel();const n=document.createElement('div');n.className='anchor';n.setAttribute('role','dialog');n.setAttribute('aria-label',o.title);
+  n.innerHTML='<div class="ahead"><svg class="i sm" style="color:'+(o.color||'var(--ch-cyan)')+'"><use href="#'+(o.icon||'i-key')+'"/></svg><h4>'+esc(o.title)+'</h4>'+
+    '<span class="w">340 px</span><button class="ibtn" data-act="pclose" aria-label="Закрыть"><svg class="i sm"><use href="#i-x"/></svg></button></div>'+o.body+(o.foot||'');
+  $('#layers').appendChild(n);panel={node:n,anchor:o.anchor,data:o.data||{}};repos();
+  document.addEventListener('scroll',repos,true);window.addEventListener('resize',repos);
+  if(o.mount)o.mount(n);
+  const f=$('[data-autofocus]',n);if(f)setTimeout(()=>f.focus(),20);
+  return n;}
+function listPanel(o){
+  const items=o.items,sel=new Set(o.selected||[]);
+  const body='<div class="asearch"><div class="field" style="width:100%"><svg class="i sm"><use href="#i-search"/></svg>'+
+    '<input class="inp ico" data-autofocus id="pql" placeholder="'+esc(o.placeholder||'Поиск…')+'" autocomplete="off"></div></div><div class="alist" id="plist"></div>';
+  const foot='<div class="afoot"><span class="n" id="pcount"></span>'+(o.extra?'<button class="btn sm ghost" data-act="pextra">'+esc(o.extra)+'</button>':'')+
+    '<button class="btn sm primary" data-act="papply" style="margin-left:auto"><span class="chip" style="width:16px;height:16px;margin:0"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></span>Применить</button></div>';
+  return openPanel({anchor:o.anchor,title:o.title,icon:o.icon,color:o.color,body,foot,mount:nn=>{
+    const q=$('#pql',nn);
+    const paint=()=>{const f=q.value.toLowerCase(),list=items.filter(i=>!f||(i.name+' '+(i.sub||'')).toLowerCase().includes(f));
+      $('#plist',nn).innerHTML=list.length?list.map(i=>{const on=sel.has(i.id);
+        return '<button class="aitem" data-act="ptoggle" data-id="'+esc(i.id)+'">'+(o.radio?'<span class="radio'+(on?' on':'')+'"></span>':'<span class="cbx'+(on?' on':'')+'"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></span>')+
+        (i.color?'<span class="dot" style="background:'+i.color+'"></span>':'')+
+        '<span style="min-width:0;flex:1"><span class="nm">'+esc(i.name)+'</span>'+(i.sub?'<br><span class="sb">'+esc(i.sub)+'</span>':'')+'</span>'+
+        (i.right?'<span class="badge">'+esc(i.right)+'</span>':'')+'</button>';}).join('')
+        :'<div class="empty" style="padding:20px"><svg class="i"><use href="#i-search"/></svg><div>Ничего не найдено</div></div>';
+      $('#pcount',nn).textContent=o.radio?('Выбрано: '+(sel.size?(items.find(i=>sel.has(i.id))||{}).name:'—')):('Выбрано '+sel.size+' из '+items.length);};
+    q.addEventListener('input',paint);
+    q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closePanel();o.onApply(Array.from(sel));}});
+    nn._paint=paint;nn._sel=sel;nn._radio=!!o.radio;nn._apply=()=>{closePanel();o.onApply(Array.from(sel));};nn._extra=o.onExtra;paint();}});}
+function openModal(o){
+  closeModal();const sc=document.createElement('div');sc.className='scrim';sc.dataset.act='m-cancel';
+  const n=document.createElement('div');n.className='modal';n.setAttribute('role','dialog');n.setAttribute('aria-modal','true');
+  n.innerHTML='<div class="mhead"><svg class="i lg" style="color:'+(o.color||'var(--bad)')+'"><use href="#'+(o.icon||'i-alert')+'"/></svg><h3>'+esc(o.title)+'</h3>'+
+    '<button class="ibtn" style="margin-left:auto" data-act="m-cancel" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>'+
+    '<div class="mbody">'+o.body+'</div><div class="mfoot">'+o.foot+'</div>';
+  $('#layers').appendChild(sc);$('#layers').appendChild(n);modal={node:n,scrim:sc,data:o.data||{}};
+  const f=$('[data-autofocus]',n);if(f)setTimeout(()=>f.focus(),30);}
+function closeModal(){if(!modal)return;modal.node.remove();modal.scrim.remove();modal=null;}
+function closeDrawer(){if(drawer){drawer.remove();drawer=null;}}
+function openDrawer(title,body,head){
+  closeDrawer();const n=document.createElement('aside');n.className='drawer';n.setAttribute('aria-label',title);
+  n.innerHTML='<div class="dhead"><svg class="i" style="color:var(--ch-cyan)"><use href="#i-server"/></svg><h3 style="font-size:14px">'+esc(title)+'</h3>'+
+    '<div style="margin-left:auto;display:flex;gap:6px;align-items:center">'+(head||'')+'<button class="ibtn" data-act="dclose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div></div><div class="dbody">'+body+'</div>';
+  $('#layers').appendChild(n);drawer=n;}
+
+/* ============ MODEL ============ */
+function newBind(ids,proto){
+  const ov={};ids.forEach(id=>{const d=dev(id);ov[id]={inc:true,ipId:(mgmtIp(d)||{}).id,nat:d.nat||'',port:proto==='ssh'?22:161};});
+  return {proto,ids:ids.slice(),ov,mode:'profile',profileId:proto==='ssh'?'ssh-main':'snmp-v3',editId:null,newPid:null,
+    man:Object.assign(clone(BLANK),{proto}),more:false,ipPolicy:'mgmt',portMode:'common',portFill:proto==='ssh'?22:161,
+    timeout:10,retries:2,precheck:true,fallback:false,conflict:'replace',
+    q:'',filter:'all',phase:'idle',res:{},att:{},test:null,testing:false,snapshot:null,snapProfiles:null};}
+function scope(){return S.b.ids.map(dev).filter(Boolean);}
+function hasConn(d){return !!d.conn[S.b.proto];}
+function conflicts(){return scope().filter(hasConn);}
+function skipped(){const b=S.b;return scope().filter(d=>!b.ov[d.id].inc||(b.conflict==='skip'&&hasConn(d)));}
+function activeScope(){const b=S.b;return scope().filter(d=>b.ov[d.id].inc&&!(b.conflict==='skip'&&hasConn(d)));}
+function targetOf(d){
+  const b=S.b,o=b.ov[d.id];
+  if(b.ipPolicy==='nat')return {addr:(o.nat||'').trim(),ip:null,custom:true};
+  const ip=b.ipPolicy==='manual'?(d.ips.find(x=>x.id===o.ipId)||mgmtIp(d)):(b.ipPolicy==='mgmt'?mgmtIp(d):primaryIp(d));
+  return {addr:ip?ip.addr:'',ip,custom:false};}
+function portOf(d){const b=S.b;return b.portMode==='common'?b.portFill:(+b.ov[d.id].port||0);}
+function draftPid(){const b=S.b;return b.mode==='profile'?b.profileId:(b.editId||b.newPid||null);}
+function bindLabel(){const b=S.b,pid=draftPid();return pid?pshort(pid):(b.man.name.trim()||'новый профиль');}
+function bindStats(){
+  const b=S.b,pid=draftPid(),inc=activeScope();
+  return {pid,inc:inc.length,
+    already:inc.filter(d=>hasConn(d)&&pid&&d.conn[b.proto].profile===pid).length,
+    switchFrom:inc.filter(d=>hasConn(d)&&d.conn[b.proto].profile&&d.conn[b.proto].profile!==pid).length,
+    fresh:inc.filter(d=>!hasConn(d)).length,excluded:skipped().length};}
+function manErr(k){
+  const b=S.b,m=b.man;
+  if(k==='name'){if(!m.name.trim())return 'Укажите название профиля';
+    if(S.profiles.some(p=>p.name.toLowerCase()===m.name.trim().toLowerCase()&&p.id!==b.editId))return 'Название уже занято';}
+  if(k==='user'&&b.proto==='ssh'&&!m.user.trim())return 'Укажите пользователя';
+  if(k==='user'&&b.proto==='snmp'&&m.ver==='v3'&&!m.user.trim())return 'Укажите пользователя';
+  if(k==='secret'&&b.proto==='ssh'&&!m.secret.trim())return m.kind==='key'?'Вставьте приватный ключ':'Укажите пароль';
+  if(k==='secret'&&b.proto==='snmp'&&m.ver==='v3'&&!m.authPass.trim())return 'Укажите пароль аутентификации';
+  if(k==='privPass'&&b.proto==='snmp'&&m.ver==='v3'&&m.priv!=='—'){
+    if(!m.privPass.trim())return 'Укажите пароль шифрования';
+    if(m.privPass===m.authPass)return 'Должен отличаться от пароля аутентификации';}
+  if(k==='community'&&b.proto==='snmp'&&m.ver!=='v3'&&!m.community.trim())return 'Укажите community';
+  if(k==='enableSecret'&&m.enable&&!m.enableSecret.trim())return 'Укажите пароль enable';
+  return '';}
+function manKeys(){
+  const b=S.b,m=b.man,ks=['name'];
+  if(b.proto==='ssh'){ks.push('user','secret');if(m.enable)ks.push('enableSecret');}
+  else{if(m.ver==='v3'){ks.push('user','secret');if(m.priv!=='—')ks.push('privPass');}else ks.push('community');}
+  return ks;}
+function blockers(){
+  const b=S.b,out=[];
+  if(!activeScope().length)out.push('Нет устройств к применению');
+  if(b.mode==='profile'&&!b.profileId)out.push('Выберите профиль');
+  if(b.mode==='new'){const bad=manKeys().map(manErr).filter(Boolean);if(bad.length)out.push(bad[0]);}
+  const bp=activeScope().filter(d=>{const p=portOf(d);return !(p>=1&&p<=65535);});
+  if(bp.length)out.push('Некорректный порт у '+bp.length+' устройств');
+  if(activeScope().some(d=>!targetOf(d).addr))out.push('Не задан адрес подключения');
+  return out;}
+function strength(v){if(!v)return 0;let s=0;if(v.length>=8)s++;if(v.length>=14)s++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))s++;if(/\d/.test(v))s++;if(/[^\w]/.test(v))s++;return Math.min(4,s);}
+function moreCount(){const b=S.b;let n=2;if(b.proto==='ssh'&&b.man.kind==='key')n++;return n;}
+
+/* ============ LEFT ============ */
+function renderLeft(){
+  const b=S.b,creating=b.mode==='new';
+  const l=$('#left');l.classList.toggle('creating',creating);
+  let h='<div class="colhead"><span class="cn">1</span><h3>'+(creating?(b.editId?'Правка профиля':'Новый профиль'):'Профиль аутентификации')+'</h3>'+
+    '<div class="rt"><span class="badge '+(b.proto==='ssh'?'info':'pur')+'">'+b.proto.toUpperCase()+'</span></div></div>';
+  h+='<div class="lhead"><div class="seg wide">'+
+      '<button class="'+(b.mode==='profile'?'on':'')+'" data-act="b-mode" data-v="profile"><svg class="i sm"><use href="#i-file"/></svg>Готовый профиль</button>'+
+      '<button class="'+(creating?'on':'')+'" data-act="b-mode" data-v="new"><svg class="i sm"><use href="#i-plus"/></svg>'+(b.editId?'Править':'Новый профиль')+'</button>'+
+    '</div><div class="meterline" id="hMeter"><span>форма —</span><span class="mb"><i style="width:0"></i></span><span class="st2">—</span></div></div>';
+  h+='<div class="lbody" id="lbody">';
+  h+='<div class="lsec"><div class="lh"><span class="li"><svg class="i sm"><use href="#i-lock"/></svg></span><h4>Учётные данные</h4><span class="rn">без порта</span></div>';
+  if(b.mode==='profile'){
+    const p=prof(b.profileId);
+    h+='<button class="pickfield" data-act="b-pick"><svg class="i sm" style="color:var(--ch-pur)"><use href="#i-key"/></svg>'+
+      '<span style="min-width:0"><span style="font-size:12.5px;color:var(--txt);display:block;overflow:hidden;text-overflow:ellipsis">'+(p?esc(p.name):'Выберите профиль')+'</span>'+
+      '<span class="mono" style="font-size:9.5px;color:var(--label)">'+(p?esc(p.user)+' · '+(p.proto==='ssh'?(p.kind==='key'?'ключ':'пароль'):p.ver)+' · '+boundCount(p.id)+' устр.':'якорная панель 340 px')+'</span></span><span class="cnt">340 px</span></button>';
+    if(p)h+='<div class="psum">'+
+      [['Пользователь',p.proto==='snmp'&&p.ver!=='v3'?p.community:p.user],
+       ['Тип входа',p.proto==='ssh'?(p.kind==='key'?'по ключу':'по паролю'):(p.ver==='v3'?p.auth+' / '+p.priv:'community')],
+       ['Enable',p.proto==='ssh'?(p.enable?'включён':'выключен'):'—'],
+       ['Описание',p.desc||'—'],['Порт','задаётся у устройства']]
+      .map(r=>'<div class="r"><span class="k">'+r[0]+'</span><span class="v'+(r[0]==='Пользователь'?' mono':'')+'">'+esc(r[1])+'</span></div>').join('')+'</div>'+
+      '<div class="pair" style="margin-top:7px"><button class="btn sm" data-act="b-editprof" data-id="'+p.id+'"><svg class="i sm"><use href="#i-edit"/></svg>Править</button>'+
+      '<button class="btn sm danger" data-act="p-del" data-id="'+p.id+'"><svg class="i sm"><use href="#i-trash"/></svg>Удалить</button></div>';
+    else h+='<div class="note" style="margin-top:8px"><svg class="i" style="color:var(--info)"><use href="#i-info"/></svg><span>Профилей по этому протоколу нет. Создайте новый — он сохранится и привяжется к устройствам.</span></div>';
+  }else{
+    const m=b.man;
+    h+=mf('name','Название профиля','<input class="inp'+(merr('name')?' bad':'')+'" data-m="name" value="'+esc(m.name)+'" placeholder="SSH · Ночной сбор" autocomplete="off">',1);
+    if(b.proto==='ssh'){
+      h+='<div class="pair wide1" style="margin-bottom:7px">'+
+        '<div class="f" style="margin:0"><label>Тип входа</label><div class="seg wide">'+
+          '<button class="'+(m.kind==='password'?'on':'')+'" data-act="b-kind" data-v="password"><svg class="i sm"><use href="#i-lock"/></svg>Пароль</button>'+
+          '<button class="'+(m.kind==='key'?'on':'')+'" data-act="b-kind" data-v="key"><svg class="i sm"><use href="#i-key"/></svg>Ключ</button></div></div>'+
+        '<div class="f" style="margin:0"><label>Enable</label><button class="trow" data-act="b-toggle" data-k="enable" style="height:26px"><span class="switch'+(m.enable?' on':'')+'"></span>'+(m.enable?'Вкл':'Выкл')+'</button></div></div>';
+      h+=mf('user','Имя пользователя','<input class="inp mono'+(merr('user')?' bad':'')+'" data-m="user" value="'+esc(m.user)+'" placeholder="efros_night" autocomplete="off">',1);
+      if(m.kind==='key'){
+        h+=mf('secret','Приватный ключ','<textarea class="inp'+(merr('secret')?' bad':'')+'" data-m="secret" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" spellcheck="false">'+esc(m.secret)+'</textarea>'+
+          '<button class="btn sm ghost" data-act="b-paste" style="margin-top:4px"><svg class="i sm"><use href="#i-copy"/></svg>Вставить из буфера</button>',1);
+      }else{
+        h+=mf('secret','Пароль','<div class="secretwrap"><input class="inp'+(merr('secret')?' bad':'')+'" type="'+(S.showSecret.secret?'text':'password')+'" data-m="secret" value="'+esc(m.secret)+'" placeholder="••••••••" autocomplete="new-password">'+eyeBtn('secret')+'</div>'+
+          (m.secret?'<div class="meter">'+[0,1,2,3].map(i=>'<i style="background:'+(i<strength(m.secret)?(strength(m.secret)<2?'var(--ch-bad)':strength(m.secret)<3?'var(--ch-warn)':'var(--ch-ok)'):'var(--surface2)')+'"></i>').join('')+'</div>':''),1);
+      }
+      if(m.enable)h+=mf('enableSecret','Пароль enable','<div class="secretwrap"><input class="inp'+(merr('enableSecret')?' bad':'')+'" type="'+(S.showSecret.enableSecret?'text':'password')+'" data-m="enableSecret" value="'+esc(m.enableSecret)+'" autocomplete="new-password">'+eyeBtn('enableSecret')+'</div>',1);
+    }else{
+      h+='<div class="f"><label>Версия SNMP</label><div class="seg wide">'+['v1','v2c','v3'].map(v=>'<button class="'+(m.ver===v?'on':'')+'" data-act="b-ver" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>';
+      if(m.ver==='v3'){
+        h+=mf('user','Пользователь','<input class="inp mono'+(merr('user')?' bad':'')+'" data-m="user" value="'+esc(m.user)+'" placeholder="mon_ro" autocomplete="off">',1);
+        h+='<div class="pair" style="margin-bottom:7px">'+
+          '<div class="f" style="margin:0"><label>Аутентификация</label><select class="inp" data-m="auth">'+['MD5','SHA'].map(v=>'<option'+(m.auth===v?' selected':'')+'>'+v+'</option>').join('')+'</select></div>'+
+          '<div class="f" style="margin:0"><label>Шифрование</label><select class="inp" data-m="priv">'+['—','DES','AES-128'].map(v=>'<option value="'+v+'"'+(m.priv===v?' selected':'')+'>'+(v==='—'?'Нет':v)+'</option>').join('')+'</select></div></div>';
+        h+=mf('secret','Пароль аутентификации','<div class="secretwrap"><input class="inp'+(merr('secret')?' bad':'')+'" type="'+(S.showSecret.secret?'text':'password')+'" data-m="authPass" value="'+esc(m.authPass)+'" autocomplete="new-password">'+eyeBtn('secret')+'</div>',1);
+        if(m.priv!=='—')h+=mf('privPass','Пароль шифрования','<div class="secretwrap"><input class="inp'+(merr('privPass')?' bad':'')+'" type="'+(S.showSecret.privPass?'text':'password')+'" data-m="privPass" value="'+esc(m.privPass)+'" autocomplete="new-password">'+eyeBtn('privPass')+'</div>',1);
+      }else h+=mf('community','Community','<input class="inp mono'+(merr('community')?' bad':'')+'" data-m="community" value="'+esc(m.community)+'" placeholder="public" autocomplete="off">',1);
+    }
+    if(b.more){
+      if(b.proto==='ssh'&&m.kind==='key')
+        h+=mf('passphrase','Passphrase','<div class="secretwrap"><input class="inp" type="'+(S.showSecret.passphrase?'text':'password')+'" data-m="passphrase" value="'+esc(m.passphrase)+'" placeholder="если ключ защищён" autocomplete="new-password">'+eyeBtn('passphrase')+'</div>',0);
+      h+='<div class="f"><label>Описание <span class="opt">необяз.</span></label><input class="inp" data-m="desc" value="'+esc(m.desc)+'" placeholder="Коммутаторы филиалов" autocomplete="off"></div>';
+      h+='<div class="f"><label>Теги <span class="opt">необяз.</span></label><div class="tagbox">'+
+        m.tags.map(t=>'<span class="tagpill">'+esc(t)+'<button class="ibtn" style="width:15px;height:15px" data-act="b-tagdel" data-t="'+esc(t)+'" aria-label="Удалить тег"><svg class="i sm" style="width:9px;height:9px"><use href="#i-x"/></svg></button></span>').join('')+
+        '<input id="btag" placeholder="'+(m.tags.length?'ещё…':'PROD, Ночной')+'" autocomplete="off"></div></div>';
+      h+='<button class="disclose" data-act="b-more"><svg class="i sm"><use href="#i-up"/></svg>Свернуть дополнительные поля</button>';
+    }else{
+      h+='<button class="disclose" data-act="b-more"><svg class="i sm"><use href="#i-down"/></svg>'+(b.proto==='ssh'&&m.kind==='key'?'Passphrase, описание, теги':'Описание и теги')+'<span class="n">'+moreCount()+' скрыто</span></button>';
+    }
+  }
+  h+='</div>';
+  h+='<div class="lsec"><div class="lh"><span class="li"><svg class="i sm"><use href="#i-net"/></svg></span><h4>Адресация и порт</h4><span class="rn">у устройства</span></div>'+
+    '<div class="pair wide1" style="margin-bottom:7px">'+
+      '<div class="f" style="margin:0"><label>IP подключения</label><select class="inp" data-b="ipPolicy">'+
+        [['mgmt','Управляющий'],['primary','Основной'],['manual','По устройству'],['nat','Внешний (NAT)']].map(o=>'<option value="'+o[0]+'"'+(b.ipPolicy===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
+      '<div class="f" style="margin:0"><label>Порт</label><div class="stepper"><button data-act="b-port" data-d="-1" aria-label="Уменьшить порт">−</button><input class="mono" data-b="portFill" value="'+b.portFill+'" inputmode="numeric" aria-label="Порт"><button data-act="b-port" data-d="1" aria-label="Увеличить порт">+</button></div></div>'+
+    '</div>'+
+    '<div class="pair" style="margin-bottom:7px">'+
+      '<div class="f" style="margin:0"><label>Заполнение порта</label><div class="seg wide"><button class="'+(b.portMode==='common'?'on':'')+'" data-act="b-portmode" data-v="common">Общий</button>'+
+        '<button class="'+(b.portMode==='per'?'on':'')+'" data-act="b-portmode" data-v="per">Свой</button></div></div>'+
+      '<div class="f" style="margin:0"><label>Таймаут / попытки</label><div style="display:flex;gap:6px">'+
+        '<div class="stepper" style="flex:1"><button data-act="b-num" data-k="timeout" data-d="-1" aria-label="Таймаут меньше">−</button><input class="mono" data-b="timeout" value="'+b.timeout+'" inputmode="numeric" aria-label="Таймаут"><button data-act="b-num" data-k="timeout" data-d="1" aria-label="Таймаут больше">+</button></div>'+
+        '<div class="stepper" style="flex:1"><button data-act="b-num" data-k="retries" data-d="-1" aria-label="Попыток меньше">−</button><input class="mono" data-b="retries" value="'+b.retries+'" inputmode="numeric" aria-label="Попытки"><button data-act="b-num" data-k="retries" data-d="1" aria-label="Попыток больше">+</button></div></div></div>'+
+    '</div>'+
+    '<div class="pair"><button class="trow" data-act="b-toggle" data-k="precheck"><span class="switch'+(b.precheck?' on':'')+'"></span>Проверять доступ</button>'+
+    '<button class="trow" data-act="b-toggle" data-k="fallback"><span class="switch'+(b.fallback?' on':'')+'"></span>Резервный IP</button></div>'+
+    '<div class="fh" style="margin-top:5px">Порт заполняет строки справа и сохраняется в подключении каждого устройства.</div></div>';
+  h+='<div class="spacer"></div><div class="lstatus" id="lstatus">'+statusHTML()+'</div>';
+  h+='</div>';
+  h+='<div class="lfoot">';
+  if(creating){
+    const errs=manKeys().map(manErr).filter(Boolean).length;
+    h+='<span class="hint" id="lfootHint">'+(errs?'<span style="color:var(--bad)">'+errs+' пол'+(errs===1?'е':'я')+' не заполнено</span>':'Профиль готов')+'</span>'+
+      '<div style="margin-left:auto;display:flex;gap:6px">'+
+      '<button class="btn sm" data-act="b-canceledit">Отмена</button>'+
+      '<button class="btn primary" data-act="b-saveprof"><span class="chip"><svg class="i sm"><use href="#i-check"/></svg></span>'+(b.editId?'Сохранить':'Создать профиль')+'</button></div>';
+  }else{
+    h+='<span class="hint">Ротация пароля — без обхода устройств</span>'+
+      '<div style="margin-left:auto;display:flex;gap:6px">'+
+      '<button class="btn sm" data-act="b-newprof"><svg class="i sm"><use href="#i-plus"/></svg>Новый</button>'+
+      '<button class="btn primary" data-act="b-test"'+(b.testing?' disabled':'')+'><span class="chip"><svg class="i sm"><use href="#i-bolt"/></svg></span>Проверить</button></div>';
+  }
+  h+='</div>';
+  l.innerHTML=h;measureForm();
+  function merr(k){return (S.touched[k]||S.submitted)?manErr(k):'';}
+  function mf(k,label,ctl,req){const e=merr(k);
+    return '<div class="f"><label>'+label+(req?'<span class="req">*</span>':'<span class="opt">необяз.</span>')+'</label>'+ctl+
+      '<div class="fe" data-merr="'+k+'"'+(e?'':' hidden')+'><svg class="i sm"><use href="#i-alert"/></svg>'+esc(e||'')+'</div></div>';}
+  function eyeBtn(k){return '<button class="ibtn" data-act="b-eye" data-k="'+k+'" data-tip="'+(S.showSecret[k]?'Скрыть':'Показать')+'" aria-label="Показать или скрыть"><svg class="i sm"><use href="#'+(S.showSecret[k]?'i-eyeoff':'i-eye')+'"/></svg></button>';}
+}
+function statusHTML(){
+  const b=S.b;let h='';
+  if(conflicts().length){
+    h+='<div class="note warn"><svg class="i" style="color:var(--warn)"><use href="#i-alert"/></svg><span>'+
+      '<b style="color:var(--txt)">У '+conflicts().length+' из '+scope().length+' уже есть '+b.proto.toUpperCase()+'.</b> '+
+      esc({replace:'Заменить и перевязать',keep:'Оставить текущие',skip:'Пропустить'}[b.conflict])+
+      ' <button class="btn sm ghost" style="height:19px;padding:0 4px" data-act="b-conflict">изменить</button></span></div>';
+  }
+  if(b.testing)h+='<div class="note"><span class="spin"></span><span>Проверяем связь на выборке устройств…</span></div>';
+  else if(b.test){
+    const ok=b.test.filter(t=>t.ok).length;
+    h+='<div class="note '+(ok===b.test.length?'ok':'warn')+'"><svg class="i" style="color:'+(ok===b.test.length?'var(--ok)':'var(--warn)')+'"><use href="#'+(ok===b.test.length?'i-check':'i-alert')+'"/></svg><span>'+
+      '<b style="color:var(--txt)">Проверка связи: '+ok+' из '+b.test.length+'</b><div style="margin-top:4px">'+
+      b.test.map(t=>'<div style="display:flex;gap:6px;align-items:flex-start;padding:1px 0"><span class="dot" style="background:'+(t.ok?'var(--ok)':'var(--bad)')+';margin-top:5px"></span>'+
+        '<span><span class="mono" style="color:var(--txt)">'+esc(t.name)+'</span> — '+esc(t.msg)+'</span></div>').join('')+'</div></span></div>';
+  }
+  if(S.console.length)h+='<div class="console" id="console">'+S.console.map(l=>'<div class="ln"><span class="t">'+esc(l.t)+'</span><span style="color:'+l.c+'">'+esc(l.m)+'</span></div>').join('')+'</div>';
+  return h;
+}
+function paintStatus(){const n=$('#lstatus');if(n){n.innerHTML=statusHTML();const c=$('#console');if(c)c.scrollTop=c.scrollHeight;measureForm();}}
+function measureForm(){
+  requestAnimationFrame(()=>{
+    const body=$('#lbody'),m=$('#hMeter');if(!body||!m)return;
+    const need=body.scrollHeight,avail=body.clientHeight,over=need>avail+2;
+    m.children[0].textContent='форма '+need+' / '+avail+' px';
+    const bar=m.querySelector('.mb i');bar.style.width=clamp(Math.round(need/Math.max(1,avail)*100),0,100)+'%';
+    bar.style.background=over?'var(--ch-warn)':'var(--ch-ok)';
+    const st=m.querySelector('.st2');st.textContent=over?'скролл':'без скролла';st.classList.toggle('warn',over);
+    layoutBadge();
+  });
+}
+function layoutBadge(){
+  const l=$('#left'),r=$('#right'),d=$('#layoutDims'),t=$('#layoutTxt');if(!l||!r||!d)return;
+  const stacked=getComputedStyle($('#split')).gridTemplateColumns.split(' ').length<3;
+  t.textContent=stacked?'1 колонка':'2 колонки';
+  d.textContent=stacked?' · мобильный':' · '+Math.round(l.getBoundingClientRect().width)+' / '+Math.round(r.getBoundingClientRect().width)+' px';
+}
+
+/* ============ RIGHT ============ */
+function renderBindStrip(){
+  const b=S.b,s=bindStats();
+  $('#bindStrip').innerHTML='<span class="pic"><svg class="i"><use href="#'+(b.proto==='ssh'?'i-plug':'i-ring')+'"/></svg></span>'+
+    '<span style="min-width:0"><span style="font-size:12.5px;color:var(--txt);font-weight:600">Привязка: '+esc(draftPid()?pname(draftPid()):(b.man.name||'новый профиль'))+'</span><br>'+
+    '<span class="hint">'+(b.mode==='new'&&!draftPid()?'профиль создастся при применении · ':'')+'порт у каждого устройства свой</span></span>'+
+    '<div style="display:flex;gap:5px;flex-wrap:wrap">'+
+      '<span class="bc" data-tip="Получат привязку"><span class="dot" style="background:var(--ch-ind)"></span>привязать <b>'+s.inc+'</b></span>'+
+      '<span class="bc" data-tip="Уже на этом профиле"><span class="dot" style="background:var(--ch-ok)"></span>уже <b>'+s.already+'</b></span>'+
+      '<span class="bc" data-tip="Сейчас на другом профиле"><span class="dot" style="background:var(--ch-warn)"></span>сменят <b>'+s.switchFrom+'</b></span>'+
+      '<span class="bc" data-tip="Подключения не было"><span class="dot" style="background:var(--ch-cyan)"></span>впервые <b>'+s.fresh+'</b></span>'+
+      (s.excluded?'<span class="bc" data-tip="Исключены или пропущены"><span class="dot" style="background:var(--muted)"></span>пропуск <b>'+s.excluded+'</b></span>':'')+'</div>';
+}
+function renderRsum(){
+  const b=S.b,box=$('#rsum');
+  if(b.phase==='idle'){box.hidden=true;box.innerHTML='';return;}
+  const ids=b.ids.filter(id=>b.res[id]),r=ids.map(id=>b.res[id]);
+  const ok=r.filter(x=>x.s==='ok').length,bad=r.filter(x=>x.s==='fail').length,sk=r.filter(x=>x.s==='skip'||x.s==='cancel').length;
+  const done=ok+bad+sk,total=ids.length,pct=total?Math.round(done/total*100):0;
+  box.hidden=false;
+  box.innerHTML=(b.phase==='done'?ring(pct,{size:52,color:bad?'var(--ch-warn)':'var(--ch-ok)'}):'<span class="spin" style="width:20px;height:20px;border-width:3px"></span>')+
+    '<div style="min-width:150px;flex:1"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">'+
+      '<b style="color:var(--txt);font-size:13px">'+(b.phase==='running'?'Применяем и привязываем '+b.proto.toUpperCase():'Готово: привязано '+ok)+'</b>'+
+      '<span class="badge '+(b.phase==='running'?'info':(bad?'warn':'ok'))+'">'+(b.phase==='running'?'выполняется':(bad?'частично':'успешно'))+'</span>'+
+      '<span class="hint mono" id="rsCount">'+done+' / '+total+'</span></div>'+
+      '<div class="pbar" id="pbar"><span style="width:'+(ok/Math.max(1,total)*100)+'%;background:var(--ch-ok)"></span><span style="width:'+(bad/Math.max(1,total)*100)+'%;background:var(--ch-bad)"></span><span style="width:'+(sk/Math.max(1,total)*100)+'%;background:var(--surface2)"></span></div></div>'+
+    '<div class="rstats"><span class="rstat"><span class="dot" style="background:var(--ch-ok)"></span>Успешно <b id="cOk">'+ok+'</b></span>'+
+      '<span class="rstat"><span class="dot" style="background:var(--ch-bad)"></span>Ошибок <b id="cBad">'+bad+'</b></span>'+
+      '<span class="rstat"><span class="dot" style="background:var(--surface2)"></span>Пропуск <b id="cSk">'+sk+'</b></span>'+
+      '<span class="rstat"><svg class="i sm" style="color:var(--label)"><use href="#i-clock"/></svg>Осталось <b id="cLeft">'+(total-done)+'</b></span></div>';
+}
+function renderRtools(){
+  const b=S.b,A=scope(),cf=A.filter(hasConn).length,no=A.length-cf,off=A.filter(d=>d.status==='Недоступен').length;
+  $('#rCount').textContent=A.length+' шт';
+  $('#rtools').innerHTML='<div class="field" style="flex:1;min-width:130px;max-width:230px"><svg class="i sm"><use href="#i-search"/></svg><input class="inp ico" id="bq" placeholder="Поиск в выбранных…" value="'+esc(b.q)+'" autocomplete="off" style="height:28px"></div>'+
+    [['all','Все',A.length],['conf','С подключением',cf],['new','Без '+b.proto.toUpperCase(),no],['off','Недоступные',off]].map(f=>
+      '<button class="chip'+(b.filter===f[0]?' on':'')+'" data-act="b-filter" data-v="'+f[0]+'">'+f[1]+'<span class="cnt">'+f[2]+'</span></button>').join('')+
+    '<span class="hint" style="margin-left:auto">включено <b class="mono" style="color:var(--txt)">'+activeScope().length+'</b></span>';
+}
+function rows(){
+  const b=S.b;let A=scope();const q=b.q.trim().toLowerCase();
+  if(q)A=A.filter(d=>(d.name+' '+d.ips.map(i=>i.addr).join(' ')+' '+d.sub+' '+d.nat).toLowerCase().includes(q));
+  if(b.filter==='conf')A=A.filter(hasConn);
+  if(b.filter==='new')A=A.filter(d=>!hasConn(d));
+  if(b.filter==='off')A=A.filter(d=>d.status==='Недоступен');
+  return A;}
+const STMAP={wait:['Ожидание','var(--muted)','i-clock'],connect:['Соединение','var(--ch-ind)','spin'],auth:['Аутентификация','var(--ch-info)','spin'],
+  ok:['Готово','var(--ok)','i-check'],fail:['Ошибка','var(--bad)','i-alert'],skip:['Пропущено','var(--label)','i-x'],cancel:['Отменено','var(--muted)','i-x']};
+function stHTML(r){const m=STMAP[r.s];
+  return '<span class="st">'+(m[2]==='spin'?'<span class="spin"></span>':'<svg class="i sm" style="color:'+m[1]+'"><use href="#'+m[2]+'"/></svg>')+
+    '<span style="color:'+(r.s==='fail'?'var(--txt)':'var(--txt2)')+'">'+m[0]+'</span></span>';}
+function renderTable(){
+  const b=S.b,A=rows(),all=scope().length&&scope().every(d=>b.ov[d.id].inc),live=b.phase!=='idle';
+  $('#devTable').innerHTML='<thead><tr>'+
+    '<th style="width:30px"><button class="cbx'+(all?' on':'')+'" data-act="b-incall" aria-label="Включить все"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></button></th>'+
+    '<th style="width:184px">Устройство</th><th class="col-status" style="width:96px">Статус</th>'+
+    '<th style="width:178px">IP подключения</th><th style="width:72px">Порт</th>'+
+    '<th style="width:198px">Привязка · сейчас → станет</th>'+(live?'<th style="width:144px">Состояние</th>':'')+
+    '<th style="width:56px"></th></tr></thead><tbody>'+
+    (A.length?A.map(d=>{const o=b.ov[d.id],t=targetOf(d),p=portOf(d),cc=d.conn[b.proto];
+      const inc=o.inc&&!(b.conflict==='skip'&&hasConn(d));
+      const ipCell=b.ipPolicy==='nat'
+        ?'<input class="inp mono" data-natrow="'+d.id+'" value="'+esc(o.nat||'')+'" placeholder="203.0.113.10" aria-label="Внешний адрес">'
+        :'<select class="inp mono" data-iprow="'+d.id+'"'+(b.ipPolicy==='manual'?'':' disabled')+' aria-label="IP подключения">'+
+          d.ips.map(i=>'<option value="'+i.id+'"'+(t.ip&&t.ip.id===i.id?' selected':'')+'>'+esc(i.addr)+' · '+KINDS[i.kind]+'</option>').join('')+'</select>';
+      const will=inc?'<span class="badge pur">'+esc(bindLabel())+'</span>':'<span style="color:var(--muted)">без изменений</span>';
+      const r=b.res[d.id];
+      return '<tr class="'+(o.inc?'':'off')+'" id="row-'+d.id+'"><td><button class="cbx'+(o.inc?' on':'')+'" data-act="b-inc" data-id="'+d.id+'" aria-label="Включить"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></button></td>'+
+      '<td><span class="namecell"><span class="tchip"><svg class="i sm" style="width:12px;height:12px"><use href="#'+SUBICON[d.sub]+'"/></svg></span>'+
+        '<span style="min-width:0"><span class="dname">'+esc(d.name)+'</span><br><span class="dsub"><span class="dot" style="display:inline-block;width:6px;height:6px;background:'+STATC[d.status]+';margin-right:4px"></span>'+esc(d.sub)+'</span></span></span></td>'+
+      '<td class="col-status"><span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:'+STATC[d.status]+'"></span><span style="font-size:12px">'+d.status+'</span></span></td>'+
+      '<td>'+ipCell+'</td>'+
+      '<td><input class="inp mono" data-portrow="'+d.id+'" value="'+p+'"'+(b.portMode==='common'?' disabled':'')+' inputmode="numeric" aria-label="Порт">'+
+        (b.portMode==='per'&&p!==b.portFill?'<span class="ovr">своё</span>':'')+'</td>'+
+      '<td><span style="display:inline-flex;align-items:center;gap:2px">'+
+        (cc?'<span class="badge '+(b.proto==='ssh'?'info':'pur')+'" data-tip="'+esc(pname(cc.profile))+' · порт '+cc.port+'">'+esc(pshort(cc.profile))+'<span class="mono" style="color:var(--label)">:'+cc.port+'</span></span>':'<span style="color:var(--muted);font-size:12px">не привязан</span>')+
+        '<svg class="i sm arrow"><use href="#i-arrow"/></svg>'+will+'</span></td>'+
+      (live?'<td class="stcell">'+(r?stHTML(r):'')+'<div class="dsub msgcell" style="white-space:normal;max-width:144px">'+esc(r&&r.msg?r.msg:'')+'</div></td>':'')+
+      '<td><span class="rowacts"><button class="ibtn" data-act="d-menu" data-id="'+d.id+'" data-tip="Действия" aria-label="Действия"><svg class="i sm"><use href="#i-dots"/></svg></button>'+
+      '<button class="ibtn danger" data-act="b-remove" data-id="'+d.id+'" data-tip="Исключить" aria-label="Исключить"><svg class="i sm"><use href="#i-x"/></svg></button></span></td></tr>';}).join('')
+      :'<tr><td colspan="'+(live?8:7)+'"><div class="empty"><svg class="i"><use href="#i-search"/></svg><div>Нет устройств по фильтру</div><button class="btn sm" style="margin-top:9px" data-act="b-add"><svg class="i sm"><use href="#i-plus"/></svg>Добавить устройства</button></div></td></tr>')+'</tbody>';
+}
+function renderRFoot(){
+  const b=S.b,s=bindStats(),bl=blockers(),f=$('#rfoot');
+  if(b.phase==='running'){
+    f.innerHTML='<div class="stat"><span>Применение · 3 параллельных соединения'+(b.fallback?' · резервный IP':'')+'</span></div>'+
+      '<div style="margin-left:auto"><button class="btn danger" data-act="b-cancel"><svg class="i sm"><use href="#i-x"/></svg>Остановить</button></div>';return;}
+  if(b.phase==='done'){
+    const r=Object.values(b.res),ok=r.filter(x=>x.s==='ok').length,bad=r.filter(x=>x.s==='fail').length;
+    f.innerHTML='<div class="stat"><span>Привязано: <b>'+ok+'</b></span><span>Ошибок: <b>'+bad+'</b></span><span>Профиль: <b>'+esc(bindLabel())+'</b></span></div>'+
+      '<div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">'+
+      (bad?'<button class="btn" data-act="b-retry"><svg class="i sm"><use href="#i-refresh"/></svg>Повторить '+bad+'</button>':'')+
+      '<button class="btn" data-act="b-report"><svg class="i sm"><use href="#i-dl"/></svg>Отчёт</button>'+
+      '<button class="btn primary" data-act="b-reset"><span class="chip"><svg class="i sm"><use href="#i-check"/></svg></span>Готово</button></div>';return;}
+  f.innerHTML='<div class="stat"><span>К применению: <b>'+s.inc+'</b></span><span>Пропуск: <b>'+s.excluded+'</b></span>'+
+    (bl.length?'<span style="color:var(--bad);display:flex;align-items:center;gap:5px"><svg class="i sm"><use href="#i-alert"/></svg>'+esc(bl[0])+'</span>':'')+'</div>'+
+    '<div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button class="btn" data-act="b-test"'+(b.testing?' disabled':'')+'><svg class="i sm"><use href="#i-bolt"/></svg>Проверить связь</button>'+
+    '<button class="btn primary" data-act="b-apply"'+(bl.length?' disabled data-tip="'+esc(bl[0])+'"':'')+'><span class="chip"><svg class="i sm"><use href="#i-play"/></svg></span>Применить и привязать · '+s.inc+'</button></div>';
+}
+function renderAll(){
+  const b=S.b;if(!b)return;
+  document.documentElement.style.setProperty('--leftw',S.leftW+'px');
+  $('#bProto').innerHTML=[['ssh','SSH','i-plug'],['snmp','SNMP','i-ring']].map(p=>'<button class="'+(b.proto===p[0]?'on':'')+'" data-act="b-proto" data-v="'+p[0]+'"><svg class="i sm"><use href="#'+p[2]+'"/></svg>'+p[1]+'</button>').join('');
+  renderLeft();renderBindStrip();renderRsum();renderRtools();renderTable();renderRFoot();layoutBadge();
+}
+function softRefresh(){renderBindStrip();renderRtools();renderTable();renderRFoot();paintStatus();}
+
+/* ============ RUN ============ */
+function outcome(d,addr,attempt){
+  const b=S.b,ip=d.ips.find(i=>i.addr===addr);
+  if(ip&&ip.reach==='down')return {ok:false,msg:'Адрес '+addr+' недоступен · таймаут '+b.timeout+' с',kind:'net'};
+  if(d.status==='Недоступен')return {ok:false,msg:'Устройство недоступно · маршрутизация или ACL',kind:'net'};
+  if(d.status==='Деградация'&&attempt<2)return {ok:false,msg:'Соединение сброшено · повторите',kind:'retry'};
+  if(b.proto==='ssh'&&d.sub==='Межсетевой экран'&&b.mode==='new'&&!b.man.enable)return {ok:false,msg:'Нужен пароль enable',kind:'auth'};
+  const pid=draftPid();
+  if(b.proto==='ssh'&&portOf(d)===2222&&pid&&prof(pid)&&prof(pid).kind==='password')return {ok:false,msg:'Для порта 2222 нужен ключевой профиль',kind:'auth'};
+  return {ok:true,msg:'Соединение установлено · '+Math.round(180+Math.random()*620)+' мс',kind:'ok'};}
+function pushLog(m,c){const t=new Date().toLocaleTimeString('ru-RU',{hour12:false});S.console.push({t,m,c:c||'var(--txt2)'});
+  if(S.console.length>40)S.console.shift();paintStatus();}
+function runTest(){
+  const b=S.b;if(b.testing)return;
+  const bl=blockers().filter(x=>!/Нет устройств/.test(x));
+  if(bl.length){toast('Проверка недоступна',bl[0],'warn');return;}
+  b.testing=true;b.test=null;S.console=[];renderLeft();renderRFoot();
+  const A=activeScope(),pick=[A[0],A.find(hasConn),A.find(d=>d.status!=='В сети')].filter(Boolean).filter((d,i,a)=>a.indexOf(d)===i).slice(0,3);
+  pushLog('$ efros-cli test --targets '+pick.length,'var(--ch-ind)');
+  const run=++S.run;let i=0;const out=[];
+  const step=()=>{if(run!==S.run||!S.b)return;
+    if(i>=pick.length){b.testing=false;b.test=out;renderLeft();renderRFoot();
+      const ok=out.filter(t=>t.ok).length;toast('Проверка связи завершена',ok+' из '+out.length+' успешно',ok===out.length?'ok':'warn');return;}
+    const d=pick[i++],t=targetOf(d),res=outcome(d,t.addr,1);
+    out.push({name:d.name,addr:t.addr+':'+portOf(d),ok:res.ok,msg:res.msg});
+    pushLog((res.ok?'OK  ':'ERR ')+d.name+' '+t.addr+':'+portOf(d),res.ok?'var(--ok)':'var(--bad)');
+    S.timers.push(setTimeout(step,470));};
+  step();}
+function applyConn(d,addr){
+  const b=S.b,pid=draftPid(),ip=d.ips.find(i=>i.addr===addr),p=pid?prof(pid):null;
+  const user=b.proto==='ssh'?(p?p.user:b.man.user):(p?p.user:(b.man.ver==='v3'?b.man.user:b.man.community));
+  d.conn[b.proto]={profile:pid,ipId:ip?ip.id:null,custom:ip?null:addr,port:portOf(d),user,updated:'2026-12-19'};}
+function ensureProfile(){
+  const b=S.b;if(b.mode!=='new'||b.editId||b.newPid)return;
+  const np=Object.assign({},clone(BLANK),clone(b.man),{id:uid('p-'),name:b.man.name.trim(),proto:b.proto,
+    created:'2026-12-19',updated:'2026-12-19'});
+  S.profiles.push(np);b.newPid=np.id;}
+function startRun(list){
+  const b=S.b,run=++S.run;S.timers.forEach(clearTimeout);S.timers=[];
+  if(!list){b.snapshot=clone(S.devices);b.snapProfiles=clone(S.profiles);ensureProfile();b.res={};b.att={};
+    scope().forEach(d=>{const skip=skipped().some(x=>x.id===d.id);
+      b.res[d.id]={s:skip?'skip':'wait',msg:skip?(b.ov[d.id].inc?'Оставлено текущее подключение':'Исключено оператором'):'',addr:targetOf(d).addr,port:portOf(d)};
+      b.att[d.id]={n:1,tried:[]};});
+  }else list.forEach(d=>{b.res[d.id]={s:'wait',msg:'',addr:targetOf(d).addr,port:portOf(d)};
+    b.att[d.id]={n:(b.att[d.id]?b.att[d.id].n:1)+1,tried:b.att[d.id]?b.att[d.id].tried:[]};});
+  b.phase='running';renderAll();
+  const queue=(list||activeScope()).slice();let idx=0,active=0;
+  const set=(id,s,msg,extra)=>{if(run!==S.run)return;const r=b.res[id];r.s=s;r.msg=msg||'';if(extra)Object.assign(r,extra);paintRow(id);paintProgress();};
+  const finish=()=>{if(run!==S.run)return;b.phase='done';renderAll();save();
+    const r=Object.values(b.res),ok=r.filter(x=>x.s==='ok').length,bad=r.filter(x=>x.s==='fail').length,sk=r.filter(x=>x.s==='skip'||x.s==='cancel').length;
+    const details=Object.keys(b.res).filter(k=>b.res[k].s==='fail').map(k=>{const d=dev(k);
+      return '<div class="r"><span class="dot" style="background:var(--bad);margin-top:5px"></span><span><b style="color:var(--txt)">'+esc(d?d.name:k)+'</b> <span class="mono" style="color:var(--label)">'+esc(b.res[k].addr)+':'+b.res[k].port+'</span><br>'+esc(b.res[k].msg)+'</span></div>';}).join('');
+    const undo=()=>{S.devices=b.snapshot;S.profiles=b.snapProfiles;b.newPid=null;b.phase='idle';b.res={};
+      save();renderAll();toast('Действие отменено','Подключения и привязки возвращены','info');};
+    if(bad)toast('Привязано не везде',ok+' успешно · '+bad+' с ошибкой'+(sk?' · '+sk+' пропущено':''),'bad',{details,undo});
+    else toast('Подключено и привязано',ok+' устройств → '+esc(pname(draftPid()))+(sk?' · '+sk+' пропущено':''),'ok',{undo});};
+  const attempt=d=>{
+    const a=b.att[d.id],t=targetOf(d);let addr=t.addr;
+    if(a.tried.length&&b.fallback){const alt=d.ips.find(i=>!a.tried.includes(i.addr)&&i.reach!=='down');if(alt)addr=alt.addr;}
+    a.tried.push(addr);
+    set(d.id,'connect','TCP '+addr+':'+portOf(d)+'…',{addr});
+    S.timers.push(setTimeout(()=>{if(run!==S.run)return;set(d.id,'auth','Аутентификация…');
+      S.timers.push(setTimeout(()=>{if(run!==S.run)return;
+        const res=outcome(d,addr,a.n);
+        if(res.ok){applyConn(d,addr);set(d.id,'ok',res.msg);}
+        else if(b.fallback&&res.kind==='net'&&a.n<2&&d.ips.some(i=>!a.tried.includes(i.addr)&&i.reach!=='down')){
+          a.n++;set(d.id,'connect','Отказ · резервный IP');S.timers.push(setTimeout(()=>attempt(d),300));return;}
+        else set(d.id,'fail',res.msg);
+        active--;next();},400+Math.random()*620));},280+Math.random()*380));};
+  const next=()=>{if(run!==S.run)return;
+    if(idx>=queue.length){if(active===0)finish();return;}
+    const d=queue[idx++];active++;attempt(d);next();};
+  for(let i=0;i<3;i++)next();}
+function paintRow(id){
+  const b=S.b,tr=document.getElementById('row-'+id);if(!tr)return;const r=b.res[id];
+  const cell=$('.stcell',tr);if(!cell)return;
+  cell.innerHTML=stHTML(r)+'<div class="dsub msgcell" style="white-space:normal;max-width:144px">'+esc(r.msg||'')+'</div>';}
+function paintProgress(){
+  const b=S.b,ids=b.ids.filter(id=>b.res[id]),r=ids.map(id=>b.res[id]);
+  const ok=r.filter(x=>x.s==='ok').length,bad=r.filter(x=>x.s==='fail').length,sk=r.filter(x=>x.s==='skip'||x.s==='cancel').length;
+  const done=ok+bad+sk,total=ids.length,set=(id,v)=>{const n=document.getElementById(id);if(n)n.textContent=v;};
+  set('cOk',ok);set('cBad',bad);set('cSk',sk);set('cLeft',total-done);set('rsCount',done+' / '+total);
+  const bar=$('#pbar');if(bar){bar.children[0].style.width=(ok/Math.max(1,total)*100)+'%';bar.children[1].style.width=(bad/Math.max(1,total)*100)+'%';bar.children[2].style.width=(sk/Math.max(1,total)*100)+'%';}}
+function cancelRun(){
+  const b=S.b;if(b.phase!=='running')return;S.run++;S.timers.forEach(clearTimeout);S.timers=[];
+  Object.keys(b.res).forEach(k=>{const r=b.res[k];if(['wait','connect','auth'].includes(r.s))b.res[k]=Object.assign(r,{s:'cancel',msg:'Остановлено оператором'});});
+  b.phase='done';renderAll();toast('Действие остановлено','Успевшие устройства привязаны','warn');}
+function report(){
+  const b=S.b;let rows=b.ids.filter(id=>b.res[id]).map(id=>{const d=dev(id),r=b.res[id];
+    return [d?d.name:id,r.addr||'',r.port,bindLabel(),STMAP[r.s][0],r.msg||'—'];});
+  if(!rows.length)rows=activeScope().map(d=>[d.name,targetOf(d).addr,portOf(d),bindLabel(),'Не применялось','—']);
+  return '# Подключение и привязка · '+b.proto.toUpperCase()+' · 19.12.2026\n\nПрофиль: '+pname(draftPid())+
+    ' · IP-политика: '+b.ipPolicy+' · конфликты: '+b.conflict+'\n\n'+md(['Устройство','Адрес','Порт','Привязка','Результат','Подробности'],rows);}
+
+/* ============ DEVICE DRAWER / DELETE ============ */
+function openDevice(id){
+  const d=dev(id);if(!d)return;
+  const conn=k=>{const c=d.conn[k];
+    if(!c)return '<div class="connrow"><span class="badge '+(k==='ssh'?'info':'pur')+'">'+k.toUpperCase()+'</span><span class="hint" style="flex:1">Подключение не настроено</span></div>';
+    const ip=d.ips.find(i=>i.id===c.ipId)||{};
+    return '<div class="connrow"><span class="badge '+(k==='ssh'?'info':'pur')+'">'+k.toUpperCase()+'</span>'+
+      '<span style="flex:1;min-width:0"><span style="font-size:12px;color:var(--txt);display:block">'+esc(pname(c.profile))+'</span>'+
+      '<span class="mono" style="font-size:10px;color:var(--label)">'+esc(c.custom||ip.addr||'')+' · '+esc(c.user||'')+'</span></span>'+
+      '<div class="stepper" style="width:88px"><button data-act="d-port" data-id="'+d.id+'" data-k="'+k+'" data-d="-1" aria-label="Порт меньше">−</button>'+
+      '<input class="mono" data-dport="'+d.id+'" data-k="'+k+'" value="'+c.port+'" inputmode="numeric" aria-label="Порт">'+
+      '<button data-act="d-port" data-id="'+d.id+'" data-k="'+k+'" data-d="1" aria-label="Порт больше">+</button></div>'+
+      '<button class="ibtn danger" data-act="conn-del" data-id="'+d.id+'" data-k="'+k+'" data-tip="Удалить подключение" aria-label="Удалить"><svg class="i sm"><use href="#i-trash"/></svg></button></div>';};
+  openDrawer(d.name,
+    '<div class="psum" style="margin-bottom:12px">'+
+      [['Подтип',d.sub],['Статус',d.status],['Критичность',d.crit],['Бизнес-структура',d.bu],['ОС',d.os],['Владелец',d.owner||'не назначен']]
+      .map(r=>'<div class="r"><span class="k">'+r[0]+'</span><span class="v">'+esc(r[1])+'</span></div>').join('')+'</div>'+
+    '<div class="lbl" style="margin-bottom:7px">IP-адреса · '+d.ips.length+'</div>'+
+    d.ips.map(i=>'<div class="iprow"><span class="dot" style="background:'+REACH[i.reach].c+'" data-tip="'+REACH[i.reach].t+'"></span>'+
+      '<span style="flex:1;min-width:0"><span class="a">'+esc(i.addr)+'</span><br><span class="m">'+KFULL[i.kind]+' · '+esc(i.iface)+(i.primary?' · основной':'')+'</span></span>'+
+      '<button class="ibtn" data-act="ip-copy" data-a="'+esc(i.addr)+'" data-tip="Копировать"><svg class="i sm"><use href="#i-copy"/></svg></button></div>').join('')+
+    (d.nat?'<div class="iprow" style="border-color:rgba(124,109,174,.4)"><span class="dot" style="background:var(--ch-pur)"></span><span style="flex:1"><span class="a">'+esc(d.nat)+'</span><br><span class="m">Внешний адрес · NAT-проброс</span></span></div>':'')+
+    '<div class="lbl" style="margin:12px 0 7px">Подключения</div>'+conn('ssh')+conn('snmp')+
+    '<div class="note" style="margin-top:10px"><svg class="i" style="color:var(--info)"><use href="#i-info"/></svg><span>Порт хранится в подключении устройства, а не в профиле — поэтому у одного профиля устройства могут ходить по разным портам.</span></div>',
+    '<span class="badge">'+esc(d.id)+'</span>');
+}
+function askConnDelete(ids,anchor,forceKind){
+  const ds=ids.map(dev).filter(Boolean);
+  const ssh=ds.filter(d=>d.conn.ssh).length,snmp=ds.filter(d=>d.conn.snmp).length;
+  if(!ssh&&!snmp){toast('Нечего удалять','У устройства нет подключений','info');return;}
+  if(forceKind){confirmConnDelete(ids,forceKind);return;}
+  if(ssh&&snmp){
+    openPanel({anchor,title:'Что удалить · '+ds[0].name,icon:'i-trash',color:'var(--bad)',data:{ids,choice:'all'},
+      body:'<div class="abody"><div class="hint" style="margin-bottom:9px">У устройства разные подключения — выберите, что удалить.</div>'+
+        [['all','Все подключения',2],['ssh','Только SSH',1],['snmp','Только SNMP',1]].map(o=>
+          '<button class="aitem" data-act="del-type" data-v="'+o[0]+'"><span class="radio'+(o[0]==='all'?' on':'')+'"></span><span class="nm" style="flex:1">'+o[1]+'</span></button>').join('')+'</div>',
+      foot:'<div class="afoot"><button class="btn sm" data-act="pclose">Отмена</button><button class="btn sm primary" data-act="del-next" style="margin-left:auto">Далее</button></div>'});
+    return;}
+  confirmConnDelete(ids,ssh?'ssh':'snmp');
+}
+function confirmConnDelete(ids,kind){
+  const ds=ids.map(dev).filter(Boolean).filter(d=>kind==='all'?(d.conn.ssh||d.conn.snmp):d.conn[kind]);
+  const label=kind==='all'?'все подключения':kind==='ssh'?'подключение SSH':'подключение SNMP';
+  openModal({title:'Удалить '+label+'?',icon:'i-trash',data:{ids,type:kind},
+    body:'<div style="font-size:13px;color:var(--txt)">Затронется устройств: <b class="mono">'+ds.length+'</b></div>'+
+      '<div class="mlist">'+ds.map(d=>{const ks=kind==='all'?['ssh','snmp'].filter(k=>d.conn[k]):[kind];
+        return '<div class="mrow"><span style="flex:1;min-width:0;color:var(--txt);overflow:hidden;text-overflow:ellipsis">'+esc(d.name)+'</span>'+
+          ks.map(k=>{const c=d.conn[k],ip=d.ips.find(i=>i.id===c.ipId)||{};
+            return '<span class="badge '+(k==='ssh'?'info':'pur')+'">'+k.toUpperCase()+'</span><span class="mono" style="font-size:10px;color:var(--label)">'+esc(c.custom||ip.addr||'')+':'+c.port+'</span>';}).join('')+'</div>';}).join('')+'</div>'+
+      '<div class="note bad"><svg class="i" style="color:var(--bad)"><use href="#i-alert"/></svg><span>Сбор данных по этим подключениям прекратится. Отмена доступна 9 секунд.</span></div>',
+    foot:'<button class="btn" data-act="m-cancel" data-autofocus>Отмена</button><button class="btn danger" data-act="conn-del-ok" style="margin-left:auto"><svg class="i sm"><use href="#i-trash"/></svg>Удалить</button>'});
+}
+function askProfileDelete(id,anchor){
+  const p=prof(id);if(!p)return;
+  const affected=S.devices.filter(d=>['ssh','snmp'].some(k=>d.conn[k]&&d.conn[k].profile===id));
+  openModal({title:'Удалить профиль?',icon:'i-trash',data:{id},
+    body:'<div style="font-size:13px;color:var(--txt);margin-bottom:8px">'+esc(p.name)+'</div>'+
+      '<div class="note bad"><svg class="i" style="color:var(--bad)"><use href="#i-alert"/></svg><span>Профиль используется на <b class="mono">'+affected.length+'</b> устройствах. Их подключения по '+p.proto.toUpperCase()+' будут удалены.</span></div>'+
+      (affected.length?'<div class="mlist">'+affected.slice(0,40).map(d=>'<div class="mrow"><span style="flex:1;color:var(--txt)">'+esc(d.name)+'</span><span class="mono" style="font-size:10px;color:var(--label)">'+esc(d.sub)+'</span></div>').join('')+'</div>':''),
+    foot:'<button class="btn" data-act="m-cancel" data-autofocus>Отмена</button><button class="btn danger" data-act="p-del-ok" data-id="'+id+'" style="margin-left:auto"><svg class="i sm"><use href="#i-trash"/></svg>Удалить профиль</button>'});
+}
+
+/* ============ SEARCH ============ */
+let gi=[];
+function gsearch(){
+  const q=$('#gq').value.trim().toLowerCase(),box=$('#gres');
+  if(!q){box.innerHTML='';gi=[];return;}
+  gi=S.devices.filter(d=>(d.name+' '+d.ips.map(i=>i.addr).join(' ')+' '+d.nat+' '+d.owner+' '+d.sub).toLowerCase().includes(q)).slice(0,6)
+    .map(d=>({id:d.id,n:d.name,s:d.ips.map(i=>i.addr).join(' · '),c:STATC[d.status]}));
+  box.innerHTML=gi.length?'<div class="anchor" style="position:absolute;top:37px;left:0;width:100%"><div class="alist" style="max-height:280px">'+
+    gi.map((x,i)=>'<button class="aitem" data-act="ggo" data-i="'+i+'"><span class="dot" style="background:'+x.c+'"></span><span style="min-width:0;flex:1"><span class="nm">'+esc(x.n)+'</span><br><span class="sb">'+esc(x.s)+'</span></span>'+
+      '<span class="badge">'+(S.b.ids.includes(x.id)?'в выборке':'добавить')+'</span></button>').join('')+'</div></div>'
+    :'<div class="anchor" style="position:absolute;top:37px;left:0;width:100%"><div class="empty" style="padding:16px">Ничего не найдено</div></div>';}
+
+/* ============ EVENTS ============ */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');
+  if(!t){if(panel&&!e.target.closest('.anchor'))closePanel();if(!e.target.closest('.gsearch'))$('#gres').innerHTML='';return;}
+  const a=t.dataset.act,b=S.b;
+  if(panel&&!e.target.closest('.anchor')&&!['b-pick','b-conflict','b-add','d-menu','conn-del','p-del'].includes(a))closePanel();
+  switch(a){
+   case 'b-proto':{const v=t.dataset.v;if(b.proto===v)break;b.proto=v;b.portFill=v==='snmp'?161:22;
+     b.profileId=(S.profiles.find(p=>p.proto===v)||{}).id||null;
+     b.ids.forEach(id=>b.ov[id].port=b.portFill);b.man.proto=v;b.test=null;b.phase='idle';b.res={};renderAll();break;}
+   case 'b-mode':{const v=t.dataset.v;
+     if(v==='new'&&!b.editId&&!b.man.name&&!b.man.user)b.man=Object.assign(clone(BLANK),{proto:b.proto});
+     b.mode=v;S.touched={};S.submitted=false;renderAll();
+     if(v==='new')setTimeout(()=>{const i=$('[data-m="name"]');if(i)i.focus();},40);break;}
+   case 'b-kind':b.man.kind=t.dataset.v;b.man.secret='';renderAll();break;
+   case 'b-ver':b.man.ver=t.dataset.v;renderAll();break;
+   case 'b-more':b.more=!b.more;renderAll();break;
+   case 'b-toggle':{const k=t.dataset.k;if(k==='enable')b.man.enable=!b.man.enable;else b[k]=!b[k];renderAll();break;}
+   case 'b-eye':{const k=t.dataset.k;S.showSecret[k]=!S.showSecret[k];renderLeft();break;}
+   case 'b-tagdel':b.man.tags=b.man.tags.filter(x=>x!==t.dataset.t);renderLeft();break;
+   case 'b-paste':{if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(txt=>{
+       if(!txt){toast('Буфер пуст','Скопируйте ключ и повторите','warn');return;}
+       b.man.secret=txt;S.touched.secret=true;renderAll();toast('Вставлено из буфера',txt.length+' символов','ok');
+     }).catch(()=>toast('Доступ к буферу запрещён','Вставьте вручную Ctrl+V','warn'));else toast('Буфер недоступен','Вставьте вручную Ctrl+V','warn');break;}
+   case 'b-pick':{const P=S.profiles.filter(p=>p.proto===b.proto);
+     listPanel({anchor:t,title:'Профиль · '+b.proto.toUpperCase(),icon:'i-key',color:'var(--ch-pur)',radio:true,
+       placeholder:'Поиск по названию или пользователю…',selected:b.profileId?[b.profileId]:[],
+       items:P.map(p=>({id:p.id,name:p.name,sub:p.user+' · '+(p.proto==='ssh'?(p.kind==='key'?'ключ':'пароль'):p.ver)+' · '+boundCount(p.id)+' устр.',color:p.proto==='ssh'?'var(--ch-cyan)':'var(--ch-pur)'})),
+       extra:'Новый профиль',onExtra:()=>{b.mode='new';b.editId=null;b.newPid=null;b.man=Object.assign(clone(BLANK),{proto:b.proto});renderAll();},
+       onApply:sel=>{if(sel[0]){b.profileId=sel[0];b.mode='profile';b.editId=null;renderAll();toast('Профиль выбран',pname(sel[0]),'ok');}}});break;}
+   case 'b-editprof':{const p=prof(t.dataset.id);if(!p)break;b.editId=p.id;b.mode='new';b.man=Object.assign(clone(BLANK),clone(p));
+     b.more=!!(p.desc||p.tags.length||p.passphrase);S.touched={};S.submitted=false;renderAll();break;}
+   case 'b-newprof':b.mode='new';b.editId=null;b.newPid=null;b.man=Object.assign(clone(BLANK),{proto:b.proto});b.more=false;S.touched={};S.submitted=false;renderAll();
+     setTimeout(()=>{const i=$('[data-m="name"]');if(i)i.focus();},40);break;
+   case 'b-canceledit':b.editId=null;b.newPid=null;b.mode='profile';S.touched={};S.submitted=false;renderAll();break;
+   case 'b-saveprof':{S.submitted=true;
+     const bad=manKeys().map(manErr).filter(Boolean);
+     if(bad.length){renderAll();toast('Профиль не сохранён',bad[0],'bad');
+       const first=manKeys().find(k=>manErr(k)),n=$('[data-merr="'+first+'"]');if(n)n.scrollIntoView({block:'center',behavior:'smooth'});break;}
+     const prev=clone(S.profiles),m=b.man;
+     if(b.editId){const i=S.profiles.findIndex(p=>p.id===b.editId);
+       S.profiles[i]=Object.assign({},S.profiles[i],clone(m),{id:b.editId,updated:'2026-12-19'});
+       S.devices.forEach(d=>['ssh','snmp'].forEach(k=>{if(d.conn[k]&&d.conn[k].profile===b.editId)d.conn[k].user=S.profiles[i].user;}));
+       b.profileId=b.editId;toast('Профиль обновлён',S.profiles[i].name,'ok',{undo:()=>{S.profiles=prev;save();renderAll();}});
+     }else{const np=Object.assign({},clone(BLANK),clone(m),{id:uid('p-'),name:m.name.trim(),proto:b.proto,created:'2026-12-19',updated:'2026-12-19'});
+       S.profiles.push(np);b.newPid=np.id;b.profileId=np.id;
+       toast('Профиль создан',np.name+' · готов к привязке','ok',{undo:()=>{S.profiles=prev;b.newPid=null;save();renderAll();}});}
+     b.editId=null;b.mode='profile';S.submitted=false;save();renderAll();break;}
+   case 'b-port':b.portFill=clamp((+b.portFill||22)+ +t.dataset.d,1,65535);renderLeft();renderTable();renderRFoot();break;
+   case 'b-portmode':b.portMode=t.dataset.v;if(b.portMode==='per')b.ids.forEach(id=>{if(!b.ov[id].port)b.ov[id].port=b.portFill;});renderAll();break;
+   case 'b-num':{const k=t.dataset.k;b[k]=clamp((+b[k]||1)+ +t.dataset.d,k==='timeout'?1:0,k==='timeout'?120:5);renderLeft();break;}
+   case 'b-conflict':{const cf=conflicts();
+     const opts=[['replace','Заменить и перевязать','Текущие подключения перезаписываются'],['keep','Оставить текущие','Устройства с подключением не меняются'],['skip','Пропустить устройства','Исключаются из применения']];
+     openPanel({anchor:t,title:'Политика конфликтов',icon:'i-alert',color:'var(--ch-warn)',
+       body:'<div class="abody"><div class="hint" style="margin-bottom:9px">У '+cf.length+' из '+scope().length+' устройств уже есть '+b.proto.toUpperCase()+'.</div>'+
+         opts.map(o=>'<button class="aitem" data-act="conf-set" data-v="'+o[0]+'"><span class="radio'+(b.conflict===o[0]?' on':'')+'"></span><span style="min-width:0;flex:1"><span class="nm">'+o[1]+'</span><br><span class="sb" style="font-family:var(--ff)">'+o[2]+'</span></span></button>').join('')+
+         '<div class="lbl" style="margin:10px 0 5px">Устройства с подключением</div>'+
+         cf.map(d=>'<div style="display:flex;gap:7px;align-items:center;padding:3px 0"><span class="dot" style="background:var(--ch-warn)"></span><span style="font-size:12px;color:var(--txt2);flex:1;overflow:hidden;text-overflow:ellipsis">'+esc(d.name)+'</span><span class="mono" style="font-size:10px;color:var(--label)">'+esc(pshort(d.conn[b.proto].profile))+':'+d.conn[b.proto].port+'</span></div>').join('')+'</div>',
+       foot:'<div class="afoot"><span class="n">Применяется сразу</span><button class="btn sm primary" data-act="pclose" style="margin-left:auto">Готово</button></div>'});break;}
+   case 'conf-set':{b.conflict=t.dataset.v;$$('.aitem[data-act="conf-set"]',panel.node).forEach(n=>$('.radio',n).classList.toggle('on',n.dataset.v===t.dataset.v));
+     renderLeft();softRefresh();break;}
+   case 'b-add':listPanel({anchor:t,title:'Добавить устройства',icon:'i-server',placeholder:'Поиск по имени или IP…',
+     items:S.devices.filter(d=>!b.ids.includes(d.id)).map(d=>({id:d.id,name:d.name,sub:mgmtIp(d).addr+' · '+d.sub,color:STATC[d.status]})),selected:[],
+     onApply:sel=>{if(!sel.length){toast('Ничего не выбрано','','info');return;}
+       sel.forEach(id=>{b.ids.push(id);const d=dev(id);b.ov[id]={inc:true,ipId:mgmtIp(d).id,nat:d.nat||'',port:b.portFill};});
+       renderAll();toast('Добавлено устройств: '+sel.length,'','ok');}});break;
+   case 'b-clear':{const prev=clone(b.ids),prevOv=clone(b.ov);
+     b.ids=DEF_IDS.slice();b.ov={};b.ids.forEach(id=>{const d=dev(id);b.ov[id]={inc:true,ipId:mgmtIp(d).id,nat:d.nat||'',port:b.portFill};});
+     b.phase='idle';b.res={};renderAll();
+     toast('Выборка сброшена','Исходные 12 устройств','info',{undo:()=>{b.ids=prev;b.ov=prevOv;renderAll();}});break;}
+   case 'b-filter':b.filter=t.dataset.v;renderRtools();renderTable();break;
+   case 'b-inc':{const id=t.dataset.id;b.ov[id].inc=!b.ov[id].inc;softRefresh();break;}
+   case 'b-incall':{const all=scope().every(d=>b.ov[d.id].inc);scope().forEach(d=>b.ov[d.id].inc=!all);softRefresh();break;}
+   case 'b-remove':{const id=t.dataset.id,d=dev(id),prevOv=clone(b.ov[id]);b.ids=b.ids.filter(x=>x!==id);delete b.res[id];delete b.ov[id];
+     if(!b.ids.length){renderAll();toast('Список пуст','Добавьте устройства или сбросьте выборку','info',{undo:()=>{b.ids.push(id);b.ov[id]=prevOv;renderAll();}});break;}
+     renderAll();toast('Устройство исключено',d.name,'warn',{undo:()=>{b.ids.push(id);b.ov[id]=prevOv;renderAll();}});break;}
+   case 'b-test':runTest();break;
+   case 'b-apply':if(!blockers().length)startRun();break;
+   case 'b-cancel':cancelRun();break;
+   case 'b-retry':{const list=scope().filter(d=>b.res[d.id]&&b.res[d.id].s==='fail');startRun(list);break;}
+   case 'b-reset':b.phase='idle';b.res={};b.test=null;S.console=[];renderAll();break;
+   case 'b-report':dl('efros-connect-report.md',report());break;
+   case 'd-menu':{const id=t.dataset.id,d=dev(id);
+     openPanel({anchor:t,title:d.name,icon:'i-dots',body:'<div class="alist">'+
+       '<button class="aitem" data-act="d-open" data-id="'+id+'"><svg class="i sm" style="color:var(--ch-cyan)"><use href="#i-server"/></svg><span style="flex:1"><span class="nm">Карточка устройства</span><br><span class="sb">адреса, подключения, порт</span></span></button>'+
+       '<button class="aitem" data-act="d-only" data-id="'+id+'"><svg class="i sm"><use href="#i-filter"/></svg><span style="flex:1"><span class="nm">Оставить только это</span><br><span class="sb">выборка = 1 устройство</span></span></button>'+
+       '<button class="aitem" data-act="conn-del" data-id="'+id+'"><svg class="i sm" style="color:var(--bad)"><use href="#i-trash"/></svg><span style="flex:1"><span class="nm">Удалить подключение</span><br><span class="sb">'+(d.conn.ssh&&d.conn.snmp?'SSH и SNMP — будет выбор':d.conn.ssh?'только SSH':d.conn.snmp?'только SNMP':'нет подключений')+'</span></span></button>'+
+       '</div>'});break;}
+   case 'd-open':closePanel();openDevice(t.dataset.id);break;
+   case 'd-only':{const id=t.dataset.id,prev=clone(b.ids),prevOv=clone(b.ov);closePanel();
+     b.ids=[id];b.ov={};const d=dev(id);b.ov[id]={inc:true,ipId:mgmtIp(d).id,nat:d.nat||'',port:b.portFill};b.phase='idle';b.res={};renderAll();
+     toast('Выборка сужена',d.name,'info',{undo:()=>{b.ids=prev;b.ov=prevOv;renderAll();}});break;}
+   case 'd-port':{const d=dev(t.dataset.id),c=d.conn[t.dataset.k];c.port=clamp(c.port+ +t.dataset.d,1,65535);c.updated='2026-12-19';save();openDevice(d.id);renderTable();break;}
+   case 'ip-copy':{const v=t.dataset.a;
+     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(()=>toast('Адрес скопирован',v,'ok')).catch(()=>toast('Копирование недоступно','','warn'));
+     else toast('Копирование недоступно','','warn');break;}
+   case 'conn-del':askConnDelete([t.dataset.id],t,t.dataset.k||null);break;
+   case 'del-type':{panel.data.choice=t.dataset.v;$$('.aitem[data-act="del-type"]',panel.node).forEach(n=>$('.radio',n).classList.toggle('on',n.dataset.v===t.dataset.v));break;}
+   case 'del-next':{const ids=panel.data.ids,ch=panel.data.choice;closePanel();confirmConnDelete(ids,ch);break;}
+   case 'conn-del-ok':{const ids=modal.data.ids,kind=modal.data.type,prev=clone(S.devices);let n=0;
+     S.devices.forEach(d=>{if(!ids.includes(d.id))return;
+       if((kind==='all'||kind==='ssh')&&d.conn.ssh){d.conn.ssh=null;n++;}
+       if((kind==='all'||kind==='snmp')&&d.conn.snmp){d.conn.snmp=null;n++;}});
+     closeModal();save();renderAll();if(drawer&&ids[0])openDevice(ids[0]);
+     toast('Подключения удалены',n+' шт · отмена 9 секунд','warn',{undo:()=>{S.devices=prev;save();renderAll();if(drawer&&ids[0])openDevice(ids[0]);toast('Удаление отменено','','info');}});break;}
+   case 'p-del':askProfileDelete(t.dataset.id,t);break;
+   case 'p-del-ok':{const id=t.dataset.id,prevD=clone(S.devices),prevP=clone(S.profiles),p=prof(id);
+     S.profiles=S.profiles.filter(x=>x.id!==id);
+     S.devices.forEach(d=>['ssh','snmp'].forEach(k=>{if(d.conn[k]&&d.conn[k].profile===id)d.conn[k]=null;}));
+     if(b.profileId===id)b.profileId=(S.profiles.find(x=>x.proto===b.proto)||{}).id||null;
+     if(b.editId===id||b.newPid===id){b.editId=null;b.newPid=null;b.mode='profile';}
+     closeModal();closePanel();save();renderAll();
+     toast('Профиль удалён',p?p.name:'','warn',{undo:()=>{S.devices=prevD;S.profiles=prevP;save();renderAll();toast('Удаление отменено','','info');}});break;}
+   case 'demo':{S.devices=seedDevices();S.profiles=clone(SEED_PROFILES);seedConn();
+     S.b=newBind(DEF_IDS,'ssh');S.console=[];save();renderAll();
+     toast('Демо-данные восстановлены','28 устройств · 6 профилей · 21 подключение','info');break;}
+   case 'ggo':{const x=gi[+t.dataset.i];$('#gq').value='';$('#gres').innerHTML='';if(!x)break;
+     if(!b.ids.includes(x.id)){b.ids.push(x.id);const d=dev(x.id);b.ov[x.id]={inc:true,ipId:mgmtIp(d).id,nat:d.nat||'',port:b.portFill};renderAll();}
+     setTimeout(()=>{const tr=document.getElementById('row-'+x.id);if(tr){tr.scrollIntoView({block:'center',behavior:'smooth'});tr.classList.add('flash');setTimeout(()=>tr.classList.remove('flash'),800);}},50);break;}
+   case 'm-cancel':closeModal();break;
+   case 'pclose':closePanel();break;
+   case 'dclose':closeDrawer();break;
+   case 'ptoggle':{const n=panel.node,id=t.dataset.id;if(n._radio){n._sel.clear();n._sel.add(id);}else n._sel.has(id)?n._sel.delete(id):n._sel.add(id);n._paint();break;}
+   case 'papply':panel.node._apply();break;
+   case 'pextra':{const f=panel.node._extra;closePanel();f&&f();break;}
+   case 'tdet':{const n=$('#det-'+t.dataset.tid);if(n){n.hidden=!n.hidden;t.textContent=n.hidden?'Подробнее':'Свернуть';}break;}
+   case 'tclose':tclose(t.dataset.tid);break;
+   case 'undo':{const n=document.getElementById(t.dataset.tid);if(n&&n._undo){const f=n._undo;tclose(n.id);f();}break;}
+  }
+});
+document.addEventListener('input',e=>{
+  const t=e.target,b=S.b;
+  if(t.id==='gq'){gsearch();return;}
+  if(t.id==='bq'){b.q=t.value;renderTable();return;}
+  if(t.id==='btag')return;
+  if(t.dataset.dport){const d=dev(t.dataset.dport),c=d.conn[t.dataset.k];if(c){c.port=clamp(+t.value||0,0,65535);c.updated='2026-12-19';save();renderTable();}return;}
+  if(t.dataset.iprow){b.ov[t.dataset.iprow].ipId=t.value;renderRFoot();return;}
+  if(t.dataset.portrow){b.ov[t.dataset.portrow].port=+t.value||0;renderRFoot();return;}
+  if(t.dataset.natrow){b.ov[t.dataset.natrow].nat=t.value;renderRFoot();return;}
+  if(t.dataset.m){const k=t.dataset.m;b.man[k]=t.value;S.touched[k]=true;
+    const err=manErr(k),show=S.touched[k]||S.submitted;
+    $$('[data-merr="'+k+'"]').forEach(n=>{n.hidden=!(show&&err);n.innerHTML='<svg class="i sm"><use href="#i-alert"/></svg>'+esc(err||'');});
+    $$('[data-m="'+k+'"]').forEach(n=>n.classList.toggle('bad',!!(show&&err)));
+    if(k==='secret'&&b.proto==='ssh'&&b.man.kind==='password'){const w=t.closest('.f'),m=w&&$('.meter',w);
+      if(m){const s=strength(t.value);Array.from(m.children).forEach((x,i)=>x.style.background=i<s?(s<2?'var(--ch-bad)':s<3?'var(--ch-warn)':'var(--ch-ok)'):'var(--surface2)');}}
+    renderBindStrip();renderTable();renderRFoot();
+    const lf=$('#lfootHint');if(lf){const n=manKeys().map(manErr).filter(Boolean).length;
+      lf.innerHTML=n?'<span style="color:var(--bad)">'+n+' пол'+(n===1?'е':'я')+' не заполнено</span>':'Профиль готов';}
+    return;}
+  if(t.dataset.b){const k=t.dataset.b;b[k]=['portFill','timeout','retries'].includes(k)?(+t.value||0):t.value;
+    if(k==='portFill')renderTable();renderRFoot();return;}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,b=S.b;
+  if(t.dataset.b==='ipPolicy'){b.ipPolicy=t.value;renderLeft();renderTable();renderRFoot();}
+  if(t.dataset.m==='priv'){b.man.priv=t.value;renderAll();}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(modal){closeModal();return;}if(panel){closePanel();return;}if(drawer){closeDrawer();return;}
+    $('#gres').innerHTML='';}
+  if(e.target.id==='btag'&&e.key==='Enter'){e.preventDefault();const v=e.target.value.trim();
+    if(v&&!S.b.man.tags.includes(v)){S.b.man.tags.push(v);renderLeft();setTimeout(()=>{const i=$('#btag');if(i)i.focus();},20);}else e.target.value='';}
+  if(e.target.id==='gutter'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();
+    S.leftW=clamp(S.leftW+(e.key==='ArrowRight'?16:-16),300,470);document.documentElement.style.setProperty('--leftw',S.leftW+'px');measureForm();save();}
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if(e.key==='/'&&!typing){e.preventDefault();$('#gq').focus();}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#gq').focus();}
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();
+    if(S.b.mode==='new'){const btn=$('[data-act="b-saveprof"]');if(btn)btn.click();}
+    else if(S.b.phase==='idle'&&!blockers().length)startRun();}
+});
+/* gutter */
+(function(){
+  const g=$('#gutter');if(!g)return;let dragging=false;
+  const move=e=>{if(!dragging)return;const x=(e.touches?e.touches[0].clientX:e.clientX);
+    const base=$('#split').getBoundingClientRect().left;
+    S.leftW=clamp(Math.round(x-base),300,470);document.documentElement.style.setProperty('--leftw',S.leftW+'px');measureForm();};
+  const up=()=>{if(!dragging)return;dragging=false;g.classList.remove('act');document.body.classList.remove('resizing');
+    document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);
+    document.removeEventListener('touchmove',move);document.removeEventListener('touchend',up);save();};
+  const down=e=>{dragging=true;g.classList.add('act');document.body.classList.add('resizing');
+    document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);
+    document.addEventListener('touchmove',move,{passive:true});document.addEventListener('touchend',up);e.preventDefault();};
+  g.addEventListener('mousedown',down);g.addEventListener('touchstart',down,{passive:false});
+  g.addEventListener('dblclick',()=>{S.leftW=380;document.documentElement.style.setProperty('--leftw','380px');measureForm();save();toast('Ширина колонки сброшена','380 px','info');});
+})();
+window.addEventListener('resize',()=>{if(panel)repos();measureForm();});
+
+/* ============ BOOT ============ */
+S.b=newBind(DEF_IDS,'ssh');
+document.documentElement.style.setProperty('--leftw',S.leftW+'px');
+renderAll();
+setTimeout(()=>toast('Профиль слева · устройства справа','Выберите профиль, задайте порт и нажмите «Применить и привязать»','info'),700);
+})();
+</script>
+</body>
+</html>

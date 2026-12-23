@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Efros AM · Массовое подключение по SSH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Efros DS v2.2 · Professional Dark · Refined — только токены DS ===== */
+:root{
+  --bg:#0F111A;--surface:#141925;--surface2:#1E2536;--overlay:#1C2333;--input:#0B0D14;
+  --txt:#F1F5F9;--txt2:#94A3B8;--label:#64748B;--muted:#475569;
+  --btn:#1E3A8A;--indigo:#6366F1;--ok:#10B981;--warn:#F59E0B;--bad:#F43F5E;--info:#38BDF8;--purple:#8B5CF6;--cyan:#22D3EE;
+  --ch-ok:#3F9E7C;--ch-warn:#C0913C;--ch-bad:#C25F6B;--ch-info:#4E90B4;--ch-pur:#7C6DAE;--ch-cyan:#48949E;--ch-ind:#6C7BB4;
+  --line:rgba(100,116,139,.22);--line2:rgba(100,116,139,.40);--hover:rgba(241,245,249,.05);
+  --rowhover:rgba(30,37,54,.72);--scrim:rgba(15,17,26,.72);
+  --r:10px;--rs:7px;--rx:5px;--sh:0 22px 52px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+  --ff:'Inter','Segoe UI',system-ui,sans-serif;--fm:'JetBrains Mono',Consolas,monospace;
+  --top:56px;--side:238px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt2);font:14px/1.5 var(--ff);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+*{scrollbar-width:thin;scrollbar-color:var(--surface2) var(--bg)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg);border-left:1px solid var(--line)}
+::-webkit-scrollbar-thumb{background:var(--surface2);border:2px solid var(--bg);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--label)}
+::-webkit-scrollbar-corner{background:var(--bg)}
+::selection{background:rgba(99,102,241,.32);color:var(--txt)}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;border-radius:4px}
+h1,h2,h3,h4{margin:0;color:var(--txt);font-weight:600;letter-spacing:-.01em}
+p{margin:0}button{cursor:pointer;background:none;border:none;padding:0;font:inherit;color:inherit}
+input,select,textarea{font:inherit;color:inherit}a{color:inherit;text-decoration:none}
+.mono{font-family:var(--fm);font-variant-numeric:tabular-nums}
+.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.i.sm{width:13px;height:13px}.i.lg{width:20px;height:20px}
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bgfx .mesh{position:absolute;inset:-8%;background:
+  radial-gradient(880px 600px at 8% -6%,rgba(108,123,180,.17),transparent 62%),
+  radial-gradient(760px 520px at 94% 2%,rgba(72,148,158,.13),transparent 64%),
+  radial-gradient(720px 640px at 70% 98%,rgba(124,109,174,.10),transparent 62%);
+  animation:drift 56s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(-2%,1.6%,0) scale(1.05)}}
+.bgfx .grid{position:absolute;inset:0;opacity:.5;background-image:linear-gradient(rgba(100,116,139,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(100,116,139,.05) 1px,transparent 1px);background-size:34px 34px;mask-image:radial-gradient(1100px 700px at 50% 0%,#000,transparent 86%)}
+.bgfx .grain{position:absolute;inset:0;opacity:.035;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* topbar */
+.top{position:fixed;top:0;left:0;right:0;height:var(--top);z-index:60;display:flex;align-items:center;gap:13px;padding:0 15px;
+  background:rgba(20,25,37,.93);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px}
+.bmark{width:26px;height:26px;border-radius:7px;background:var(--input);border:1px solid var(--line2);display:grid;place-items:center;color:var(--ch-ind)}
+.bname{font-size:14px;font-weight:700;color:var(--txt);letter-spacing:.02em}
+.bver{font-family:var(--fm);font-size:11px;color:var(--label);border:1px solid var(--line);border-radius:20px;padding:1px 7px}
+.gsearch{position:relative;flex:1;max-width:400px}
+.gsearch input{width:100%;height:32px;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:0 44px 0 31px;color:var(--txt);font-size:13px}
+.gsearch input::placeholder{color:var(--muted)}
+.gsearch input:focus{outline:none;border-color:rgba(99,102,241,.55);box-shadow:0 0 0 3px rgba(99,102,241,.11)}
+.gsearch>.i{position:absolute;left:9px;top:8px;color:var(--label)}
+.kbd{position:absolute;right:8px;top:7px;font-family:var(--fm);font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.tright{margin-left:auto;display:flex;align-items:center;gap:9px}
+.userchip{display:flex;align-items:center;gap:7px;height:28px;padding:0 10px 0 4px;border-radius:20px;background:var(--input);border:1px solid var(--line);font-size:12px;color:var(--txt2)}
+.uav{width:20px;height:20px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;color:var(--purple);font-size:10px;font-weight:700}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;border-radius:var(--rs);background:var(--surface2);
+  border:1px solid var(--line);color:var(--txt2);font-size:13px;font-weight:500;white-space:nowrap;transition:.15s}
+.btn:hover{box-shadow:inset 0 0 0 99px var(--hover);color:var(--txt);border-color:var(--line2)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.primary{background:rgba(99,102,241,.14);border-color:rgba(99,102,241,.48);color:var(--txt)}
+.btn.primary:hover{background:rgba(99,102,241,.22)}
+.btn.primary .chip{width:20px;height:20px;border-radius:5px;background:var(--btn);display:grid;place-items:center;color:var(--txt);margin-left:-4px}
+.btn.sm{height:26px;padding:0 8px;font-size:12px}
+.btn.ghost{background:transparent}
+.btn.danger:hover{border-color:rgba(244,63,94,.5);color:var(--txt)}
+.btn.danger:hover .i{color:var(--bad)}
+.ibtn{width:26px;height:26px;border-radius:var(--rx);display:grid;place-items:center;color:var(--label);border:1px solid transparent;transition:.15s}
+.ibtn:hover{background:var(--surface2);color:var(--txt);border-color:var(--line)}
+.ibtn.on{color:var(--indigo);background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.35)}
+.ibtn.danger:hover{color:var(--bad);border-color:rgba(244,63,94,.4)}
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:var(--overlay);
+  border:1px solid var(--line2);color:var(--txt2);font-size:11px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:96;pointer-events:none;box-shadow:var(--sh)}
+.tipb[data-tip]:hover::after{bottom:auto;top:calc(100% + 7px)}
+.seg{display:inline-flex;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:2px;gap:2px}
+.seg button{height:24px;padding:0 10px;border-radius:5px;font-size:12px;color:var(--label);display:flex;align-items:center;gap:6px;transition:.15s}
+.seg button:hover{color:var(--txt2)}
+.seg button.on{background:var(--surface2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line2)}
+.seg button.on .i{color:var(--indigo)}
+.seg.wide{display:flex;width:100%}.seg.wide button{flex:1;justify-content:center}
+
+/* sidebar */
+.side{position:fixed;top:var(--top);left:0;bottom:0;width:var(--side);z-index:55;background:var(--surface);border-right:1px solid var(--line);
+  overflow-y:auto;padding:14px 10px 18px;display:flex;flex-direction:column;gap:14px}
+.ngroup{display:flex;flex-direction:column;gap:2px}
+.ntitle{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 8px 6px;font-weight:600}
+.nitem{display:flex;align-items:center;gap:9px;height:33px;padding:0 9px;border-radius:var(--rs);color:var(--txt2);font-size:13px;position:relative;border:1px solid transparent;transition:.15s;width:100%;text-align:left}
+.nitem .i{color:var(--label)}
+.nitem:hover{background:var(--surface2);color:var(--txt)}
+.nitem.on{background:var(--surface2);color:var(--txt);border-color:var(--line)}
+.nitem.on .i{color:var(--sec)}
+.nitem.on::before{content:'';position:absolute;left:-10px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--sec)}
+.nitem .n{margin-left:auto;font-family:var(--fm);font-size:10px;color:var(--muted)}
+.sfoot{margin-top:auto;border-top:1px solid var(--line);padding-top:11px;display:flex;flex-direction:column;gap:5px}
+.src{display:flex;align-items:center;gap:7px;font-family:var(--fm);font-size:11px;color:var(--label);padding:3px 6px}
+.snote{font-size:11px;color:var(--muted);padding:4px 6px;line-height:1.45}
+.menubtn{display:none}
+
+/* layout */
+main{position:relative;z-index:1;margin-left:var(--side);padding-top:var(--top)}
+.view{padding:22px 26px 40px}
+.vhead{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:15px}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--label);font-weight:600;margin-bottom:6px}
+.eyebrow .bar{width:22px;height:3px;border-radius:2px;background:var(--sec)}
+.vhead h2{font-size:20px}
+.vhead .sub{font-size:13px;color:var(--label);max-width:700px;margin-top:4px}
+.vhead .tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.phead{display:flex;align-items:center;gap:9px;padding:10px 13px;border-bottom:1px solid var(--line);background:rgba(11,13,20,.35)}
+.phead h3{font-size:14px}
+.phead .right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.tag{font-family:var(--fm);font-size:10px;color:var(--label);border:1px solid var(--line);padding:1px 6px;border-radius:20px}
+.pbody{padding:13px}
+.lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--label);font-weight:600}
+.hint{font-size:12px;color:var(--label);line-height:1.5}
+.divider{height:1px;background:var(--line);margin:12px 0}
+.badge{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:20px;font-size:11px;font-weight:600;background:var(--surface2);border:1px solid var(--line);color:var(--txt2);white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:rgba(16,185,129,.34)}
+.badge.warn{color:var(--warn);border-color:rgba(245,158,11,.34)}
+.badge.bad{color:var(--bad);border-color:rgba(244,63,94,.34)}
+.badge.info{color:var(--info);border-color:rgba(56,189,248,.34)}
+.badge.pur{color:var(--purple);border-color:rgba(139,92,246,.34)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.note{display:flex;gap:9px;padding:10px 12px;border-radius:var(--rs);background:var(--input);border:1px solid var(--line);font-size:12px;line-height:1.55;color:var(--txt2)}
+.note .i{margin-top:2px;flex:none}
+.note.warn{border-color:rgba(245,158,11,.34);background:rgba(192,145,60,.09)}
+.note.bad{border-color:rgba(244,63,94,.34);background:rgba(194,95,107,.09)}
+.note.ok{border-color:rgba(63,158,124,.4);background:rgba(63,158,124,.1)}
+
+/* inputs */
+.field{position:relative;display:flex;align-items:center}
+.field>.i{position:absolute;left:9px;color:var(--label);pointer-events:none}
+.inp{height:30px;width:100%;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:0 10px;color:var(--txt);font-size:13px;transition:.15s}
+.inp.ico{padding-left:30px}
+.inp::placeholder{color:var(--muted)}
+.inp:focus{outline:none;border-color:rgba(99,102,241,.55);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.inp[disabled]{color:var(--muted);background:rgba(11,13,20,.5);cursor:not-allowed}
+.inp.bad{border-color:rgba(244,63,94,.55)}
+select.inp{appearance:none;padding-right:26px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2364748B' stroke-width='1.8'%3E%3Cpath d='M2 4.5 6 8.5 10 4.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+textarea.inp{height:auto;min-height:56px;padding:8px 10px;resize:vertical;line-height:1.5;font-family:var(--fm);font-size:12px}
+.inp.mono{font-family:var(--fm)}
+.frow{margin-bottom:11px}
+.frow>.lbl{display:block;margin-bottom:5px}
+.err{font-size:11px;color:var(--bad);margin-top:4px;display:flex;align-items:center;gap:4px}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--rs);overflow:hidden;background:var(--input);height:30px}
+.stepper button{width:28px;height:100%;display:grid;place-items:center;color:var(--label);font-size:15px}
+.stepper button:hover{background:var(--surface2);color:var(--txt)}
+.stepper input{width:64px;height:100%;background:transparent;border:none;text-align:center;color:var(--txt);font-family:var(--fm);font-size:13px}
+.stepper input:focus{outline:none;background:var(--surface2)}
+.switch{width:34px;height:19px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);position:relative;transition:.18s;flex:none}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--label);transition:.18s}
+.switch.on{background:rgba(99,102,241,.22);border-color:rgba(99,102,241,.5)}
+.switch.on::after{left:16px;background:var(--indigo)}
+.trow{display:flex;align-items:center;gap:9px;padding:6px 0;cursor:pointer;font-size:13px;color:var(--txt2);width:100%;text-align:left}
+.trow:hover{color:var(--txt)}
+.cbx{width:15px;height:15px;border-radius:4px;border:1px solid var(--line2);background:var(--input);display:grid;place-items:center;color:transparent;transition:.14s;flex:none}
+.cbx:hover{border-color:var(--indigo)}
+.cbx.on{background:rgba(99,102,241,.2);border-color:var(--indigo);color:var(--indigo)}
+.radio{width:15px;height:15px;border-radius:50%;border:1px solid var(--line2);background:var(--input);display:grid;place-items:center;flex:none}
+.radio.on{border-color:var(--indigo)}
+.radio.on::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--indigo)}
+.chip{height:26px;padding:0 10px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);color:var(--txt2);font-size:12px;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.chip:hover{color:var(--txt);border-color:var(--line2)}
+.chip.on{background:rgba(99,102,241,.14);border-color:rgba(99,102,241,.45);color:var(--txt)}
+.chip .cnt{font-family:var(--fm);font-size:10px;color:var(--label)}
+.chip.on .cnt{color:var(--txt2)}
+
+/* tables */
+.tw{overflow-x:auto}
+table.reg{width:100%;border-collapse:collapse;font-size:13px;min-width:1080px}
+table.reg th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--label);font-weight:600;text-align:left;padding:6px 10px;
+  border-bottom:1px solid var(--line2);background:rgba(11,13,20,.55);white-space:nowrap;position:sticky;top:0;z-index:3}
+table.reg th .ti{display:flex;align-items:center;gap:4px}
+table.reg td{border-bottom:1px solid var(--line);padding:6px 10px;color:var(--txt2);white-space:nowrap}
+body.comfy table.reg td{padding:11px 10px}
+table.reg tbody tr{cursor:pointer;transition:background .12s}
+table.reg tbody tr:hover td{background:var(--rowhover)}
+table.reg tbody tr.sel td{background:rgba(99,102,241,.09)}
+table.reg tbody tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--indigo)}
+.namecell{display:flex;align-items:center;gap:8px}
+.tchip{width:22px;height:22px;border-radius:6px;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;color:var(--ch-cyan);flex:none}
+.dname{color:var(--txt);font-weight:500}
+.dsub{font-size:10px;color:var(--muted)}
+.rowacts{display:flex;gap:2px;opacity:0;transition:.15s}
+tr:hover .rowacts,tr:focus-within .rowacts{opacity:1}
+@media(hover:none){.rowacts{opacity:1}}
+table.ds{width:100%;border-collapse:collapse;font-size:13px}
+table.ds th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--label);font-weight:600;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line2);background:rgba(11,13,20,.4);white-space:nowrap}
+table.ds td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--txt2);vertical-align:top}
+table.ds td.k{color:var(--txt);font-weight:500}
+table.ds tbody tr:hover td{background:var(--rowhover)}
+.empty{padding:34px 20px;text-align:center;color:var(--label)}
+.empty .i{width:26px;height:26px;color:var(--muted);margin-bottom:9px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);background:rgba(11,13,20,.3)}
+.views{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--line)}
+.vchip{cursor:grab}.vchip.dragging{opacity:.4}.vchip.dropt{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(99,102,241,.14)}
+.bulk{display:flex;align-items:center;gap:9px;padding:9px 12px;background:rgba(99,102,241,.1);border-bottom:1px solid rgba(99,102,241,.32);color:var(--txt);font-size:13px;flex-wrap:wrap;animation:sl .22s ease}
+@keyframes sl{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* workspace */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:64;backdrop-filter:blur(2px);animation:fade .18s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.ws{position:fixed;top:var(--top);right:0;bottom:0;width:min(1180px,calc(100vw - 60px));background:var(--surface);border-left:1px solid var(--line2);
+  z-index:66;display:flex;flex-direction:column;box-shadow:-26px 0 70px rgba(0,0,0,.5);animation:wsin .26s cubic-bezier(.2,.7,.3,1)}
+@keyframes wsin{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
+.wshead{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap;
+  background:linear-gradient(100deg,rgba(30,37,54,.8),rgba(20,25,37,0) 70%)}
+.wshead h3{font-size:15px;display:flex;align-items:center;gap:8px}
+.steps{display:flex;align-items:center;gap:6px;margin-left:6px}
+.step{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:3px 9px;border-radius:20px;border:1px solid transparent}
+.step .n{width:17px;height:17px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-family:var(--fm);font-size:10px;color:var(--label)}
+.step.on{color:var(--txt);background:var(--surface2);border-color:var(--line)}
+.step.on .n{background:var(--btn);color:var(--txt)}
+.step.done .n{background:rgba(63,158,124,.2);color:var(--ok)}
+.step.done{color:var(--txt2)}
+.wsbody{flex:1;display:grid;grid-template-columns:372px minmax(0,1fr);min-height:0}
+.wsconf{border-right:1px solid var(--line);overflow-y:auto;padding:13px;background:rgba(11,13,20,.28)}
+.wsdev{display:flex;flex-direction:column;min-width:0;min-height:0}
+.wsdevhead{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;flex:none}
+.wsdevlist{overflow:auto;flex:1}
+.wsfoot{flex:none;display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line);background:rgba(11,13,20,.5);flex-wrap:wrap}
+.wsfoot .stat{display:flex;gap:13px;flex-wrap:wrap;font-size:12px;color:var(--label)}
+.wsfoot .stat b{font-family:var(--fm);color:var(--txt);font-weight:600}
+.block{border:1px solid var(--line);border-radius:var(--rs);background:var(--surface);padding:11px;margin-bottom:11px}
+.block>.lbl{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.block>.lbl .i{color:var(--ch-ind)}
+.kv2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.linkfield{display:flex;align-items:center;gap:8px;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:7px 9px;width:100%;text-align:left;transition:.15s}
+.linkfield:hover{border-color:rgba(99,102,241,.45);box-shadow:inset 0 0 0 99px var(--hover)}
+.linkfield .cnt{margin-left:auto;font-family:var(--fm);font-size:11px;color:var(--label)}
+table.dev{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+table.dev th{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--label);font-weight:600;text-align:left;padding:6px 9px;border-bottom:1px solid var(--line2);background:rgba(11,13,20,.6);position:sticky;top:0;z-index:2;white-space:nowrap}
+table.dev td{padding:5px 9px;border-bottom:1px solid var(--line);color:var(--txt2);white-space:nowrap}
+table.dev tr.off td{opacity:.45}
+table.dev tr:hover td{background:var(--rowhover)}
+table.dev .inp{height:26px;font-size:12px;padding:0 7px}
+.ovr{font-size:9px;color:var(--indigo);border:1px solid rgba(99,102,241,.4);border-radius:3px;padding:0 3px;margin-left:4px}
+/* run */
+.wsrun{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.runtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:var(--input);border:1px solid var(--line);border-radius:var(--r);padding:15px}
+.pbar{height:10px;border-radius:6px;background:var(--surface2);overflow:hidden;display:flex}
+.pbar span{transition:width .4s cubic-bezier(.2,.7,.3,1)}
+.runstats{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.runstat{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--txt2)}
+.runstat b{font-family:var(--fm);font-size:15px;color:var(--txt)}
+table.run{width:100%;border-collapse:collapse;font-size:13px}
+table.run th{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--label);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line2);position:sticky;top:0;background:rgba(11,13,20,.6)}
+table.run td{padding:6px 10px;border-bottom:1px solid var(--line);color:var(--txt2)}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:12px}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--surface2);border-top-color:var(--ch-ind);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse-dot{animation:pd 1.1s ease-in-out infinite}
+@keyframes pd{50%{opacity:.35}}
+/* anchor panel */
+.anchor{position:fixed;width:340px;max-width:calc(100vw - 20px);background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--sh);z-index:78;overflow:hidden;animation:ain .16s cubic-bezier(.2,.7,.3,1)}
+@keyframes ain{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
+.ahead{display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid var(--line)}
+.ahead h4{font-size:13px}
+.ahead .w{margin-left:auto;font-family:var(--fm);font-size:10px;color:var(--muted)}
+.asearch{padding:9px 11px;border-bottom:1px solid var(--line)}
+.alist{max-height:290px;overflow-y:auto;padding:5px}
+.aitem{display:flex;align-items:center;gap:9px;padding:6px 7px;border-radius:var(--rx);cursor:pointer;transition:.12s;width:100%;text-align:left}
+.aitem:hover{background:var(--surface2)}
+.aitem .nm{font-size:13px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aitem .sb{font-family:var(--fm);font-size:10px;color:var(--label)}
+.afoot{display:flex;align-items:center;gap:8px;padding:9px 11px;border-top:1px solid var(--line);background:rgba(11,13,20,.35)}
+.afoot .n{font-size:12px;color:var(--label)}
+.abody{padding:11px}
+/* drawer */
+.drawer{position:fixed;top:var(--top);right:0;bottom:0;width:520px;max-width:100vw;background:var(--surface);border-left:1px solid var(--line2);z-index:62;display:flex;flex-direction:column;box-shadow:-24px 0 60px rgba(0,0,0,.45);animation:wsin .24s cubic-bezier(.2,.7,.3,1)}
+.dhead{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line);flex:none}
+.dbody{overflow-y:auto;padding:13px;flex:1}
+.tabs{display:flex;gap:2px;padding:0 13px;border-bottom:1px solid var(--line);flex:none}
+.tab{height:34px;padding:0 11px;font-size:13px;color:var(--label);border-bottom:2px solid transparent;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--txt2)}
+.tab.on{color:var(--txt);border-bottom-color:var(--indigo)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}
+.kv .lbl{display:block;margin-bottom:3px}
+.kv .val{font-size:13px;color:var(--txt);display:flex;align-items:center;gap:6px;word-break:break-all}
+/* toasts */
+.toasts{position:fixed;right:16px;bottom:16px;z-index:95;display:flex;flex-direction:column;gap:9px;width:360px;max-width:calc(100vw - 24px)}
+.toast{background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;animation:tin .22s cubic-bezier(.2,.7,.3,1)}
+@keyframes tin{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+.toast.out{animation:tout .2s ease forwards}
+@keyframes tout{to{opacity:0;transform:translateX(20px)}}
+.tin{display:flex;align-items:flex-start;gap:9px;padding:10px 11px}
+.tin .msg{font-size:13px;color:var(--txt)}
+.tin .sb{font-size:11px;color:var(--label);margin-top:2px}
+.tdet{border-top:1px solid var(--line);padding:9px 11px;font-size:12px;max-height:190px;overflow-y:auto}
+.tdet .r{display:flex;gap:8px;padding:3px 0;align-items:flex-start}
+.tbar{height:2px;background:var(--surface2)}
+.tbar i{display:block;height:100%;animation:drain linear forwards}
+@keyframes drain{from{width:100%}to{width:0}}
+/* misc */
+.flow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.flowstep{flex:1;min-width:150px;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:11px;position:relative}
+.flowstep .n{font-family:var(--fm);font-size:10px;color:var(--muted)}
+.flowstep h4{font-size:13px;margin:5px 0 4px}
+.flowstep p{font-size:11px;color:var(--label);line-height:1.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.reveal{opacity:0;transform:translateY(10px)}
+.reveal.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.3,1)}
+.flash{animation:fl .7s ease}
+@keyframes fl{0%{box-shadow:0 0 0 0 rgba(63,158,124,.5)}100%{box-shadow:0 0 0 14px rgba(63,158,124,0)}}
+.ssidot{display:inline-block;width:7px;height:7px;border-radius:50%}
+@media(max-width:1240px){.ws{width:calc(100vw - 30px)}.wsbody{grid-template-columns:330px minmax(0,1fr)}}
+@media(max-width:1040px){
+  :root{--side:0px}
+  .side{transform:translateX(-100%);transition:transform .24s cubic-bezier(.2,.7,.3,1);width:250px;z-index:80}
+  .side.open{transform:none}.menubtn{display:grid}
+  main{margin-left:0}.view{padding:18px 14px 34px}
+  .ws{width:100vw}
+  .wsbody{grid-template-columns:1fr;overflow-y:auto}
+  .wsconf{border-right:none;border-bottom:1px solid var(--line);overflow:visible}
+  .wsdevlist{overflow:visible}.wsdev{min-height:auto}
+  .two{grid-template-columns:1fr}.drawer{width:100vw}
+  .steps{display:none}
+}
+@media(max-width:640px){
+  .bver,.kbd{display:none}.gsearch input{padding-right:10px}
+  .kv,.kv2{grid-template-columns:1fr}
+  .toasts{right:8px;left:8px;width:auto}
+  .vhead .tools{width:100%;margin-left:0}
+  .runtop{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v6c0 4.2 2.9 7.4 7 8.5 4.1-1.1 7-4.3 7-8.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6.5" rx="1.6"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="1.6"/><path d="M7 7.2h.01M7 16.8h.01"/></symbol>
+<symbol id="i-switch" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M6.5 12v2M9.5 12v2M12.5 12v2M15.5 12v2M18 12v2"/></symbol>
+<symbol id="i-router" viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 15.5h.01M11 15.5h.01M12 8.5V4M8.5 6.5 12 3l3.5 3.5"/></symbol>
+<symbol id="i-fw" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 14.5h18M9 5v5M15 10v4.5M9 14.5V19"/></symbol>
+<symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="10.5" rx="1.6"/><path d="M2.5 19h19"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4.5 9.5a11 11 0 0 1 15 0M7.5 13a7 7 0 0 1 9 0"/><circle cx="12" cy="17.5" r="1.2"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M18 12v3M15 12v2.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0z"/><path d="M12 16.5V21"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3z"/><path d="M12 10v4M12 16.6h.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="m14 6 4 4"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 9.5 12 5.5l4 4M8 14.5l4 4 4-4"/></symbol>
+<symbol id="i-asc" viewBox="0 0 24 24"><path d="M8 13.5 12 9.5l4 4M6 5.5h12"/></symbol>
+<symbol id="i-desc" viewBox="0 0 24 24"><path d="M8 10.5l4 4 4-4M6 18.5h12"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6.2 7.4V19l-3.6-2v-4.6z"/></symbol>
+<symbol id="i-drag" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 9h9.5a5.5 5.5 0 0 1 0 11H8"/><path d="M7.5 5.5 4 9l3.5 3.5"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M8 11.5l4 4 4-4M4 19h16"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.8 4.5"/><path d="M20 5v6h-6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5z"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9 9.5V20"/></symbol>
+<symbol id="i-anchor" viewBox="0 0 24 24"><rect x="9" y="7" width="12" height="13" rx="2"/><path d="M3 4h6M3 4v6M3 4l6 6"/></symbol>
+<symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3" stroke-width="3"/></symbol>
+<symbol id="i-audit" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12l1.8 1.8L14.5 10M9 17h6"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.3"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 1 0 5.7 5.7l1.3-1.3"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5H10"/></symbol>
+</defs></svg>
+
+<div class="bgfx"><div class="mesh"></div><div class="grid"></div><div class="grain"></div></div>
+
+<header class="top">
+  <button class="ibtn menubtn" data-act="menu" aria-label="Навигация"><svg class="i lg"><use href="#i-menu"/></svg></button>
+  <div class="brand"><span class="bmark"><svg class="i"><use href="#i-shield"/></svg></span><span class="bname">EFROS&nbsp;AM</span><span class="bver">DS v2.2</span></div>
+  <div class="gsearch"><svg class="i sm"><use href="#i-search"/></svg><input id="gq" type="search" placeholder="Поиск устройства, IP, профиля…" autocomplete="off" aria-label="Глобальный поиск"><span class="kbd">/</span><div id="gres"></div></div>
+  <div class="tright">
+    <button class="btn sm" data-act="goto-profiles"><svg class="i sm"><use href="#i-key"/></svg>Профили</button>
+    <span class="userchip"><span class="uav">СД</span>С. Дорохов</span>
+  </div>
+</header>
+
+<aside class="side" id="side">
+  <div class="ngroup">
+    <div class="ntitle">Активы</div>
+    <button class="nitem on" data-act="nav" data-v="devices" style="--sec:var(--ch-cyan)"><svg class="i"><use href="#i-server"/></svg>Устройства<span class="n" id="navdev">28</span></button>
+    <button class="nitem" data-act="nav" data-v="profiles" style="--sec:var(--ch-pur)"><svg class="i"><use href="#i-key"/></svg>Профили аутентификации<span class="n" id="navprof">6</span></button>
+  </div>
+  <div class="ngroup">
+    <div class="ntitle">Дизайн</div>
+    <button class="nitem" data-act="nav" data-v="review" style="--sec:var(--ch-warn)"><svg class="i"><use href="#i-audit"/></svg>Ревью наброска<span class="n">§2·6</span></button>
+  </div>
+  <div class="sfoot">
+    <div class="ntitle">Источники правды</div>
+    <div class="src"><svg class="i sm"><use href="#i-file"/></svg>DESIGN_SYSTEM.md</div>
+    <div class="src"><svg class="i sm"><use href="#i-file"/></svg>index.html · asset.html</div>
+    <div class="snote">Professional Dark · Refined.<br>Семантика ≤ 400 px², крупные заливки — chart-палитра. Списки связей — якорные панели 340 px.</div>
+  </div>
+</aside>
+
+<main>
+  <section class="view" id="v-devices" style="--sec:var(--ch-cyan)">
+    <div class="vhead reveal">
+      <div>
+        <div class="eyebrow"><span class="bar"></span>Активы · Устройства · массовое действие</div>
+        <h2>Подключение по SSH к группе устройств</h2>
+        <div class="sub">Выберите устройства в реестре и настройте подключение одним действием: общие параметры слева, переопределения по устройствам справа, конфликты — до применения.</div>
+      </div>
+      <div class="tools">
+        <button class="btn sm" data-act="density" id="densbtn"><svg class="i sm"><use href="#i-table"/></svg>Компактно</button>
+        <button class="btn sm" data-act="export-dev"><svg class="i sm"><use href="#i-dl"/></svg>Экспорт</button>
+        <button class="btn primary" data-act="bulk-ssh" id="topssh"><span class="chip"><svg class="i sm"><use href="#i-plug"/></svg></span>Настроить SSH</button>
+      </div>
+    </div>
+    <div class="panel reveal">
+      <div class="views" id="views"></div>
+      <div class="toolbar">
+        <div class="field" style="flex:1;min-width:190px;max-width:300px"><svg class="i sm"><use href="#i-search"/></svg><input class="inp ico" id="dq" placeholder="Имя, IP, владелец, ОС…" autocomplete="off" aria-label="Поиск устройств"></div>
+        <select class="inp" id="fsub" style="width:170px" aria-label="Подтип"></select>
+        <select class="inp" id="fstat" style="width:150px" aria-label="Статус"></select>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="fconn"></div>
+        <span class="hint" id="dcount" style="margin-left:auto"></span>
+      </div>
+      <div id="bulk"></div>
+      <div class="tw"><table class="reg" id="dtable"></table></div>
+      <div id="dempty"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-profiles" style="--sec:var(--ch-pur)" hidden>
+    <div class="vhead reveal">
+      <div>
+        <div class="eyebrow"><span class="bar"></span>Активы · Профили аутентификации</div>
+        <h2>Профили аутентификации</h2>
+        <div class="sub">Профиль — переиспользуемый набор учётных данных. Массовое действие ссылается на профиль, поэтому смена пароля не требует обхода всех устройств.</div>
+      </div>
+      <div class="tools">
+        <div class="field"><svg class="i sm"><use href="#i-search"/></svg><input class="inp ico" id="pq" placeholder="Поиск профиля" style="width:200px" autocomplete="off"></div>
+        <button class="btn primary" data-act="p-new"><span class="chip"><svg class="i sm"><use href="#i-plus"/></svg></span>Новый профиль</button>
+      </div>
+    </div>
+    <div class="panel reveal">
+      <div class="tw"><table class="reg" id="ptable" style="min-width:900px"></table></div>
+      <div id="pempty"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-review" style="--sec:var(--ch-warn)" hidden>
+    <div class="vhead reveal">
+      <div>
+        <div class="eyebrow"><span class="bar"></span>Ревью · набросок → DS v2.2</div>
+        <h2>Что изменено относительно наброска</h2>
+        <div class="sub">Формат ревью: Элемент | Нарушение | Как исправить | Раздел DS. Все правки реализованы в рабочих экранах «Устройства» и «Профили аутентификации».</div>
+      </div>
+      <div class="tools">
+        <button class="btn sm" data-act="rev-md"><svg class="i sm"><use href="#i-copy"/></svg>Markdown</button>
+        <button class="btn sm" data-act="rev-wiki"><svg class="i sm"><use href="#i-copy"/></svg>Confluence</button>
+        <button class="ibtn" data-act="rev-dl" data-tip="Скачать .md"><svg class="i"><use href="#i-dl"/></svg></button>
+      </div>
+    </div>
+    <div class="panel reveal" style="margin-bottom:14px">
+      <div class="phead"><svg class="i" style="color:var(--ch-ind)"><use href="#i-bolt"/></svg><h3>Поток массового действия</h3><span class="tag">аналог §5.2 + §5.3</span></div>
+      <div class="pbody"><div class="flow" id="flow"></div></div>
+    </div>
+    <div class="panel reveal" style="margin-bottom:14px">
+      <div class="phead"><svg class="i" style="color:var(--ch-bad)"><use href="#i-audit"/></svg><h3>Ревью макета</h3><span class="tag" id="revcount"></span>
+        <div class="right"><span class="hint">Элемент · Нарушение · Как исправить · Раздел DS</span></div></div>
+      <div class="tw"><table class="ds" id="revtable" style="min-width:900px"></table></div>
+    </div>
+    <div class="panel reveal">
+      <div class="phead"><svg class="i" style="color:var(--ch-pur)"><use href="#i-ring"/></svg><h3>Подбор токенов для компонента «Массовое подключение»</h3>
+        <div class="right"><button class="btn sm" data-act="tok-md"><svg class="i sm"><use href="#i-copy"/></svg>Markdown</button><button class="btn sm" data-act="tok-wiki"><svg class="i sm"><use href="#i-copy"/></svg>Confluence</button></div></div>
+      <div class="tw"><table class="ds" id="toktable" style="min-width:820px"></table></div>
+      <div class="pbody" style="border-top:1px solid var(--line)"><div class="note"><svg class="i" style="color:var(--info)"><use href="#i-info"/></svg><span><b style="color:var(--txt)">Аналог в DS:</b> рабочая область наследует §5.1 «Карточка актива (SSoT)» (единое окно, без разрыва контекста), таблица устройств — §5.2 «Реестр», выбор профиля и политика конфликтов — §5.3 «Якорные панели», итоговая сводка — §6 «Risk-кольца».</span></div></div>
+    </div>
+  </section>
+</main>
+
+<div id="layers"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Number(n).toLocaleString('ru-RU');
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+function md(h,rows){const e=s=>String(s).replace(/\|/g,'\\|').replace(/\n/g,' ');
+  return '| '+h.map(e).join(' | ')+' |\n|'+h.map(()=>'---').join('|')+'|\n'+rows.map(r=>'| '+r.map(e).join(' | ')+' |').join('\n');}
+function wiki(h,rows){const e=s=>String(s).replace(/\n/g,' ');return '||'+h.map(e).join('||')+'||\n'+rows.map(r=>'|'+r.map(e).join('|')+'|').join('\n');}
+function dl(name,text){try{const b=new Blob([text],{type:'text/markdown;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1200);toast('Файл сохранён',name,'ok');}catch(e){toast('Сохранение недоступно','Скопируйте таблицу кнопкой Markdown','warn');}}
+function copy(t,l){const ok=()=>toast(l||'Скопировано','','ok');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok).catch(fb);else fb();
+  function fb(){try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok();}catch(e){toast('Копирование недоступно','','warn');}}}
+function ring(v,o){o=o||{};const s=o.size||88,st=o.stroke==null?11:o.stroke,r=(s-st)/2,c=2*Math.PI*r,off=c*(1-clamp(v,0,100)/100);
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 '+s+' '+s+'" role="img" aria-label="'+Math.round(v)+' процентов">'+
+  '<circle cx="'+s/2+'" cy="'+s/2+'" r="'+r+'" fill="none" stroke="var(--surface2)" stroke-width="'+st+'"/>'+
+  '<circle cx="'+s/2+'" cy="'+s/2+'" r="'+r+'" fill="none" stroke="'+(o.color||'var(--ch-ok)')+'" stroke-width="'+st+'" stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+off.toFixed(2)+'" transform="rotate(-90 '+s/2+' '+s/2+')" style="transition:stroke-dashoffset .55s cubic-bezier(.2,.7,.3,1)"/>'+
+  (o.label===false?'':'<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="var(--txt)" font-family="JetBrains Mono, monospace" font-size="'+Math.max(11,Math.round(s*.24))+'" font-weight="700">'+Math.round(v)+'</text>')+'</svg>';}
+
+/* ================= SEED ================= */
+const PROFILES=[
+ {id:'ssh-main',name:'SSH · Основной',proto:'ssh',user:'efros_svc',kind:'password',secret:'••••••••••',port:22,desc:'Сервисная учётная запись Efros для сбора конфигураций',created:'2026-09-14',updated:'2026-12-17'},
+ {id:'ssh-svc',name:'SSH · Сервисный',proto:'ssh',user:'svc_audit',kind:'key',secret:'ssh-ed25519 AAAAC3Nza…',port:22,desc:'Ключевой доступ для аудита сетевых устройств',created:'2026-10-02',updated:'2026-12-15'},
+ {id:'ssh-ansible',name:'SSH · Automation',proto:'ssh',user:'ansible',kind:'key',secret:'ssh-rsa AAAAB3Nza…',port:22,desc:'Автоматизация конфигураций Linux-хостов',created:'2026-08-21',updated:'2026-12-18'},
+ {id:'ssh-partner',name:'SSH · Подрядчик',proto:'ssh',user:'contractor',kind:'password',secret:'••••••••',port:2222,desc:'Временный доступ подрядчика, ротация раз в 30 дней',created:'2026-11-11',updated:'2026-12-11'},
+ {id:'snmp-v3',name:'SNMP v3 · Мониторинг',proto:'snmp',user:'mon_ro',ver:'v3',auth:'SHA',priv:'AES-128',secret:'••••••••••',privsecret:'••••••••',port:161,desc:'Только чтение, authPriv',created:'2026-07-30',updated:'2026-12-16'},
+ {id:'snmp-v2',name:'SNMP v2c · Legacy',proto:'snmp',user:'public',ver:'v2c',auth:'—',priv:'—',secret:'public',port:161,desc:'Устаревшие устройства без поддержки v3',created:'2026-05-19',updated:'2026-11-28'}
+];
+const DRAW=[
+ ['3Com 4400 SE Switch (1b)','Коммутатор','192.168.21.21','10.10.10.11','В сети','Высокий','ИТ-инфраструктура','С. Дорохов','3Com OS 3.02','ssh-main',null],
+ ['3Com 4400 SE Switch (2b)','Коммутатор','192.168.21.22','10.10.10.12','В сети','Средний','ИТ-инфраструктура','С. Дорохов','3Com OS 3.02',null,null],
+ ['Cisco Catalyst 9300 (core)','Коммутатор','192.168.10.2','10.10.10.2','В сети','Критичный','ИТ-инфраструктура','С. Дорохов','IOS-XE 17.9','ssh-main','snmp-v3'],
+ ['Cisco ISR 4451 (gw)','Маршрутизатор','192.168.10.1','10.10.10.1','В сети','Критичный','ИТ-инфраструктура','Д. Кравец','IOS-XE 17.6','ssh-svc','snmp-v3'],
+ ['Eltex ESR-1200','Маршрутизатор','192.168.30.5','10.10.20.5','Деградация','Высокий','Производство','Н. Астахова','ESR 1.14',null,'snmp-v2'],
+ ['Eltex MES2324','Коммутатор','192.168.30.11','10.10.20.11','В сети','Средний','Производство','Н. Астахова','MES 4.0',null,null],
+ ['Huawei S5731-H24T','Коммутатор','192.168.31.7','10.10.20.7','В сети','Средний','Производство','Н. Астахова','VRP 8.21','ssh-main',null],
+ ['MikroTik CCR2004','Маршрутизатор','192.168.40.1','10.10.30.1','Недоступен','Высокий','Ритейл','П. Гущин','RouterOS 7.14',null,'snmp-v2'],
+ ['Juniper SRX340','Межсетевой экран','192.168.50.1','10.10.40.1','В сети','Критичный','ИТ-инфраструктура','Д. Кравец','Junos 22.4','ssh-svc',null],
+ ['UserGate D500','Межсетевой экран','192.168.50.9','10.10.40.9','В сети','Критичный','ИТ-инфраструктура','Д. Кравец','UGOS 6.1',null,null],
+ ['msk-app-014','Сервер','10.24.8.114','10.24.8.114','В сети','Критичный','Платформа','И. Ковалёв','Ubuntu 22.04','ssh-ansible',null],
+ ['msk-db-002','Сервер','10.24.8.202','10.24.8.202','В сети','Критичный','Данные','А. Ефимова','RHEL 9.4','ssh-ansible','snmp-v3'],
+ ['spb-db-004','Сервер','10.31.4.204','10.31.4.204','Деградация','Критичный','Данные','А. Ефимова','RHEL 9.4','ssh-main',null],
+ ['msk-bkp-03','Сервер','10.24.9.53','10.24.9.53','В сети','Средний','Инфраструктура','','Debian 12',null,null],
+ ['ekb-vc-02','Сервер','10.52.2.12','10.52.2.12','В сети','Высокий','Инфраструктура','','ESXi 8.0','ssh-main',null],
+ ['arm-fin-118','АРМ','10.44.19.118','10.44.19.118','В сети','Средний','Финансы','М. Литвин','Windows 11',null,null],
+ ['arm-fin-124','АРМ','10.44.19.124','10.44.19.124','В сети','Средний','Финансы','М. Литвин','Windows 11',null,null],
+ ['arm-hr-042','АРМ','10.44.21.42','10.44.21.42','Недоступен','Низкий','HR','П. Гущин','Windows 11',null,null],
+ ['Cisco Aironet 9120 (12)','Точка доступа','192.168.60.12','10.10.50.12','В сети','Низкий','Офис','С. Дорохов','IOS-XE 17.9',null,'snmp-v3'],
+ ['Eltex WEP-3ax (07)','Точка доступа','192.168.60.27','10.10.50.27','В сети','Низкий','Офис','С. Дорохов','WEP 1.6',null,null],
+ ['kzn-web-02','Сервер','10.71.1.22','10.71.1.22','В сети','Высокий','Платформа','И. Ковалёв','Ubuntu 22.04','ssh-partner',null],
+ ['kzn-app-09','Сервер','10.71.1.49','10.71.1.49','В сети','Средний','Платформа','И. Ковалёв','Astra 1.7',null,null],
+ ['msk-mon-05','Сервер','10.24.9.75','10.24.9.75','В сети','Средний','Платформа','Е. Соловьёва','Debian 12','ssh-ansible','snmp-v3'],
+ ['aws-gw-eu-03','Маршрутизатор','10.60.0.3','10.60.0.3','В сети','Высокий','Интеграции','Д. Кравец','Debian 12',null,null],
+ ['spb-sw-core','Коммутатор','10.31.4.2','10.31.4.2','В сети','Высокий','ИТ-инфраструктура','С. Дорохов','IOS-XE 17.9','ssh-main','snmp-v3'],
+ ['msk-fw-02','Межсетевой экран','10.24.8.3','10.24.8.3','В сети','Критичный','ИБ','Н. Астахова','IOS-XE 17.9','ssh-svc',null],
+ ['ekb-app-07','Сервер','10.52.2.37','10.52.2.37','В сети','Средний','Платформа','Н. Астахова','Astra 1.7',null,null],
+ ['msk-test-12','Сервер','10.24.30.12','10.24.30.12','В сети','Низкий','Разработка','Е. Соловьёва','Ubuntu 24.04','ssh-ansible',null]
+];
+function seedDevices(){return DRAW.map((r,i)=>({id:'dev-'+(100+i),name:r[0],sub:r[1],ip:r[2],host:r[3],status:r[4],crit:r[5],bu:r[6],owner:r[7],os:r[8],
+  conn:{ssh:r[9]?{profile:r[9],port:22,host:r[3],user:PROFILES.find(p=>p.id===r[9]).user,updated:'2026-12-17'}:null,
+        snmp:r[10]?{profile:r[10],port:161,host:r[3],user:PROFILES.find(p=>p.id===r[10]).user,updated:'2026-12-16'}:null}}));}
+const SUBICON={'Коммутатор':'i-switch','Маршрутизатор':'i-router','Межсетевой экран':'i-fw','Сервер':'i-server','АРМ':'i-laptop','Точка доступа':'i-wifi'};
+const STATC={'В сети':'var(--ok)','Недоступен':'var(--bad)','Деградация':'var(--warn)'};
+const DEFVIEWS=[
+ {id:'v-all',n:'Все устройства',q:'',sub:'all',stat:'all',conn:'all',sort:{k:'name',d:'asc'}},
+ {id:'v-nossh',n:'Без SSH',q:'',sub:'all',stat:'all',conn:'none',sort:{k:'name',d:'asc'}},
+ {id:'v-down',n:'Недоступные',q:'',sub:'all',stat:'Недоступен',conn:'all',sort:{k:'name',d:'asc'}},
+ {id:'v-net',n:'Сетевое оборудование',q:'',sub:'Коммутатор',stat:'all',conn:'all',sort:{k:'name',d:'asc'}},
+ {id:'v-crit',n:'Критичные',q:'',sub:'all',stat:'all',conn:'all',crit:'Критичный',sort:{k:'name',d:'asc'}}
+];
+const S={view:'devices',devices:seedDevices(),profiles:clone(PROFILES),sel:new Set(),q:'',sub:'all',stat:'all',conn:'all',crit:null,
+  sort:{k:'name',d:'asc'},views:clone(DEFVIEWS),av:'v-all',comfy:false,pq:'',bw:null,pe:null,run:0,timers:[]};
+[0,1,2,4,5,6,7,9,13,15,18,19].forEach(i=>S.sel.add('dev-'+(100+i)));
+const dev=id=>S.devices.find(d=>d.id===id);
+const prof=id=>S.profiles.find(p=>p.id===id);
+const pname=id=>{const p=prof(id);return p?p.name:'Параметры вручную';};
+const LS='efros-ssh-bulk-v1';
+function save(){try{localStorage.setItem(LS,JSON.stringify({d:S.devices,p:S.profiles,v:S.views}));}catch(e){}}
+function load(){try{const r=localStorage.getItem(LS);if(!r)return;const o=JSON.parse(r);
+  if(o&&Array.isArray(o.d)&&o.d.length)S.devices=o.d;if(o&&Array.isArray(o.p)&&o.p.length)S.profiles=o.p;if(o&&Array.isArray(o.v)&&o.v.length)S.views=o.v;}catch(e){}}
+load();
+
+/* ================= TOASTS ================= */
+let tseq=0;
+function toast(msg,sub,kind,opt){
+  opt=opt||{};const w=$('#toasts');while(w.children.length>2)w.firstChild.remove();
+  const id='t'+(++tseq),life=opt.undo?9000:(opt.details?9000:4200);
+  const col=kind==='bad'?'var(--bad)':kind==='warn'?'var(--warn)':kind==='info'?'var(--info)':'var(--ok)';
+  const ic=kind==='bad'?'i-alert':kind==='warn'?'i-alert':kind==='info'?'i-info':'i-check';
+  const n=document.createElement('div');n.className='toast';n.id=id;
+  n.innerHTML='<div class="tin"><svg class="i" style="color:'+col+';margin-top:2px"><use href="#'+ic+'"/></svg>'+
+    '<div style="flex:1;min-width:0"><div class="msg">'+esc(msg)+'</div>'+(sub?'<div class="sb">'+esc(sub)+'</div>':'')+
+    (opt.details?'<button class="btn sm ghost" style="margin-top:6px;padding:0;height:20px" data-act="tdet" data-tid="'+id+'">Подробнее<svg class="i sm"><use href="#i-desc"/></svg></button>':'')+'</div>'+
+    (opt.undo?'<button class="btn sm" data-act="undo" data-tid="'+id+'"><svg class="i sm"><use href="#i-undo"/></svg>Отменить</button>':'')+
+    '<button class="ibtn" data-act="tclose" data-tid="'+id+'" aria-label="Закрыть"><svg class="i sm"><use href="#i-x"/></svg></button></div>'+
+    (opt.details?'<div class="tdet" id="det-'+id+'" hidden>'+opt.details+'</div>':'')+
+    '<div class="tbar"><i style="animation-duration:'+life+'ms;background:'+(kind==='bad'?'var(--ch-bad)':kind==='warn'?'var(--ch-warn)':'var(--ch-ind)')+'"></i></div>';
+  w.appendChild(n);if(opt.undo)n._undo=opt.undo;n._t=setTimeout(()=>tclose(id),life);return n;
+}
+function tclose(id){const n=document.getElementById(id);if(!n)return;clearTimeout(n._t);n.classList.add('out');setTimeout(()=>n.remove(),200);}
+
+/* ================= PANELS ================= */
+let panel=null;
+function closePanel(){if(!panel)return;document.removeEventListener('scroll',repos,true);window.removeEventListener('resize',repos);panel.node.remove();panel=null;}
+function repos(){if(!panel)return;const r=panel.anchor.getBoundingClientRect(),n=panel.node,w=Math.min(340,window.innerWidth-20);
+  n.style.width=w+'px';const h=n.offsetHeight;let left=clamp(r.left,10,window.innerWidth-w-10),top=r.bottom+8;
+  if(top+h>window.innerHeight-10){const up=r.top-h-8;top=up>62?up:clamp(window.innerHeight-h-10,62,window.innerHeight-h-10);}
+  n.style.left=left+'px';n.style.top=top+'px';}
+function openPanel(o){
+  closePanel();const n=document.createElement('div');n.className='anchor';n.setAttribute('role','dialog');n.setAttribute('aria-label',o.title);
+  n.innerHTML='<div class="ahead"><svg class="i sm" style="color:'+(o.color||'var(--ch-cyan)')+'"><use href="#'+(o.icon||'i-link')+'"/></svg><h4>'+esc(o.title)+'</h4>'+
+    '<span class="w">340 px</span><button class="ibtn" data-act="pclose" aria-label="Закрыть"><svg class="i sm"><use href="#i-x"/></svg></button></div>'+o.body+(o.foot||'');
+  $('#layers').appendChild(n);panel={node:n,anchor:o.anchor,data:o};repos();
+  document.addEventListener('scroll',repos,true);window.addEventListener('resize',repos);
+  if(o.mount)o.mount(n);
+  const f=$('[data-autofocus]',n);if(f)setTimeout(()=>f.focus(),20);
+  return n;
+}
+function listPanel(o){
+  const items=o.items,sel=new Set(o.selected||[]);
+  const body='<div class="asearch"><div class="field" style="width:100%"><svg class="i sm"><use href="#i-search"/></svg>'+
+    '<input class="inp ico" data-autofocus id="pql" placeholder="'+esc(o.placeholder||'Поиск…')+'" autocomplete="off"></div></div><div class="alist" id="plist"></div>';
+  const foot='<div class="afoot"><span class="n" id="pcount"></span>'+
+    (o.extra?'<button class="btn sm ghost" data-act="pextra">'+esc(o.extra)+'</button>':'')+
+    '<button class="btn sm primary" data-act="papply" style="margin-left:auto"><span class="chip" style="width:16px;height:16px;margin:0"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></span>Применить</button></div>';
+  const n=openPanel({anchor:o.anchor,title:o.title,icon:o.icon,color:o.color,body:body,foot:foot,mount:nn=>{
+    const q=$('#pql',nn);
+    const paint=()=>{const f=q.value.toLowerCase();const list=items.filter(i=>!f||(i.name+' '+(i.sub||'')).toLowerCase().includes(f));
+      $('#plist',nn).innerHTML=list.length?list.map(i=>{const on=sel.has(i.id);
+        return '<button class="aitem" data-act="ptoggle" data-id="'+esc(i.id)+'">'+(o.radio?'<span class="radio'+(on?' on':'')+'"></span>':'<span class="cbx'+(on?' on':'')+'"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></span>')+
+        (i.color?'<span class="dot" style="background:'+i.color+'"></span>':'')+
+        '<span style="min-width:0;flex:1"><span class="nm">'+esc(i.name)+'</span>'+(i.sub?'<br><span class="sb">'+esc(i.sub)+'</span>':'')+'</span>'+
+        (i.right?'<span class="badge">'+esc(i.right)+'</span>':'')+'</button>';}).join(''):'<div class="empty" style="padding:20px"><svg class="i"><use href="#i-search"/></svg><div>Ничего не найдено</div></div>';
+      $('#pcount',nn).textContent=o.radio?('Выбрано: '+(sel.size?items.find(i=>sel.has(i.id)).name:'—')):('Выбрано '+sel.size+' из '+items.length);};
+    q.addEventListener('input',paint);
+    q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closePanel();o.onApply(Array.from(sel));}});
+    nn._paint=paint;nn._sel=sel;nn._radio=!!o.radio;nn._apply=()=>{closePanel();o.onApply(Array.from(sel));};nn._extra=o.onExtra;paint();}});
+  return n;
+}
+
+/* ================= DEVICES VIEW ================= */
+const COLS=[{k:'name',t:'Наименование',w:'236px'},{k:'status',t:'Статус',w:'116px'},{k:'crit',t:'Критичность',w:'112px'},
+ {k:'bu',t:'Бизнес-структура',w:'150px'},{k:'ip',t:'IP-адрес',w:'128px'},{k:'host',t:'Хост',w:'124px'},{k:'conn',t:'Подключение',w:'190px'},
+ {k:'owner',t:'Владелец',w:'126px'},{k:'act',t:'',w:'70px'}];
+function dfiltered(){
+  let A=S.devices.slice();const q=S.q.trim().toLowerCase();
+  if(q)A=A.filter(d=>(d.name+' '+d.ip+' '+d.host+' '+d.owner+' '+d.os+' '+d.bu+' '+d.sub).toLowerCase().includes(q));
+  if(S.sub!=='all')A=A.filter(d=>d.sub===S.sub);
+  if(S.stat!=='all')A=A.filter(d=>d.status===S.stat);
+  if(S.crit)A=A.filter(d=>d.crit===S.crit);
+  if(S.conn==='none')A=A.filter(d=>!d.conn.ssh);
+  if(S.conn==='ssh')A=A.filter(d=>!!d.conn.ssh);
+  if(S.conn==='snmp')A=A.filter(d=>!!d.conn.snmp);
+  const m=S.sort.d==='asc'?1:-1,k=S.sort.k;
+  const v=d=>k==='conn'?(d.conn.ssh?1:0):k==='act'?0:d[k];
+  A.sort((a,b)=>{const x=v(a),y=v(b);return typeof x==='number'?(x-y)*m:String(x).localeCompare(String(y),'ru')*m;});
+  return A;
+}
+function connBadges(d){
+  let h='';
+  if(d.conn.ssh)h+='<span class="badge info" data-tip="'+esc(pname(d.conn.ssh.profile)+' · порт '+d.conn.ssh.port)+'"><svg class="i sm"><use href="#i-plug"/></svg>SSH</span> ';
+  if(d.conn.snmp)h+='<span class="badge pur" data-tip="'+esc(pname(d.conn.snmp.profile))+'"><svg class="i sm"><use href="#i-ring"/></svg>SNMP</span>';
+  return h||'<span style="color:var(--muted)">не настроено</span>';
+}
+function renderViews(){
+  $('#views').innerHTML='<svg class="i sm" style="color:var(--label)"><use href="#i-filter"/></svg><span class="lbl" style="margin-right:2px">Виды</span>'+
+   S.views.map(v=>'<span class="chip vchip'+(S.av===v.id?' on':'')+'" draggable="true" data-view="'+v.id+'" data-act="view"><svg class="i sm" style="width:11px;height:11px;color:var(--muted)"><use href="#i-drag"/></svg>'+esc(v.n)+
+     (DEFVIEWS.some(d=>d.id===v.id)?'':'<button class="ibtn" style="width:16px;height:16px;margin-right:-4px" data-act="view-del" data-view="'+v.id+'" aria-label="Удалить вид"><svg class="i sm" style="width:10px;height:10px"><use href="#i-x"/></svg></button>')+'</span>').join('')+
+   '<button class="chip" data-act="view-save"><svg class="i sm"><use href="#i-plus"/></svg>Сохранить вид</button><span id="vform"></span>';
+}
+function renderDevices(){
+  renderViews();
+  const subs=Array.from(new Set(S.devices.map(d=>d.sub))).sort();
+  $('#fsub').innerHTML='<option value="all">Все подтипы</option>'+subs.map(s=>'<option'+(S.sub===s?' selected':'')+'>'+esc(s)+'</option>').join('');
+  $('#fstat').innerHTML='<option value="all">Все статусы</option>'+['В сети','Деградация','Недоступен'].map(s=>'<option'+(S.stat===s?' selected':'')+'>'+s+'</option>').join('');
+  const c={all:S.devices.length,none:S.devices.filter(d=>!d.conn.ssh).length,ssh:S.devices.filter(d=>d.conn.ssh).length};
+  $('#fconn').innerHTML=[['all','Все'],['none','Без SSH'],['ssh','С SSH']].map(f=>'<button class="chip'+(S.conn===f[0]?' on':'')+'" data-act="fconn" data-v="'+f[0]+'">'+f[1]+'<span class="cnt">'+c[f[0]]+'</span></button>').join('');
+  $('#densbtn').innerHTML='<svg class="i sm"><use href="#i-table"/></svg>'+(S.comfy?'Комфортно':'Компактно');
+  document.body.classList.toggle('comfy',S.comfy);
+  const A=dfiltered();$('#dcount').textContent=nf(A.length)+' из '+nf(S.devices.length);
+  const all=A.length&&A.every(d=>S.sel.has(d.id));
+  $('#dtable').innerHTML='<thead><tr><th style="width:34px"><button class="cbx'+(all?' on':'')+'" data-act="selall" aria-label="Выбрать все"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></button></th>'+
+    COLS.map(col=>{if(col.k==='act')return '<th style="width:'+col.w+'"></th>';const on=S.sort.k===col.k;
+      return '<th style="width:'+col.w+'" aria-sort="'+(on?(S.sort.d==='asc'?'ascending':'descending'):'none')+'"><span class="ti">'+col.t+
+      '<button class="ibtn'+(on?' on':'')+'" style="width:20px;height:20px" data-act="sort" data-k="'+col.k+'" data-tip="Сортировка: '+col.t+'" aria-label="Сортировать по '+col.t+'"><svg class="i sm" style="width:12px;height:12px"><use href="#'+(on?(S.sort.d==='asc'?'i-asc':'i-desc'):'i-sort')+'"/></svg></button></span></th>';}).join('')+'</tr></thead><tbody>'+
+    A.map(d=>'<tr data-id="'+d.id+'" data-act="dopen" class="'+(S.sel.has(d.id)?'sel':'')+'">'+
+      '<td><button class="cbx'+(S.sel.has(d.id)?' on':'')+'" data-act="selrow" data-id="'+d.id+'" aria-label="Выбрать '+esc(d.name)+'"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></button></td>'+
+      '<td><span class="namecell"><span class="tchip" data-tip="'+esc(d.sub)+'"><svg class="i sm"><use href="#'+SUBICON[d.sub]+'"/></svg></span><span><span class="dname">'+esc(d.name)+'</span><br><span class="dsub">'+esc(d.os)+'</span></span></span></td>'+
+      '<td><span style="display:flex;align-items:center;gap:7px"><span class="dot" style="background:'+STATC[d.status]+'"></span>'+d.status+'</span></td>'+
+      '<td>'+(d.crit==='Критичный'?'<span class="badge bad">'+d.crit+'</span>':d.crit==='Высокий'?'<span class="badge warn">'+d.crit+'</span>':d.crit)+'</td>'+
+      '<td style="max-width:150px;overflow:hidden;text-overflow:ellipsis">'+esc(d.bu)+'</td>'+
+      '<td><span class="mono" style="color:var(--txt)">'+esc(d.ip)+'</span></td>'+
+      '<td><span class="mono">'+esc(d.host)+'</span></td>'+
+      '<td>'+connBadges(d)+'</td>'+
+      '<td>'+(d.owner?esc(d.owner):'<span style="color:var(--muted)">не назначен</span>')+'</td>'+
+      '<td><span class="rowacts"><button class="ibtn" data-act="done-ssh" data-id="'+d.id+'" data-tip="Настроить SSH" aria-label="Настроить SSH"><svg class="i sm"><use href="#i-plug"/></svg></button>'+
+      '<button class="ibtn" data-act="dmenu" data-id="'+d.id+'" data-tip="Ещё" aria-label="Действия"><svg class="i sm"><use href="#i-dots"/></svg></button></span></td></tr>').join('')+'</tbody>';
+  $('#dempty').innerHTML=A.length?'':'<div class="empty"><svg class="i"><use href="#i-search"/></svg><div style="color:var(--txt2)">Ничего не найдено</div><div class="hint" style="margin:4px 0 12px">Измените запрос или снимите фильтры</div><button class="btn sm" data-act="clearf"><svg class="i sm"><use href="#i-refresh"/></svg>Сбросить фильтры</button></div>';
+  renderBulk();$('#navdev').textContent=S.devices.length;$('#navprof').textContent=S.profiles.length;
+}
+function renderBulk(){
+  const n=S.sel.size;
+  $('#topssh').disabled=!n;
+  $('#bulk').innerHTML=n?'<div class="bulk"><svg class="i" style="color:var(--indigo)"><use href="#i-check"/></svg><b>'+n+'</b> устройств выбрано'+
+    '<span class="badge info" style="margin-left:2px">массовое действие</span>'+
+    '<button class="btn sm primary" data-act="bulk-ssh"><span class="chip" style="width:18px;height:18px;margin:0"><svg class="i sm" style="width:12px;height:12px"><use href="#i-plug"/></svg></span>Настроить SSH</button>'+
+    '<button class="btn sm" data-act="bulk-menu"><svg class="i sm"><use href="#i-dots"/></svg>Подключения</button>'+
+    '<button class="btn sm ghost" data-act="selclear" style="margin-left:auto">Снять выделение</button></div>':'';
+}
+function devTable(A){return md(['Наименование','Подтип','Статус','Критичность','IP','Хост','SSH','SNMP','Владелец'],
+  A.map(d=>[d.name,d.sub,d.status,d.crit,d.ip,d.host,d.conn.ssh?pname(d.conn.ssh.profile):'—',d.conn.snmp?pname(d.conn.snmp.profile):'—',d.owner||'—']));}
+
+/* ================= DEVICE DRAWER ================= */
+let drawer=null;
+function closeDrawer(){if(drawer){drawer.remove();drawer=null;}}
+function openDrawer(title,icon,body,head,tabs){
+  closeDrawer();const n=document.createElement('aside');n.className='drawer';n.setAttribute('role','complementary');n.setAttribute('aria-label',title);
+  n.innerHTML='<div class="dhead"><svg class="i" style="color:var(--ch-ok)"><use href="#'+icon+'"/></svg><h3 style="font-size:14px">'+esc(title)+'</h3>'+
+    '<div style="margin-left:auto;display:flex;gap:6px;align-items:center">'+(head||'')+'<button class="ibtn" data-act="dclose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div></div>'+
+    (tabs||'')+'<div class="dbody">'+body+'</div>';
+  $('#layers').appendChild(n);drawer=n;return n;
+}
+function openDevice(id){
+  const d=dev(id);if(!d)return;
+  const connRow=(k,label)=>{const c=d.conn[k];
+    return '<div class="block"><div class="lbl"><svg class="i sm"><use href="#'+(k==='ssh'?'i-plug':'i-ring')+'"/></svg>'+label+'</div>'+
+      (c?'<div class="kv"><div><span class="lbl">Профиль</span><span class="val">'+esc(pname(c.profile))+'</span></div>'+
+        '<div><span class="lbl">Пользователь</span><span class="val mono">'+esc(c.user||'—')+'</span></div>'+
+        '<div><span class="lbl">Хост</span><span class="val mono">'+esc(c.host)+'</span></div>'+
+        '<div><span class="lbl">Порт</span><span class="val mono">'+c.port+'</span></div></div>'+
+        '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm" data-act="done-ssh" data-id="'+d.id+'"><svg class="i sm"><use href="#i-edit"/></svg>Изменить</button>'+
+        '<button class="btn sm danger" data-act="del-one" data-id="'+d.id+'" data-k="'+k+'"><svg class="i sm"><use href="#i-trash"/></svg>Удалить подключение</button></div>'
+       :'<div class="hint">Подключение не настроено.</div><button class="btn sm primary" style="margin-top:9px" data-act="done-ssh" data-id="'+d.id+'"><span class="chip" style="width:18px;height:18px;margin:0"><svg class="i sm" style="width:12px;height:12px"><use href="#i-plug"/></svg></span>Настроить '+label+'</button>')+'</div>';};
+  openDrawer(d.name,SUBICON[d.sub],
+    '<div class="block"><div class="kv">'+
+      ['Подтип|'+d.sub,'Статус|<span class="dot" style="background:'+STATC[d.status]+'"></span>'+d.status,'Критичность|'+d.crit,'Бизнес-структура|'+d.bu,
+       'IP-адрес|<span class="mono">'+d.ip+'</span>','Хост|<span class="mono">'+d.host+'</span>','ОС|'+d.os,'Владелец|'+(d.owner||'не назначен')]
+      .map(s=>{const p=s.split('|');return '<div><span class="lbl">'+p[0]+'</span><span class="val">'+p[1]+'</span></div>';}).join('')+'</div></div>'+
+    connRow('ssh','SSH')+connRow('snmp','SNMP')+
+    '<div class="note"><svg class="i" style="color:var(--info)"><use href="#i-info"/></svg><span>Карточка построена по §5.1 SSoT: параметры актива и его подключения в одном окне, без модальных переходов.</span></div>',
+    '<span class="badge">'+esc(d.id)+'</span>');
+}
+
+/* ================= WORKSPACE ================= */
+function newBW(ids,proto){
+  const ov={};ids.forEach(id=>{const d=dev(id);ov[id]={host:d.host,port:proto==='ssh'?22:161,inc:true};});
+  return {step:1,proto:proto||'ssh',ids:ids.slice(),ov:ov,mode:'profile',profile:proto==='snmp'?'snmp-v3':'ssh-main',
+    man:{user:'',kind:'password',secret:'',enable:false,enableSecret:'',saveAs:false,name:'',desc:''},
+    snmp:{ver:'v3',user:'mon_ro',auth:'SHA',secret:'',priv:'AES-128',privsecret:'',community:'public'},
+    portMode:'common',port:proto==='snmp'?161:22,hostMode:'ip',timeout:10,retries:2,precheck:true,
+    conflict:'replace',q:'',filter:'all',results:{},running:false,done:false,test:null,testing:false,snapshot:null};
+}
+function openWS(ids,proto){
+  closePanel();closeDrawer();
+  if(!S.bw||S.bw.done||proto&&S.bw.proto!==proto||ids&&ids.join()!==S.bw.ids.join())S.bw=newBW(ids,proto);
+  const b=S.bw;
+  const sc=document.createElement('div');sc.className='scrim';sc.dataset.act='ws-close';sc.id='wsScrim';
+  const n=document.createElement('section');n.className='ws';n.id='ws';n.setAttribute('role','dialog');n.setAttribute('aria-label','Массовая настройка подключения');
+  n.innerHTML='<div class="wshead"><h3><svg class="i lg" style="color:var(--ch-cyan)"><use href="#i-plug"/></svg>Подключение устройств</h3>'+
+    '<div class="seg" id="wsProto"></div><div class="steps" id="wsSteps"></div>'+
+    '<button class="ibtn" style="margin-left:auto" data-act="ws-close" data-tip="Закрыть (Esc)" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>'+
+    '<div class="wsbody" id="wsBody"><div class="wsconf" id="wsConf"></div>'+
+      '<div class="wsdev"><div class="wsdevhead" id="wsDevHead"></div><div class="wsdevlist" id="wsDevList"></div></div></div>'+
+    '<div class="wsrun" id="wsRun" hidden></div><div class="wsfoot" id="wsFoot"></div>';
+  $('#layers').appendChild(sc);$('#layers').appendChild(n);
+  renderWS();
+}
+function closeWS(){const b=S.bw;if(b&&b.running)cancelRun(true);
+  const n=$('#ws'),s=$('#wsScrim');if(n)n.remove();if(s)s.remove();
+  if(b&&!b.done&&b.ids.length)toast('Черновик сохранён','Параметры сохранены — откройте массовое действие снова','info');}
+function scope(){const b=S.bw;return b.ids.map(id=>dev(id)).filter(Boolean);}
+function hasConn(d){return !!d.conn[S.bw.proto];}
+function conflicts(){return scope().filter(hasConn);}
+function activeScope(){const b=S.bw;return scope().filter(d=>b.ov[d.id].inc&&!(b.conflict==='skip'&&hasConn(d)));}
+function skipped(){const b=S.bw;return scope().filter(d=>!b.ov[d.id].inc||(b.conflict==='skip'&&hasConn(d)));}
+function portOf(d){const b=S.bw;return b.portMode==='common'?b.port:(+b.ov[d.id].port||b.port);}
+function hostOf(d){const b=S.bw;return b.hostMode==='ip'?d.ip:(b.ov[d.id].host||'');}
+function blockers(){
+  const b=S.bw,out=[];
+  if(!activeScope().length)out.push('Нет устройств к применению — включите хотя бы одну строку');
+  if(b.mode==='profile'&&!b.profile)out.push('Выберите профиль аутентификации');
+  if(b.mode==='manual'){
+    if(b.proto==='ssh'){if(!b.man.user.trim())out.push('Укажите имя пользователя');if(!b.man.secret.trim())out.push(b.man.kind==='key'?'Вставьте приватный ключ':'Укажите пароль');}
+    else{if(b.snmp.ver==='v3'){if(!b.snmp.user.trim())out.push('Укажите имя пользователя SNMPv3');if(!b.snmp.secret.trim())out.push('Укажите пароль аутентификации');if(b.snmp.priv!=='—'&&!b.snmp.privsecret.trim())out.push('Укажите пароль шифрования');}
+      else if(!b.snmp.community.trim())out.push('Укажите community');}
+    if(b.man.saveAs&&!b.man.name.trim())out.push('Введите название нового профиля');
+  }
+  const bad=activeScope().filter(d=>{const p=portOf(d);return !(p>=1&&p<=65535);});
+  if(bad.length)out.push('Некорректный порт у '+bad.length+' устройств');
+  if(b.hostMode==='manual'){const e=activeScope().filter(d=>!hostOf(d).trim());if(e.length)out.push('Пустой хост у '+e.length+' устройств');}
+  return out;
+}
+function renderWS(){
+  const b=S.bw;if(!b||!$('#ws'))return;
+  $('#wsProto').innerHTML=[['ssh','SSH','i-plug'],['snmp','SNMP','i-ring']].map(p=>'<button class="'+(b.proto===p[0]?'on':'')+'" data-act="ws-proto" data-v="'+p[0]+'"><svg class="i sm"><use href="#'+p[2]+'"/></svg>'+p[1]+'</button>').join('');
+  $('#wsSteps').innerHTML=[['1','Параметры'],['2','Применение'],['3','Результат']].map((s,i)=>{
+    const st=b.step===i+1?'on':(b.step>i+1?'done':'');
+    return '<span class="step '+st+'"><span class="n">'+(b.step>i+1?'✓':s[0])+'</span>'+s[1]+'</span>';}).join('');
+  const body=$('#wsBody'),run=$('#wsRun');
+  if(b.step===1){body.hidden=false;run.hidden=true;renderConf();renderDevHead();renderDevList();}
+  else{body.hidden=true;run.hidden=false;renderRun();}
+  renderFoot();
+}
+function renderConf(){
+  const b=S.bw,cf=conflicts(),P=S.profiles.filter(p=>p.proto===b.proto);
+  let h='';
+  h+='<div class="block"><div class="lbl"><svg class="i sm"><use href="#i-key"/></svg>Аутентификация</div>'+
+    '<div class="seg wide" style="margin-bottom:11px">'+
+      '<button class="'+(b.mode==='profile'?'on':'')+'" data-act="ws-mode" data-v="profile"><svg class="i sm"><use href="#i-file"/></svg>Профиль</button>'+
+      '<button class="'+(b.mode==='manual'?'on':'')+'" data-act="ws-mode" data-v="manual"><svg class="i sm"><use href="#i-edit"/></svg>Задать параметры</button></div>';
+  if(b.mode==='profile'){
+    const p=prof(b.profile);
+    h+='<button class="linkfield" data-act="ws-profile"><svg class="i sm" style="color:var(--ch-pur)"><use href="#i-key"/></svg>'+
+      '<span style="min-width:0"><span style="font-size:13px;color:var(--txt)">'+(p?esc(p.name):'Выберите профиль')+'</span><br>'+
+      '<span class="mono" style="font-size:10px;color:var(--label)">'+(p?esc(p.user)+' · '+(p.proto==='ssh'?(p.kind==='key'?'по ключу':'по паролю'):p.ver)+' · '+S.devices.filter(d=>d.conn[p.proto]&&d.conn[p.proto].profile===p.id).length+' устройств':'список профилей · поиск в фокусе')+'</span></span>'+
+      '<span class="cnt">340 px</span></button>'+
+      '<div class="hint" style="margin-top:8px">Пароль хранится в профиле: при ротации не нужно обходить устройства заново.</div>';
+  }else{
+    if(b.proto==='ssh'){
+      h+='<div class="frow"><label class="lbl">Имя пользователя</label><input class="inp" data-f="man.user" value="'+esc(b.man.user)+'" placeholder="efros_svc" autocomplete="off"></div>'+
+        '<div class="frow"><label class="lbl">Тип входа</label><div class="seg wide">'+
+        '<button class="'+(b.man.kind==='password'?'on':'')+'" data-act="ws-kind" data-v="password"><svg class="i sm"><use href="#i-lock"/></svg>По паролю</button>'+
+        '<button class="'+(b.man.kind==='key'?'on':'')+'" data-act="ws-kind" data-v="key"><svg class="i sm"><use href="#i-key"/></svg>По ключу</button></div></div>'+
+        '<div class="frow"><label class="lbl">'+(b.man.kind==='key'?'Приватный ключ':'Пароль')+'</label>'+
+        (b.man.kind==='key'?'<textarea class="inp" data-f="man.secret" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----">'+esc(b.man.secret)+'</textarea>':'<input class="inp" type="password" data-f="man.secret" value="'+esc(b.man.secret)+'" placeholder="••••••••" autocomplete="new-password">')+'</div>'+
+        '<button class="trow" data-act="ws-t" data-k="enable"><span class="switch'+(b.man.enable?' on':'')+'"></span>Дополнительный пароль (enable)</button>'+
+        (b.man.enable?'<div class="frow" style="margin-top:6px"><input class="inp" type="password" data-f="man.enableSecret" value="'+esc(b.man.enableSecret)+'" placeholder="Пароль привилегированного режима" autocomplete="new-password"></div>':'');
+    }else{
+      h+='<div class="frow"><label class="lbl">Версия</label><div class="seg wide">'+['v1','v2c','v3'].map(v=>'<button class="'+(b.snmp.ver===v?'on':'')+'" data-act="ws-ver" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>';
+      if(b.snmp.ver==='v3'){
+        h+='<div class="frow"><label class="lbl">Имя пользователя</label><input class="inp" data-f="snmp.user" value="'+esc(b.snmp.user)+'" autocomplete="off"></div>'+
+          '<div class="frow"><label class="lbl">Протокол аутентификации</label><div class="seg wide">'+['MD5','SHA'].map(v=>'<button class="'+(b.snmp.auth===v?'on':'')+'" data-act="ws-auth" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>'+
+          '<div class="frow"><label class="lbl">Пароль аутентификации</label><input class="inp" type="password" data-f="snmp.secret" value="'+esc(b.snmp.secret)+'" autocomplete="new-password"></div>'+
+          '<div class="frow"><label class="lbl">Шифрование</label><div class="seg wide">'+['—','DES','AES-128'].map(v=>'<button class="'+(b.snmp.priv===v?'on':'')+'" data-act="ws-priv" data-v="'+v+'">'+(v==='—'?'Отсутствует':v)+'</button>').join('')+'</div></div>'+
+          (b.snmp.priv!=='—'?'<div class="frow"><label class="lbl">Пароль шифрования</label><input class="inp" type="password" data-f="snmp.privsecret" value="'+esc(b.snmp.privsecret)+'" autocomplete="new-password"></div>':'');
+      }else h+='<div class="frow"><label class="lbl">Community</label><input class="inp mono" data-f="snmp.community" value="'+esc(b.snmp.community)+'" autocomplete="off"></div>';
+    }
+    h+='<div class="divider"></div><button class="trow" data-act="ws-t" data-k="saveAs"><span class="switch'+(b.man.saveAs?' on':'')+'"></span>Сохранить как профиль аутентификации</button>'+
+      (b.man.saveAs?'<div class="frow" style="margin-top:7px"><label class="lbl">Название профиля</label><input class="inp" data-f="man.name" value="'+esc(b.man.name)+'" placeholder="SSH · Ночной сбор" autocomplete="off"></div>'+
+        '<div class="frow"><label class="lbl">Описание</label><input class="inp" data-f="man.desc" value="'+esc(b.man.desc)+'" placeholder="Для коммутаторов филиалов" autocomplete="off"></div>':'');
+  }
+  h+='</div>';
+  h+='<div class="block"><div class="lbl"><svg class="i sm"><use href="#i-plug"/></svg>Адресация</div>'+
+    '<div class="frow"><label class="lbl">Порт подключения</label><div class="seg wide">'+
+      '<button class="'+(b.portMode==='common'?'on':'')+'" data-act="ws-portmode" data-v="common">Общий порт</button>'+
+      '<button class="'+(b.portMode==='individual'?'on':'')+'" data-act="ws-portmode" data-v="individual">Индивидуально</button></div></div>'+
+    (b.portMode==='common'?'<div style="display:flex;align-items:center;gap:9px"><div class="stepper"><button data-act="ws-port" data-d="-1" aria-label="Уменьшить порт">−</button>'+
+      '<input class="mono" data-f="port" value="'+b.port+'" inputmode="numeric" aria-label="Общий порт"><button data-act="ws-port" data-d="1" aria-label="Увеличить порт">+</button></div>'+
+      '<span class="hint">Применится ко всем '+activeScope().length+' устройствам</span></div>'
+     :'<div class="hint">Порт задаётся в таблице справа. Значения, отличные от общего, помечаются <span class="ovr">своё</span>.</div>')+
+    '<div class="frow" style="margin-top:11px"><label class="lbl">Хост для подключения</label><div class="seg wide">'+
+      '<button class="'+(b.hostMode==='ip'?'on':'')+'" data-act="ws-hostmode" data-v="ip">IP устройства</button>'+
+      '<button class="'+(b.hostMode==='manual'?'on':'')+'" data-act="ws-hostmode" data-v="manual">Задать вручную</button></div></div>'+
+    '<div class="hint">'+(b.hostMode==='ip'?'Используется IP из карточки актива — поле «Хост» в таблице заблокировано.':'Для устройств за NAT укажите адрес проброса в колонке «Хост».')+'</div></div>';
+  h+='<div class="block"><div class="lbl"><svg class="i sm"><use href="#i-clock"/></svg>Параметры соединения</div>'+
+    '<div class="kv2"><div><label class="lbl" style="display:block;margin-bottom:5px">Таймаут, с</label><div class="stepper"><button data-act="ws-num" data-k="timeout" data-d="-1">−</button><input class="mono" data-f="timeout" value="'+b.timeout+'" inputmode="numeric"><button data-act="ws-num" data-k="timeout" data-d="1">+</button></div></div>'+
+    '<div><label class="lbl" style="display:block;margin-bottom:5px">Попытки</label><div class="stepper"><button data-act="ws-num" data-k="retries" data-d="-1">−</button><input class="mono" data-f="retries" value="'+b.retries+'" inputmode="numeric"><button data-act="ws-num" data-k="retries" data-d="1">+</button></div></div></div>'+
+    '<button class="trow" style="margin-top:6px" data-act="ws-t" data-k="precheck"><span class="switch'+(b.precheck?' on':'')+'"></span>Проверять доступность перед записью</button></div>';
+  if(cf.length){
+    const pol={replace:'Заменить новыми параметрами',keep:'Оставить текущие, обновить остальные',skip:'Пропустить эти устройства'}[b.conflict];
+    h+='<div class="note warn" style="margin-bottom:11px"><svg class="i" style="color:var(--warn)"><use href="#i-alert"/></svg><span>'+
+      '<b style="color:var(--txt)">У '+cf.length+' из '+scope().length+' устройств уже есть подключение по '+b.proto.toUpperCase()+'.</b><br>'+
+      'Текущая политика: '+esc(pol)+'<br><button class="btn sm" style="margin-top:8px" data-act="ws-conflict"><svg class="i sm"><use href="#i-anchor"/></svg>Как обработать</button></span></div>';
+  }
+  h+='<div id="wsTest"></div>';
+  $('#wsConf').innerHTML=h;renderTest();
+}
+function renderTest(){
+  const b=S.bw,box=$('#wsTest');if(!box)return;
+  if(b.testing){box.innerHTML='<div class="note"><span class="spin"></span><span>Проверяем связь на выборке устройств…</span></div>';return;}
+  if(!b.test){box.innerHTML='';return;}
+  const ok=b.test.filter(t=>t.ok).length;
+  box.innerHTML='<div class="note '+(ok===b.test.length?'ok':'warn')+'"><svg class="i" style="color:'+(ok===b.test.length?'var(--ok)':'var(--warn)')+'"><use href="#'+(ok===b.test.length?'i-check':'i-alert')+'"/></svg><span>'+
+    '<b style="color:var(--txt)">Проверка связи: '+ok+' из '+b.test.length+'</b><div style="margin-top:6px">'+
+    b.test.map(t=>'<div style="display:flex;gap:7px;align-items:flex-start;padding:2px 0"><span class="dot" style="background:'+(t.ok?'var(--ok)':'var(--bad)')+';margin-top:5px"></span>'+
+      '<span><span class="mono" style="color:var(--txt)">'+esc(t.name)+'</span> — '+esc(t.msg)+'</span></div>').join('')+'</div></span></div>';
+}
+function renderDevHead(){
+  const b=S.bw,A=scope();
+  const cf=A.filter(hasConn).length,no=A.filter(d=>!hasConn(d)).length,off=A.filter(d=>d.status==='Недоступен').length;
+  $('#wsDevHead').innerHTML='<div class="field" style="flex:1;min-width:150px"><svg class="i sm"><use href="#i-search"/></svg><input class="inp ico" id="wsq" placeholder="Поиск в выбранных…" value="'+esc(b.q)+'" autocomplete="off"></div>'+
+    [['all','Все',A.length],['conf','С конфликтом',cf],['new','Без '+b.proto.toUpperCase(),no],['off','Недоступные',off]].map(f=>
+      '<button class="chip'+(b.filter===f[0]?' on':'')+'" data-act="ws-filter" data-v="'+f[0]+'">'+f[1]+'<span class="cnt">'+f[2]+'</span></button>').join('')+
+    '<span class="hint" style="margin-left:auto">Всего: <b class="mono" style="color:var(--txt)">'+A.length+'</b></span>';
+}
+function wsRows(){
+  const b=S.bw;let A=scope();const q=b.q.trim().toLowerCase();
+  if(q)A=A.filter(d=>(d.name+' '+d.ip+' '+d.host+' '+d.sub).toLowerCase().includes(q));
+  if(b.filter==='conf')A=A.filter(hasConn);
+  if(b.filter==='new')A=A.filter(d=>!hasConn(d));
+  if(b.filter==='off')A=A.filter(d=>d.status==='Недоступен');
+  return A;
+}
+function renderDevList(){
+  const b=S.bw,A=wsRows(),all=scope().every(d=>b.ov[d.id].inc);
+  $('#wsDevList').innerHTML='<table class="dev"><thead><tr>'+
+    '<th style="width:32px"><button class="cbx'+(all?' on':'')+'" data-act="ws-incall" aria-label="Включить все"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></button></th>'+
+    '<th>Наименование</th><th style="width:120px">IP-адрес</th><th style="width:136px">Хост'+(b.hostMode==='ip'?' · из IP':'')+'</th>'+
+    '<th style="width:96px">Порт'+(b.portMode==='common'?' · общий':'')+'</th><th style="width:150px">Текущее</th><th style="width:34px"></th></tr></thead><tbody>'+
+    (A.length?A.map(d=>{const o=b.ov[d.id],c=d.conn[b.proto],p=portOf(d),host=hostOf(d);
+      return '<tr class="'+(o.inc?'':'off')+'"><td><button class="cbx'+(o.inc?' on':'')+'" data-act="ws-inc" data-id="'+d.id+'" aria-label="Включить '+esc(d.name)+'"><svg class="i sm" style="width:11px;height:11px"><use href="#i-check"/></svg></button></td>'+
+      '<td><span class="namecell"><span class="tchip" style="width:20px;height:20px"><svg class="i sm" style="width:12px;height:12px"><use href="#'+SUBICON[d.sub]+'"/></svg></span>'+
+        '<span><span class="dname" style="font-size:12px">'+esc(d.name)+'</span><br><span class="dsub">'+esc(d.sub)+' · '+d.status+'</span></span></span></td>'+
+      '<td><span class="mono">'+esc(d.ip)+'</span></td>'+
+      '<td><input class="inp mono" data-host="'+d.id+'" value="'+esc(host)+'"'+(b.hostMode==='ip'?' disabled':'')+' aria-label="Хост '+esc(d.name)+'"></td>'+
+      '<td><input class="inp mono" data-port="'+d.id+'" value="'+p+'"'+(b.portMode==='common'?' disabled':'')+' inputmode="numeric" aria-label="Порт '+esc(d.name)+'">'+
+        (b.portMode==='individual'&&p!==b.port?'<span class="ovr">своё</span>':'')+'</td>'+
+      '<td>'+(c?'<span class="badge '+(b.proto==='ssh'?'info':'pur')+'" data-tip="'+esc(pname(c.profile))+'"><svg class="i sm"><use href="#i-alert"/></svg>'+esc(pname(c.profile).replace(/^(SSH|SNMP) · /,''))+'</span>':'<span style="color:var(--muted)">—</span>')+'</td>'+
+      '<td><button class="ibtn danger" data-act="ws-remove" data-id="'+d.id+'" data-tip="Исключить из действия" aria-label="Исключить"><svg class="i sm"><use href="#i-x"/></svg></button></td></tr>';}).join('')
+      :'<tr><td colspan="7"><div class="empty" style="padding:24px">Нет устройств по фильтру</div></td></tr>')+'</tbody></table>';
+}
+function renderFoot(){
+  const b=S.bw,f=$('#wsFoot');
+  if(b.step===1){
+    const bl=blockers(),act=activeScope().length,sk=skipped().length,cf=conflicts().length;
+    f.innerHTML='<div class="stat"><span>К применению: <b>'+act+'</b></span><span>Пропуск: <b>'+sk+'</b></span><span>Конфликтов: <b>'+cf+'</b></span>'+
+      (bl.length?'<span style="color:var(--bad);display:flex;align-items:center;gap:5px"><svg class="i sm"><use href="#i-alert"/></svg>'+esc(bl[0])+'</span>':'')+'</div>'+
+      '<div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="ws-close">Отменить</button>'+
+      '<button class="btn" data-act="ws-test"'+(b.testing?' disabled':'')+'><svg class="i sm"><use href="#i-bolt"/></svg>Проверить связь</button>'+
+      '<button class="btn primary" data-act="ws-apply"'+(bl.length?' disabled data-tip="'+esc(bl[0])+'"':'')+'><span class="chip"><svg class="i sm"><use href="#i-play"/></svg></span>Применить к '+act+'</button></div>';
+  }else if(b.step===2){
+    f.innerHTML='<div class="stat"><span>Выполняется массовое действие · параллельно 3 соединения</span></div>'+
+      '<div style="margin-left:auto;display:flex;gap:8px"><button class="btn danger" data-act="ws-cancel"><svg class="i sm"><use href="#i-x"/></svg>Остановить</button></div>';
+  }else{
+    const r=Object.values(b.results),ok=r.filter(x=>x.s==='ok').length,bad=r.filter(x=>x.s==='fail').length;
+    f.innerHTML='<div class="stat"><span>Успешно: <b>'+ok+'</b></span><span>Ошибок: <b>'+bad+'</b></span></div>'+
+      '<div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="ws-back"><svg class="i sm"><use href="#i-edit"/></svg>Изменить параметры</button>'+
+      '<button class="btn" data-act="ws-export"><svg class="i sm"><use href="#i-dl"/></svg>Отчёт</button>'+
+      (bad?'<button class="btn" data-act="ws-retry"><svg class="i sm"><use href="#i-refresh"/></svg>Повторить '+bad+'</button>':'')+
+      '<button class="btn primary" data-act="ws-done"><span class="chip"><svg class="i sm"><use href="#i-check"/></svg></span>Готово</button></div>';
+  }
+}
+/* --- preflight --- */
+function runTest(){
+  const b=S.bw;if(b.testing)return;const bl=blockers().filter(x=>!/Нет устройств/.test(x));
+  if(bl.length){toast('Проверка недоступна',bl[0],'warn');return;}
+  b.testing=true;b.test=null;renderTest();renderFoot();
+  const A=activeScope(),pick=[A[0],A.find(d=>hasConn(d)),A.find(d=>d.status!=='В сети')].filter(Boolean).filter((d,i,a)=>a.indexOf(d)===i).slice(0,3);
+  const run=++S.run;let i=0;const out=[];
+  const step=()=>{if(run!==S.run||!S.bw)return;
+    if(i>=pick.length){b.testing=false;b.test=out;renderTest();renderFoot();
+      const ok=out.filter(t=>t.ok).length;toast('Проверка связи завершена',ok+' из '+out.length+' успешно',ok===out.length?'ok':'warn');return;}
+    const d=pick[i++],res=outcome(d,1);out.push({name:d.name,ok:res.ok,msg:res.msg});
+    const t=setTimeout(step,520);S.timers.push(t);};
+  step();
+}
+function outcome(d,attempt){
+  const b=S.bw;
+  if(d.status==='Недоступен')return {ok:false,msg:'Хост недоступен · таймаут '+b.timeout+' с. Проверьте маршрутизацию и ACL.',kind:'net'};
+  if(d.status==='Деградация'&&attempt<2)return {ok:false,msg:'Соединение сброшено на этапе аутентификации. Повторите попытку.',kind:'retry'};
+  if(b.proto==='ssh'&&d.sub==='Межсетевой экран'&&b.mode==='manual'&&!b.man.enable)return {ok:false,msg:'Требуется пароль привилегированного режима (enable).',kind:'auth'};
+  if(b.proto==='ssh'&&portOf(d)===2222&&b.mode==='profile'&&prof(b.profile)&&prof(b.profile).port!==2222)return {ok:false,msg:'Отказ аутентификации: профиль не подходит для порта 2222.',kind:'auth'};
+  return {ok:true,msg:'Соединение установлено · '+Math.round(180+Math.random()*620)+' мс',kind:'ok'};
+}
+/* --- apply --- */
+function startRun(list){
+  const b=S.bw;const run=++S.run;S.timers.forEach(clearTimeout);S.timers=[];
+  if(!list){b.snapshot=clone(S.devices);b.results={};scope().forEach(d=>{b.results[d.id]={s:skipped().some(x=>x.id===d.id)?'skip':'wait',msg:'',ms:0};});}
+  else list.forEach(d=>{b.results[d.id]={s:'wait',msg:'',ms:0};});
+  b.running=true;b.done=false;b.step=2;renderWS();
+  const queue=(list||activeScope()).slice();let idx=0,active=0;
+  const set=(id,s,msg)=>{if(run!==S.run)return;b.results[id]={s:s,msg:msg||'',ms:Date.now()};paintRunRow(id);paintProgress();};
+  const finish=()=>{if(run!==S.run)return;b.running=false;b.done=true;b.step=3;renderWS();
+    const r=Object.values(b.results),ok=r.filter(x=>x.s==='ok').length,bad=r.filter(x=>x.s==='fail').length,sk=r.filter(x=>x.s==='skip').length;
+    save();renderDevices();
+    const details=Object.keys(b.results).filter(k=>b.results[k].s==='fail').map(k=>{const d=dev(k);
+      return '<div class="r"><span class="dot" style="background:var(--bad);margin-top:5px"></span><span><b style="color:var(--txt)">'+esc(d?d.name:k)+'</b><br>'+esc(b.results[k].msg)+'</span></div>';}).join('');
+    if(bad)toast('Подключение настроено не везде',ok+' успешно · '+bad+' с ошибкой'+(sk?' · '+sk+' пропущено':''),'bad',
+      {details:details,undo:()=>{S.devices=b.snapshot;save();renderDevices();toast('Массовое действие отменено','Подключения возвращены к исходным','info');}});
+    else toast('Подключения успешно добавлены',ok+' устройств · '+b.proto.toUpperCase()+(sk?' · '+sk+' пропущено':''),'ok',
+      {undo:()=>{S.devices=b.snapshot;save();renderDevices();toast('Массовое действие отменено','Подключения возвращены к исходным','info');}});
+  };
+  const next=()=>{
+    if(run!==S.run)return;
+    if(idx>=queue.length){if(active===0)finish();return;}
+    const d=queue[idx++];active++;
+    set(d.id,'connect','Установка TCP-соединения…');
+    const t1=setTimeout(()=>{if(run!==S.run)return;set(d.id,'auth','Аутентификация…');
+      const t2=setTimeout(()=>{if(run!==S.run)return;
+        const attempt=(b.results[d.id+'_attempt']||1);
+        const res=outcome(d,d._attempt||1);
+        if(res.ok){applyConn(d);set(d.id,'ok',res.msg);}else set(d.id,'fail',res.msg);
+        active--;next();},420+Math.random()*680);S.timers.push(t2);},300+Math.random()*420);S.timers.push(t1);
+    next();
+  };
+  for(let i=0;i<3;i++)next();
+}
+function applyConn(d){
+  const b=S.bw,p=b.mode==='profile'?prof(b.profile):null;
+  const user=b.proto==='ssh'?(p?p.user:b.man.user):(p?p.user:(b.snmp.ver==='v3'?b.snmp.user:b.snmp.community));
+  d.conn[b.proto]={profile:p?p.id:null,port:portOf(d),host:hostOf(d),user:user,updated:'2026-12-19'};
+}
+function cancelRun(silent){
+  const b=S.bw;if(!b||!b.running)return;S.run++;S.timers.forEach(clearTimeout);S.timers=[];
+  Object.keys(b.results).forEach(k=>{const r=b.results[k];if(['wait','connect','auth'].includes(r.s))b.results[k]={s:'cancel',msg:'Остановлено оператором',ms:0};});
+  b.running=false;b.done=true;b.step=3;if(!silent){renderWS();toast('Действие остановлено','Успевшие устройства обновлены, остальные не тронуты','warn');}
+}
+const STMAP={wait:['Ожидание','var(--muted)','i-clock'],connect:['Соединение','var(--ch-ind)','spin'],auth:['Аутентификация','var(--ch-info)','spin'],
+  ok:['Готово','var(--ok)','i-check'],fail:['Ошибка','var(--bad)','i-alert'],skip:['Пропущено','var(--label)','i-x'],cancel:['Отменено','var(--muted)','i-x']};
+function stHTML(r){const m=STMAP[r.s];
+  return '<span class="st">'+(m[2]==='spin'?'<span class="spin"></span>':'<svg class="i sm" style="color:'+m[1]+'"><use href="#'+m[2]+'"/></svg>')+
+    '<span style="color:'+(r.s==='fail'?'var(--txt)':'var(--txt2)')+'">'+m[0]+'</span></span>';}
+function renderRun(){
+  const b=S.bw,ids=b.ids.filter(id=>b.results[id]);
+  const r=ids.map(id=>b.results[id]);
+  const ok=r.filter(x=>x.s==='ok').length,bad=r.filter(x=>x.s==='fail').length,sk=r.filter(x=>x.s==='skip'||x.s==='cancel').length;
+  const done=ok+bad+sk,total=ids.length,pct=total?Math.round(done/total*100):0;
+  const run=$('#wsRun');
+  run.innerHTML='<div class="runtop">'+ring(pct,{size:104,color:bad?'var(--ch-warn)':'var(--ch-ok)'})+
+    '<div style="min-width:0"><div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap"><h3 style="font-size:16px">'+(b.running?'Применяем подключение по '+b.proto.toUpperCase():'Массовое действие завершено')+'</h3>'+
+    '<span class="badge '+(b.running?'info':(bad?'warn':'ok'))+'">'+(b.running?'выполняется':(bad?'частично':'успешно'))+'</span></div>'+
+    '<div class="hint" style="margin:5px 0 10px">'+(b.mode==='profile'?'Профиль: '+esc(pname(b.profile)):'Параметры заданы вручную'+(b.man.saveAs?' · сохранён профиль «'+esc(b.man.name)+'»':''))+' · порт '+(b.portMode==='common'?b.port:'индивидуальный')+' · таймаут '+b.timeout+' с</div>'+
+    '<div class="pbar"><span style="width:'+(ok/Math.max(1,total)*100)+'%;background:var(--ch-ok)"></span><span style="width:'+(bad/Math.max(1,total)*100)+'%;background:var(--ch-bad)"></span><span style="width:'+(sk/Math.max(1,total)*100)+'%;background:var(--surface2)"></span></div>'+
+    '<div class="runstats"><span class="runstat"><span class="dot" style="background:var(--ch-ok)"></span>Успешно <b id="c-ok">'+ok+'</b></span>'+
+    '<span class="runstat"><span class="dot" style="background:var(--ch-bad)"></span>Ошибок <b id="c-bad">'+bad+'</b></span>'+
+    '<span class="runstat"><span class="dot" style="background:var(--surface2)"></span>Пропущено <b id="c-sk">'+sk+'</b></span>'+
+    '<span class="runstat"><svg class="i sm" style="color:var(--label)"><use href="#i-clock"/></svg>Осталось <b id="c-left">'+(total-done)+'</b></span></div></div></div>'+
+    (bad&&!b.running?'<div class="note bad"><svg class="i" style="color:var(--bad)"><use href="#i-alert"/></svg><span><b style="color:var(--txt)">Что делать с ошибками.</b> «Повторить» перезапускает только неудачные устройства. Для ошибок аутентификации смените профиль или включите дополнительный пароль (enable); для сетевых — проверьте доступность хоста и порт проброса.</span></div>':'')+
+    '<div class="panel"><div class="phead"><svg class="i" style="color:var(--ch-cyan)"><use href="#i-table"/></svg><h3>Устройства</h3><span class="tag" id="runcount">'+done+' / '+total+'</span></div>'+
+    '<div class="tw"><table class="run" style="min-width:640px"><thead><tr><th>Наименование</th><th style="width:130px">Хост : порт</th><th style="width:150px">Состояние</th><th>Подробности</th></tr></thead><tbody id="runbody">'+
+    ids.map(id=>{const d=dev(id),r2=b.results[id];
+      return '<tr id="run-'+id+'"><td style="color:var(--txt)">'+esc(d?d.name:id)+'</td><td class="mono">'+esc(d?hostOf(d):'')+'<span style="color:var(--muted)">:</span>'+esc(d?portOf(d):'')+'</td>'+
+      '<td class="stcell">'+stHTML(r2)+'</td><td class="msgcell" style="color:'+(r2.s==='fail'?'var(--txt2)':'var(--label)')+'">'+esc(r2.msg||'—')+'</td></tr>';}).join('')+
+    '</tbody></table></div></div>';
+}
+function paintRunRow(id){
+  const b=S.bw,tr=document.getElementById('run-'+id);if(!tr)return;const r=b.results[id];
+  $('.stcell',tr).innerHTML=stHTML(r);const m=$('.msgcell',tr);m.textContent=r.msg||'—';m.style.color=r.s==='fail'?'var(--txt2)':'var(--label)';
+}
+function paintProgress(){
+  const b=S.bw,ids=b.ids.filter(id=>b.results[id]),r=ids.map(id=>b.results[id]);
+  const ok=r.filter(x=>x.s==='ok').length,bad=r.filter(x=>x.s==='fail').length,sk=r.filter(x=>x.s==='skip'||x.s==='cancel').length;
+  const done=ok+bad+sk,total=ids.length;
+  const set=(id,v)=>{const n=document.getElementById(id);if(n)n.textContent=v;};
+  set('c-ok',ok);set('c-bad',bad);set('c-sk',sk);set('c-left',total-done);set('runcount',done+' / '+total);
+  const bar=$('.pbar');if(bar){bar.children[0].style.width=(ok/Math.max(1,total)*100)+'%';bar.children[1].style.width=(bad/Math.max(1,total)*100)+'%';bar.children[2].style.width=(sk/Math.max(1,total)*100)+'%';}
+}
+function runReport(){
+  const b=S.bw,rows=b.ids.filter(id=>b.results[id]).map(id=>{const d=dev(id),r=b.results[id];
+    return [d?d.name:id,d?hostOf(d):'',d?portOf(d):'',STMAP[r.s][0],r.msg||'—'];});
+  return '# Массовое подключение · '+b.proto.toUpperCase()+' · 19.12.2026\n\n'+
+    'Режим: '+(b.mode==='profile'?'профиль «'+pname(b.profile)+'»':'параметры вручную')+' · политика конфликтов: '+b.conflict+'\n\n'+
+    md(['Устройство','Хост','Порт','Результат','Подробности'],rows);
+}
+
+/* ================= PROFILES ================= */
+function renderProfiles(){
+  const q=S.pq.trim().toLowerCase();
+  const A=S.profiles.filter(p=>!q||(p.name+' '+p.user+' '+p.proto).toLowerCase().includes(q));
+  $('#ptable').innerHTML='<thead><tr><th>Название</th><th style="width:120px">Протокол</th><th style="width:140px">Пользователь</th>'+
+    '<th style="width:130px">Тип входа</th><th style="width:110px">Устройств</th><th style="width:110px">Изменён</th><th style="width:110px">Создан</th><th style="width:70px"></th></tr></thead><tbody>'+
+    A.map(p=>{const n=S.devices.filter(d=>d.conn[p.proto]&&d.conn[p.proto].profile===p.id).length;
+      return '<tr data-act="p-open" data-id="'+p.id+'"><td><span class="namecell"><span class="tchip" style="color:'+(p.proto==='ssh'?'var(--ch-cyan)':'var(--ch-pur)')+'"><svg class="i sm"><use href="#'+(p.proto==='ssh'?'i-plug':'i-ring')+'"/></svg></span><span><span class="dname">'+esc(p.name)+'</span><br><span class="dsub">'+esc(p.desc||'')+'</span></span></span></td>'+
+      '<td><span class="badge '+(p.proto==='ssh'?'info':'pur')+'">'+p.proto.toUpperCase()+(p.ver?' '+p.ver:'')+'</span></td>'+
+      '<td class="mono">'+esc(p.user)+'</td><td>'+(p.proto==='ssh'?(p.kind==='key'?'По ключу':'По паролю'):(p.ver==='v3'?p.auth+' / '+p.priv:'community'))+'</td>'+
+      '<td><span class="mono" style="color:var(--txt)">'+n+'</span></td><td class="mono" style="color:var(--label)">'+p.updated+'</td><td class="mono" style="color:var(--label)">'+p.created+'</td>'+
+      '<td><span class="rowacts"><button class="ibtn" data-act="p-open" data-id="'+p.id+'" data-tip="Открыть"><svg class="i sm"><use href="#i-ext"/></svg></button>'+
+      '<button class="ibtn danger" data-act="p-del" data-id="'+p.id+'" data-tip="Удалить"><svg class="i sm"><use href="#i-trash"/></svg></button></span></td></tr>';}).join('')+'</tbody>';
+  $('#pempty').innerHTML=A.length?'':'<div class="empty"><svg class="i"><use href="#i-key"/></svg><div>Профили не найдены</div></div>';
+  $('#navprof').textContent=S.profiles.length;
+}
+function openProfile(id){
+  const p=id?prof(id):null;
+  S.pe=p?clone(p):{id:uid('p-'),name:'',proto:'ssh',user:'',kind:'password',secret:'',port:22,ver:'v3',auth:'SHA',priv:'AES-128',privsecret:'',desc:'',created:'2026-12-19',updated:'2026-12-19',isNew:true};
+  S.pe.tab='general';S.pe.test=null;
+  paintProfile();
+}
+function paintProfile(){
+  const p=S.pe;if(!p)return;
+  const bound=S.devices.filter(d=>d.conn[p.proto]&&d.conn[p.proto].profile===p.id);
+  const tabs='<div class="tabs"><button class="tab'+(p.tab==='general'?' on':'')+'" data-act="p-tab" data-v="general"><svg class="i sm"><use href="#i-file"/></svg>Общее</button>'+
+    '<button class="tab'+(p.tab==='dev'?' on':'')+'" data-act="p-tab" data-v="dev"><svg class="i sm"><use href="#i-server"/></svg>Устройства<span class="badge">'+bound.length+'</span></button></div>';
+  let body='';
+  if(p.tab==='general'){
+    body='<div class="block"><div class="frow"><label class="lbl">Название</label><input class="inp" data-p="name" value="'+esc(p.name)+'" placeholder="SSH · Основной"></div>'+
+      '<div class="frow"><label class="lbl">Протокол</label><div class="seg wide">'+['ssh','snmp'].map(v=>'<button class="'+(p.proto===v?'on':'')+'" data-act="p-proto" data-v="'+v+'">'+v.toUpperCase()+'</button>').join('')+'</div></div>'+
+      (p.proto==='ssh'?
+        '<div class="frow"><label class="lbl">Тип входа</label><div class="seg wide">'+[['password','По паролю'],['key','По ключу']].map(v=>'<button class="'+(p.kind===v[0]?'on':'')+'" data-act="p-kind" data-v="'+v[0]+'">'+v[1]+'</button>').join('')+'</div></div>'+
+        '<div class="frow"><label class="lbl">Имя пользователя</label><input class="inp" data-p="user" value="'+esc(p.user)+'"></div>'+
+        '<div class="frow"><label class="lbl">'+(p.kind==='key'?'Приватный ключ':'Пароль')+'</label>'+(p.kind==='key'?'<textarea class="inp" data-p="secret">'+esc(p.secret)+'</textarea>':'<input class="inp" type="password" data-p="secret" value="'+esc(p.secret)+'">')+'</div>'
+        :'<div class="frow"><label class="lbl">Версия</label><div class="seg wide">'+['v1','v2c','v3'].map(v=>'<button class="'+(p.ver===v?'on':'')+'" data-act="p-ver" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>'+
+         (p.ver==='v3'?'<div class="frow"><label class="lbl">Пользователь</label><input class="inp" data-p="user" value="'+esc(p.user)+'"></div>'+
+          '<div class="kv2"><div class="frow"><label class="lbl">Аутентификация</label><select class="inp" data-p="auth">'+['MD5','SHA'].map(v=>'<option'+(p.auth===v?' selected':'')+'>'+v+'</option>').join('')+'</select></div>'+
+          '<div class="frow"><label class="lbl">Шифрование</label><select class="inp" data-p="priv">'+['—','DES','AES-128'].map(v=>'<option'+(p.priv===v?' selected':'')+'>'+v+'</option>').join('')+'</select></div></div>'+
+          '<div class="frow"><label class="lbl">Пароль аутентификации</label><input class="inp" type="password" data-p="secret" value="'+esc(p.secret)+'"></div>'+
+          (p.priv!=='—'?'<div class="frow"><label class="lbl">Пароль шифрования</label><input class="inp" type="password" data-p="privsecret" value="'+esc(p.privsecret||'')+'"></div>':'')
+          :'<div class="frow"><label class="lbl">Community</label><input class="inp mono" data-p="user" value="'+esc(p.user)+'"></div>'))+
+      '<div class="kv2"><div class="frow"><label class="lbl">Порт по умолчанию</label><input class="inp mono" data-p="port" value="'+p.port+'" inputmode="numeric"></div>'+
+      '<div class="frow"><label class="lbl">Изменён</label><input class="inp mono" value="'+p.updated+'" disabled></div></div>'+
+      '<div class="frow"><label class="lbl">Описание</label><input class="inp" data-p="desc" value="'+esc(p.desc||'')+'"></div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="p-test"><svg class="i sm"><use href="#i-bolt"/></svg>Проверить подключение</button>'+
+      '<button class="btn primary" data-act="p-save" style="margin-left:auto"><span class="chip"><svg class="i sm"><use href="#i-check"/></svg></span>Сохранить</button>'+
+      (p.isNew?'':'<button class="btn danger" data-act="p-del" data-id="'+p.id+'"><svg class="i sm"><use href="#i-trash"/></svg>Удалить</button>')+'</div>'+
+      '<div id="ptest" style="margin-top:10px">'+(p.test?'<div class="note '+(p.test.ok?'ok':'bad')+'"><svg class="i" style="color:'+(p.test.ok?'var(--ok)':'var(--bad)')+'"><use href="#'+(p.test.ok?'i-check':'i-alert')+'"/></svg><span>'+esc(p.test.msg)+'</span></div>':'')+'</div></div>';
+  }else{
+    body='<div class="block"><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="lbl">Привязано устройств: '+bound.length+'</span>'+
+      '<button class="btn sm primary" style="margin-left:auto" data-act="p-bind"><span class="chip" style="width:18px;height:18px;margin:0"><svg class="i sm" style="width:12px;height:12px"><use href="#i-plus"/></svg></span>Привязать устройства</button></div>'+
+      (bound.length?'<div class="tw"><table class="ds"><thead><tr><th>Устройство</th><th>Хост : порт</th><th></th></tr></thead><tbody>'+
+        bound.map(d=>'<tr><td class="k">'+esc(d.name)+'</td><td><span class="mono">'+esc(d.conn[p.proto].host)+':'+d.conn[p.proto].port+'</span></td>'+
+        '<td style="text-align:right"><button class="btn sm danger" data-act="p-unbind" data-id="'+d.id+'"><svg class="i sm"><use href="#i-x"/></svg>Отвязать</button></td></tr>').join('')+'</tbody></table></div>'
+        :'<div class="empty"><svg class="i"><use href="#i-server"/></svg><div>К профилю не привязано ни одного устройства</div><div class="hint" style="margin-top:4px">Привяжите устройства здесь или через массовое действие в реестре</div></div>')+'</div>';
+  }
+  openDrawer(p.isNew?'Новый профиль':p.name||'Профиль',p.proto==='ssh'?'i-plug':'i-key',body,'<span class="badge '+(p.proto==='ssh'?'info':'pur')+'">'+p.proto.toUpperCase()+'</span>',tabs);
+}
+
+/* ================= REVIEW ================= */
+const REVIEW=[
+ ['Модальное окно «Групповое изменение подключений»','Модалка ~1000×800 перекрывает реестр: не видно, какие устройства выбраны, IP не сверить.','Рабочая область справа во всю высоту: реестр остаётся видимым, параметры слева, устройства справа.','§5.1 / §5.3'],
+ ['Выбор профиля аутентификации','Вторая модалка поверх первой; возврат теряет введённые параметры.','Якорная панель 340 px от поля «Профиль», поиск в фокусе, форма не размонтируется.','§5.3'],
+ ['Разрешение конфликтов «У 3 из 27…»','Появляется после нажатия «Применить» — оператор уже подтвердил операцию.','Конфликт показывается до применения, политика обработки — якорная панель со списком затронутых устройств.','§5.3 / §5.2'],
+ ['Поля «Хост*» и «Порт*» в каждой строке','Звёздочки не объясняют наследование; 27 строк × 2 поля = 54 лишних решения.','Режимы «Общий порт / Индивидуально» и «IP устройства / Вручную»; поля активны только в индивидуальном режиме, отклонения помечены «своё».','§5.2'],
+ ['Плотность таблицы устройств','Кегль 14 px и высота строки 40+ px — на экран влезает вдвое меньше устройств.','13 px, строка 32 px, компактные отступы 6/10 px, режим «Комфортно» как исключение.','§4 / §5.2'],
+ ['Светлая тема наброска','Не соответствует Professional Dark; белые поля дают блики при длительной работе.','--bg / --surface / --input, значения --txt, подписи --label.','§2.1 / §2.2'],
+ ['Синяя кнопка «Применить» сплошной заливкой','Семантический токен на площади ≫ 400 px².','--btn только икон-чипом 20×20 = 400 px²; тело кнопки — --surface2 с индиго-рамкой.','§2.3'],
+ ['Красные кнопки «Удалить»','Сплошная заливка --bad + деструктив без возможности отмены.','Точечная семантика, подтверждение в якорной панели, undo 9 с в тосте.','§2.3 / §5.2'],
+ ['Тост «Ошибка добавления подключения»','Нет причин и следующего шага, «Подробнее» не раскрыт.','Тост раскрывается: список устройств с причинами, кнопки «Повторить» и «Отчёт».','§5.1'],
+ ['Отсутствие прогресса по устройствам','Массовое действие на 27 устройств даёт только финальный тост.','Пошаговый прогон: состояние каждой строки, счётчики, остановка, итоговая сводка кольцом.','§5.1 / §6'],
+ ['Чекбокс «Сделать профилем аутентификации»','Скрытая развилка в конце формы: поля названия появляются внизу и сдвигают форму.','Явный сегмент «Профиль / Задать параметры», сохранение как профиль — отдельный блок рядом.','§5.1'],
+ ['IP, порты и даты набраны Inter','Пропорциональные цифры — колонки не выравниваются при сортировке.','JetBrains Mono + tabular-nums для IP, MAC, портов, дат и счётчиков.','§4.2'],
+ ['Итоговое кольцо результата','В наброске отсутствует; при добавлении легко взять --ok/--bad.','Только chart-палитра (--ch-ok / --ch-bad), донат 11 px, трек --surface2.','§6']
+];
+const TOKROWS=[
+ ['Фон страницы','--bg','#0F111A','База слоёв, минимальная luminance для长 работы'],
+ ['Реестр и рабочая область','--surface','#141925','Панели без контрастных рамок'],
+ ['Ховер строки, трек прогресса','--surface2','#1E2536','Второй слой + незаполненная часть бара'],
+ ['Якорная панель профиля и конфликтов','--overlay','#1C2333','Всплывающий слой поверх рабочей области'],
+ ['Поля ввода, степперы, счётчики','--input','#0B0D14','Утопленная поверхность editable-контролов'],
+ ['Значения: имена, IP, порты','--txt','#F1F5F9','Максимальный контраст только для данных'],
+ ['Пояснения и подсказки','--txt2','#94A3B8','7.4:1 к --bg — читаемый вторичный уровень'],
+ ['Наименования полей','--label','#64748B','Только ≥ 11 px, не для значений'],
+ ['Primary-кнопка «Применить»','--btn','#1E3A8A','Икон-чип 20×20 = 400 px² — ровно лимит'],
+ ['Фокус, активный шаг, выделение','--indigo','#6366F1','Навигационный акцент вне семантики статусов'],
+ ['Статусы «готово / ошибка» (точки)','--ok / --bad','#10B981 / #F43F5E','8×8 = 50 px² — точечный сигнал'],
+ ['Заливка успешных устройств','--ch-ok','#3F9E7C','Крупная область прогресса и кольца'],
+ ['Заливка ошибок','--ch-bad','#C25F6B','Крупная область без неонового свечения'],
+ ['Прогресс аутентификации','--ch-ind','#6C7BB4','Промежуточное состояние соединения'],
+ ['Конфликт существующих подключений','--ch-warn','#C0913C','Предупреждающий баннер большой площади']
+];
+function renderReview(){
+  $('#revcount').textContent=REVIEW.length+' замечаний';
+  $('#revtable').innerHTML='<thead><tr><th style="width:210px">Элемент</th><th>Нарушение</th><th>Как исправить</th><th style="width:110px">Раздел DS</th></tr></thead><tbody>'+
+    REVIEW.map(r=>'<tr><td class="k"><span style="display:flex;gap:7px"><span class="dot" style="background:var(--bad);margin-top:6px"></span>'+esc(r[0])+'</span></td><td>'+esc(r[1])+'</td><td style="color:var(--txt)">'+esc(r[2])+'</td><td><span class="badge">'+esc(r[3])+'</span></td></tr>').join('')+'</tbody>';
+  $('#toktable').innerHTML='<thead><tr><th style="width:230px">Роль</th><th style="width:150px">Переменная</th><th style="width:170px">Значение</th><th>Обоснование</th></tr></thead><tbody>'+
+    TOKROWS.map(r=>'<tr><td class="k">'+esc(r[0])+'</td><td><span class="mono">'+esc(r[1])+'</span></td><td><span class="mono">'+esc(r[2])+'</span></td><td>'+esc(r[3])+'</td></tr>').join('')+'</tbody>';
+  $('#flow').innerHTML=[['01','Выбор','Реестр: фильтры, виды, множественное выделение. Массовая панель появляется сразу.'],
+    ['02','Параметры','Профиль или ручные данные, общий порт, хост, таймаут — слева. Переопределения — в таблице справа.'],
+    ['03','Конфликты','До применения: заменить / оставить / пропустить, со списком затронутых устройств.'],
+    ['04','Проверка','Пробное соединение на выборке: доступность, порт, аутентификация.'],
+    ['05','Применение','Параллельный прогон, состояние каждой строки, остановка в любой момент.'],
+    ['06','Результат','Сводка кольцом, ошибки с причинами, повтор, отчёт, отмена действия.']]
+    .map(f=>'<div class="flowstep"><div class="n">'+f[0]+'</div><h4>'+f[1]+'</h4><p>'+f[2]+'</p></div>').join('');
+}
+
+/* ================= NAV / SEARCH ================= */
+function setView(v){
+  S.view=v;['devices','profiles','review'].forEach(x=>{$('#v-'+x).hidden=x!==v;});
+  $$('.nitem').forEach(n=>n.classList.toggle('on',n.dataset.v===v));
+  if(v==='profiles')renderProfiles();if(v==='review')renderReview();
+  window.scrollTo({top:0,behavior:'smooth'});
+  const s=$('#side');if(s.classList.contains('open')){s.classList.remove('open');const sc=$('.sidescrim');if(sc)sc.remove();}
+  reveal();
+}
+let gi=[];
+function gsearch(){
+  const q=$('#gq').value.trim().toLowerCase(),box=$('#gres');
+  if(!q){box.innerHTML='';gi=[];return;}
+  const ds=S.devices.filter(d=>(d.name+' '+d.ip+' '+d.host+' '+d.owner).toLowerCase().includes(q)).slice(0,5);
+  const ps=S.profiles.filter(p=>(p.name+' '+p.user).toLowerCase().includes(q)).slice(0,3);
+  gi=ds.map(d=>({t:'d',id:d.id,n:d.name,s:d.ip+' · '+d.sub,c:STATC[d.status]})).concat(ps.map(p=>({t:'p',id:p.id,n:p.name,s:p.user+' · '+p.proto.toUpperCase(),c:'var(--ch-pur)'})));
+  box.innerHTML=gi.length?'<div class="anchor" style="position:absolute;top:38px;left:0;width:100%"><div class="alist" style="max-height:280px">'+
+    gi.map((x,i)=>'<button class="aitem" data-act="ggo" data-i="'+i+'"><span class="dot" style="background:'+x.c+'"></span><span style="min-width:0;flex:1"><span class="nm">'+esc(x.n)+'</span><br><span class="sb">'+esc(x.s)+'</span></span><span class="badge">'+(x.t==='d'?'устройство':'профиль')+'</span></button>').join('')+
+    '</div></div>':'<div class="anchor" style="position:absolute;top:38px;left:0;width:100%"><div class="empty" style="padding:16px">Ничего не найдено</div></div>';
+}
+function reveal(){
+  const els=$$('.reveal:not(.in)');
+  if(!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return;}
+  const io=new IntersectionObserver(en=>{en.forEach((x,i)=>{if(x.isIntersecting){setTimeout(()=>x.target.classList.add('in'),i*70);io.unobserve(x.target);}});},{threshold:.03});
+  els.forEach(e=>io.observe(e));
+  setTimeout(()=>els.forEach(e=>{if(e.getBoundingClientRect().top<window.innerHeight)e.classList.add('in');}),800);
+}
+
+/* ================= EVENTS ================= */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');
+  if(!t){if(panel&&!e.target.closest('.anchor'))closePanel();if(!e.target.closest('.gsearch'))$('#gres').innerHTML='';return;}
+  const a=t.dataset.act;
+  if(panel&&!e.target.closest('.anchor')&&!['ws-profile','ws-conflict','bulk-menu','dmenu','p-bind','del-one','p-del'].includes(a))closePanel();
+  switch(a){
+   case 'menu':{const s=$('#side'),o=s.classList.toggle('open');let sc=$('.sidescrim');
+     if(o&&!sc){sc=document.createElement('div');sc.className='scrim sidescrim';sc.style.zIndex='79';sc.addEventListener('click',()=>{s.classList.remove('open');sc.remove();});document.body.appendChild(sc);}
+     else if(!o&&sc)sc.remove();break;}
+   case 'nav':setView(t.dataset.v);break;
+   case 'goto-profiles':setView('profiles');break;
+   case 'density':S.comfy=!S.comfy;renderDevices();break;
+   case 'export-dev':copy(devTable(dfiltered()),'Таблица устройств скопирована (Markdown)');break;
+   case 'sort':{const k=t.dataset.k;S.sort=S.sort.k===k?{k:k,d:S.sort.d==='asc'?'desc':'asc'}:{k:k,d:'asc'};S.av=null;renderDevices();break;}
+   case 'fconn':S.conn=t.dataset.v;S.av=null;renderDevices();break;
+   case 'clearf':S.q='';S.sub='all';S.stat='all';S.conn='all';S.crit=null;$('#dq').value='';S.av='v-all';renderDevices();break;
+   case 'selall':{const A=dfiltered(),all=A.every(d=>S.sel.has(d.id));A.forEach(d=>all?S.sel.delete(d.id):S.sel.add(d.id));renderDevices();break;}
+   case 'selrow':{e.stopPropagation();const id=t.dataset.id;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);renderDevices();break;}
+   case 'selclear':S.sel.clear();renderDevices();break;
+   case 'dopen':{e.stopPropagation();openDevice(t.dataset.id||t.closest('tr').dataset.id);break;}
+   case 'done-ssh':{e.stopPropagation();const id=t.dataset.id;openWS([id],'ssh');break;}
+   case 'dclose':closeDrawer();S.pe=null;break;
+   case 'dmenu':{e.stopPropagation();const id=t.dataset.id,d=dev(id);
+     openPanel({anchor:t,title:d.name,icon:'i-dots',body:'<div class="alist">'+
+       '<button class="aitem" data-act="done-ssh" data-id="'+id+'"><svg class="i sm" style="color:var(--ch-cyan)"><use href="#i-plug"/></svg><span class="nm">Настроить SSH</span></button>'+
+       '<button class="aitem" data-act="done-snmp" data-id="'+id+'"><svg class="i sm" style="color:var(--ch-pur)"><use href="#i-ring"/></svg><span class="nm">Настроить SNMP</span></button>'+
+       '<button class="aitem" data-act="dopen" data-id="'+id+'"><svg class="i sm"><use href="#i-ext"/></svg><span class="nm">Открыть карточку</span></button>'+
+       '<button class="aitem" data-act="del-one" data-id="'+id+'" data-k="all"><svg class="i sm" style="color:var(--bad)"><use href="#i-trash"/></svg><span class="nm">Удалить подключения</span></button></div>'});break;}
+   case 'bulk-ssh':if(S.sel.size)openWS(Array.from(S.sel),'ssh');break;
+   case 'bulk-menu':{if(!S.sel.size)break;
+     openPanel({anchor:t,title:'Подключения · '+S.sel.size+' устройств',icon:'i-plug',body:'<div class="alist">'+
+       '<button class="aitem" data-act="bulk-ssh"><svg class="i sm" style="color:var(--ch-cyan)"><use href="#i-plug"/></svg><span style="flex:1"><span class="nm">Настроить SSH</span><br><span class="sb">профиль или параметры · общий порт</span></span></button>'+
+       '<button class="aitem" data-act="bulk-snmp"><svg class="i sm" style="color:var(--ch-pur)"><use href="#i-ring"/></svg><span style="flex:1"><span class="nm">Настроить SNMP</span><br><span class="sb">v1 / v2c / v3 · authPriv</span></span></button>'+
+       '<button class="aitem" data-act="bulk-del"><svg class="i sm" style="color:var(--bad)"><use href="#i-trash"/></svg><span style="flex:1"><span class="nm">Удалить подключения</span><br><span class="sb">все · только SSH · только SNMP</span></span></button></div>'});break;}
+   case 'bulk-snmp':openWS(Array.from(S.sel),'snmp');break;
+   case 'done-snmp':openWS([t.dataset.id],'snmp');break;
+   case 'bulk-del':{const ids=Array.from(S.sel);askDelete(ids,t);break;}
+   case 'del-one':{const id=t.dataset.id,k=t.dataset.k;askDelete([id],t,k);break;}
+   case 'del-confirm':doDelete();break;
+   case 'del-scope':{panel.data.scope=t.dataset.v;$$('.aitem[data-act="del-scope"]',panel.node).forEach(n=>{const r=$('.radio',n);r.classList.toggle('on',n.dataset.v===t.dataset.v);});
+     $('#delcount',panel.node).textContent=delCount();break;}
+   case 'view':{if(e.target.closest('[data-act="view-del"]'))break;const v=S.views.find(x=>x.id===t.dataset.view);if(!v)break;
+     S.av=v.id;S.q=v.q;S.sub=v.sub;S.stat=v.stat;S.conn=v.conn;S.crit=v.crit||null;S.sort=v.sort;$('#dq').value=v.q;renderDevices();break;}
+   case 'view-del':{e.stopPropagation();const prev=S.views.slice();S.views=S.views.filter(v=>v.id!==t.dataset.view);if(S.av===t.dataset.view)S.av=null;renderViews();save();
+     toast('Вид удалён','','warn',{undo:()=>{S.views=prev;renderViews();save();}});break;}
+   case 'view-save':{const box=$('#vform');box.innerHTML='<span class="chip" style="padding:0 4px 0 8px"><input id="vname" class="inp" style="height:22px;width:130px;border:none;background:transparent;padding:0" placeholder="Имя вида"><button class="ibtn" data-act="view-commit" aria-label="Сохранить"><svg class="i sm"><use href="#i-check"/></svg></button></span>';
+     const i=$('#vname');i.focus();i.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();commitView();}});break;}
+   case 'view-commit':commitView();break;
+   /* workspace */
+   case 'ws-close':closeWS();break;
+   case 'ws-proto':{const b=S.bw,v=t.dataset.v;if(b.proto===v)break;b.proto=v;b.port=v==='snmp'?161:22;b.profile=v==='snmp'?'snmp-v3':'ssh-main';
+     b.ids.forEach(id=>b.ov[id].port=b.port);b.test=null;renderWS();break;}
+   case 'ws-mode':S.bw.mode=t.dataset.v;renderConf();renderFoot();break;
+   case 'ws-kind':S.bw.man.kind=t.dataset.v;renderConf();renderFoot();break;
+   case 'ws-ver':S.bw.snmp.ver=t.dataset.v;renderConf();renderFoot();break;
+   case 'ws-auth':S.bw.snmp.auth=t.dataset.v;renderConf();break;
+   case 'ws-priv':S.bw.snmp.priv=t.dataset.v;renderConf();renderFoot();break;
+   case 'ws-t':{const b=S.bw,k=t.dataset.k;if(k==='enable')b.man.enable=!b.man.enable;else if(k==='saveAs')b.man.saveAs=!b.man.saveAs;else b[k]=!b[k];renderConf();renderFoot();break;}
+   case 'ws-portmode':S.bw.portMode=t.dataset.v;renderConf();renderDevHead();renderDevList();renderFoot();break;
+   case 'ws-hostmode':S.bw.hostMode=t.dataset.v;renderConf();renderDevList();renderFoot();break;
+   case 'ws-port':{const b=S.bw;b.port=clamp((+b.port||22)+ +t.dataset.d,1,65535);renderConf();renderDevList();renderFoot();break;}
+   case 'ws-num':{const b=S.bw,k=t.dataset.k;b[k]=clamp((+b[k]||1)+ +t.dataset.d,k==='timeout'?1:0,k==='timeout'?120:5);renderConf();break;}
+   case 'ws-profile':{const b=S.bw,P=S.profiles.filter(p=>p.proto===b.proto);
+     listPanel({anchor:t,title:'Профиль аутентификации · '+b.proto.toUpperCase(),icon:'i-key',color:'var(--ch-pur)',radio:true,
+       placeholder:'Поиск по названию или пользователю…',selected:b.profile?[b.profile]:[],
+       items:P.map(p=>({id:p.id,name:p.name,sub:p.user+' · '+(p.proto==='ssh'?(p.kind==='key'?'по ключу':'по паролю'):p.ver+' '+p.auth)+' · '+S.devices.filter(d=>d.conn[p.proto]&&d.conn[p.proto].profile===p.id).length+' устр.',color:p.proto==='ssh'?'var(--ch-cyan)':'var(--ch-pur)'})),
+       extra:'Создать новый',onExtra:()=>{b.mode='manual';b.man.saveAs=true;renderConf();renderFoot();toast('Режим «Задать параметры»','Заполните данные и включите сохранение профиля','info');},
+       onApply:sel=>{if(sel[0]){b.profile=sel[0];b.mode='profile';renderConf();renderFoot();toast('Профиль выбран',pname(sel[0]),'ok');}}});break;}
+   case 'ws-conflict':{const b=S.bw,cf=conflicts();
+     const opts=[['replace','Заменить новыми параметрами','Текущие подключения будут перезаписаны'],['keep','Оставить текущие, обновить остальные','Устройства с подключением не изменятся'],['skip','Пропустить эти устройства','Исключаются из.massового действия']];
+     openPanel({anchor:t,title:'Существующие подключения',icon:'i-alert',color:'var(--ch-warn)',
+       body:'<div class="abody"><div class="hint" style="margin-bottom:9px">У '+cf.length+' из '+scope().length+' устройств уже настроено подключение по '+b.proto.toUpperCase()+'. Выберите политику до применения.</div>'+
+        opts.map(o=>'<button class="aitem" data-act="conf-set" data-v="'+o[0]+'"><span class="radio'+(b.conflict===o[0]?' on':'')+'"></span><span style="min-width:0;flex:1"><span class="nm">'+o[1]+'</span><br><span class="sb" style="font-family:var(--ff)">'+o[2]+'</span></span></button>').join('')+
+        '<div class="lbl" style="margin:10px 0 5px">Устройства с подключением</div>'+
+        cf.map(d=>'<div style="display:flex;gap:7px;align-items:center;padding:3px 0"><span class="dot" style="background:var(--ch-warn)"></span><span style="font-size:12px;color:var(--txt2);flex:1;overflow:hidden;text-overflow:ellipsis">'+esc(d.name)+'</span><span class="mono" style="font-size:10px;color:var(--label)">'+esc(pname(d.conn[b.proto].profile).replace(/^(SSH|SNMP) · /,''))+'</span></div>').join('')+'</div>',
+       foot:'<div class="afoot"><span class="n">Политика применяется сразу</span><button class="btn sm primary" data-act="pclose" style="margin-left:auto">Готово</button></div>'});break;}
+   case 'conf-set':{S.bw.conflict=t.dataset.v;$$('.aitem[data-act="conf-set"]',panel.node).forEach(n=>$('.radio',n).classList.toggle('on',n.dataset.v===t.dataset.v));
+     renderConf();renderDevList();renderFoot();break;}
+   case 'ws-filter':S.bw.filter=t.dataset.v;renderDevHead();renderDevList();break;
+   case 'ws-inc':{const b=S.bw,id=t.dataset.id;b.ov[id].inc=!b.ov[id].inc;renderDevList();renderFoot();break;}
+   case 'ws-incall':{const b=S.bw,all=scope().every(d=>b.ov[d.id].inc);scope().forEach(d=>b.ov[d.id].inc=!all);renderDevList();renderFoot();break;}
+   case 'ws-remove':{const b=S.bw,id=t.dataset.id,d=dev(id);b.ids=b.ids.filter(x=>x!==id);
+     if(!b.ids.length){closeWS();S.bw=null;toast('Список пуст','Массовое действие закрыто','info');break;}
+     renderWS();toast('Устройство исключено',d.name,'warn',{undo:()=>{b.ids.push(id);b.ov[id]=b.ov[id]||{host:d.host,port:b.port,inc:true};renderWS();}});break;}
+   case 'ws-test':runTest();break;
+   case 'ws-apply':{const b=S.bw;if(blockers().length)break;
+     if(b.mode==='manual'&&b.man.saveAs){const np={id:uid('p-'),name:b.man.name,proto:b.proto,user:b.proto==='ssh'?b.man.user:(b.snmp.ver==='v3'?b.snmp.user:b.snmp.community),
+       kind:b.man.kind,secret:b.proto==='ssh'?b.man.secret:b.snmp.secret,port:b.port,ver:b.snmp.ver,auth:b.snmp.auth,priv:b.snmp.priv,privsecret:b.snmp.privsecret,
+       desc:b.man.desc,created:'2026-12-19',updated:'2026-12-19'};S.profiles.push(np);b.profile=np.id;b.mode='profile';toast('Профиль создан',np.name,'ok');renderProfiles();}
+     startRun();break;}
+   case 'ws-cancel':cancelRun();break;
+   case 'ws-back':{const b=S.bw;b.step=1;b.done=false;renderWS();break;}
+   case 'ws-retry':{const b=S.bw,list=scope().filter(d=>b.results[d.id]&&b.results[d.id].s==='fail');
+     list.forEach(d=>{d._attempt=2;});startRun(list);break;}
+   case 'ws-export':dl('efros-ssh-report.md',runReport());break;
+   case 'ws-done':{const b=S.bw;closeWS();S.bw=null;renderDevices();break;}
+   /* panels */
+   case 'pclose':closePanel();break;
+   case 'ptoggle':{const n=panel.node,id=t.dataset.id;if(n._radio){n._sel.clear();n._sel.add(id);}else n._sel.has(id)?n._sel.delete(id):n._sel.add(id);n._paint();break;}
+   case 'papply':panel.node._apply();break;
+   case 'pextra':{const f=panel.node._extra;closePanel();f&&f();break;}
+   /* profiles */
+   case 'p-new':openProfile(null);break;
+   case 'p-open':e.stopPropagation();openProfile(t.dataset.id);break;
+   case 'p-tab':S.pe.tab=t.dataset.v;paintProfile();break;
+   case 'p-proto':{const p=S.pe;p.proto=t.dataset.v;p.port=p.proto==='ssh'?22:161;paintProfile();break;}
+   case 'p-kind':S.pe.kind=t.dataset.v;paintProfile();break;
+   case 'p-ver':S.pe.ver=t.dataset.v;paintProfile();break;
+   case 'p-test':{const p=S.pe;if(!p.user||!p.secret){p.test={ok:false,msg:'Заполните пользователя и пароль/ключ — проверка невозможна.'};paintProfile();break;}
+     const target=S.devices.find(d=>d.conn[p.proto]&&d.conn[p.proto].profile===p.id)||S.devices.find(d=>d.status==='В сети');
+     p.test={ok:true,msg:'Проверка на '+target.name+' ('+target.ip+':'+p.port+') — соединение установлено, '+Math.round(200+Math.random()*500)+' мс.'};paintProfile();break;}
+   case 'p-save':{const p=S.pe;if(!p.name.trim()||!p.user.trim()){toast('Профиль не сохранён','Заполните название и пользователя','bad');break;}
+     p.updated='2026-12-19';const i=S.profiles.findIndex(x=>x.id===p.id);
+     const clean=clone(p);delete clean.tab;delete clean.test;delete clean.isNew;
+     if(i>=0)S.profiles[i]=clean;else S.profiles.push(clean);
+     save();renderProfiles();closeDrawer();S.pe=null;toast('Профиль сохранён',clean.name,'ok');break;}
+   case 'p-del':{e.stopPropagation();const id=t.dataset.id,p=prof(id);const n=S.devices.filter(d=>d.conn[p.proto]&&d.conn[p.proto].profile===id).length;
+     openPanel({anchor:t,title:'Удалить профиль?',icon:'i-trash',color:'var(--bad)',
+       body:'<div class="abody"><div style="color:var(--txt);font-size:13px;margin-bottom:6px">'+esc(p.name)+'</div>'+
+        '<div class="hint">Профиль используется на '+n+' устройствах. Подключения на этих устройствах будут удалены.</div></div>',
+       foot:'<div class="afoot"><button class="btn sm" data-act="pclose">Отмена</button><button class="btn sm danger" data-act="p-del-ok" data-id="'+id+'" style="margin-left:auto"><svg class="i sm"><use href="#i-trash"/></svg>Удалить</button></div>'});break;}
+   case 'p-del-ok':{const id=t.dataset.id,prevD=clone(S.devices),prevP=clone(S.profiles),p=prof(id);
+     S.devices.forEach(d=>{if(d.conn[p.proto]&&d.conn[p.proto].profile===id)d.conn[p.proto]=null;});
+     S.profiles=S.profiles.filter(x=>x.id!==id);closePanel();closeDrawer();S.pe=null;save();renderProfiles();renderDevices();
+     toast('Профиль удалён',p.name,'warn',{undo:()=>{S.devices=prevD;S.profiles=prevP;save();renderProfiles();renderDevices();}});break;}
+   case 'p-bind':{const p=S.pe,bound=S.devices.filter(d=>d.conn[p.proto]&&d.conn[p.proto].profile===p.id).map(d=>d.id);
+     listPanel({anchor:t,title:'Привязка устройств · '+p.name,icon:'i-link',placeholder:'Поиск по имени или IP…',
+       items:S.devices.map(d=>({id:d.id,name:d.name,sub:d.ip+' · '+d.sub,color:STATC[d.status]})),selected:bound,
+       onApply:sel=>{const prev=clone(S.devices);
+         S.devices.forEach(d=>{const on=sel.includes(d.id),has=d.conn[p.proto]&&d.conn[p.proto].profile===p.id;
+           if(on&&!has)d.conn[p.proto]={profile:p.id,port:p.port,host:d.host,user:p.user,updated:'2026-12-19'};
+           if(!on&&has)d.conn[p.proto]=null;});
+         save();renderProfiles();renderDevices();paintProfile();
+         toast('Привязка обновлена',sel.length+' устройств в профиле','ok',{undo:()=>{S.devices=prev;save();renderProfiles();renderDevices();paintProfile();}});}});break;}
+   case 'p-unbind':{const id=t.dataset.id,p=S.pe,d=dev(id),prev=clone(d.conn);d.conn[p.proto]=null;save();renderProfiles();renderDevices();paintProfile();
+     toast('Устройство отвязано',d.name,'warn',{undo:()=>{d.conn=prev;save();renderProfiles();renderDevices();paintProfile();}});break;}
+   /* review + misc */
+   case 'rev-md':copy(md(['Элемент','Нарушение','Как исправить','Раздел DS'],REVIEW),'Ревью скопировано (Markdown)');break;
+   case 'rev-wiki':copy(wiki(['Элемент','Нарушение','Как исправить','Раздел DS'],REVIEW),'Ревью скопировано (Confluence)');break;
+   case 'rev-dl':dl('efros-ssh-review.md','# Ревью наброска массового подключения · DS v2.2\n\n'+md(['Элемент','Нарушение','Как исправить','Раздел DS'],REVIEW));break;
+   case 'tok-md':copy(md(['Роль','Переменная','Значение','Обоснование'],TOKROWS),'Таблица токенов скопирована (Markdown)');break;
+   case 'tok-wiki':copy(wiki(['Роль','Переменная','Значение','Обоснование'],TOKROWS),'Таблица токенов скопирована (Confluence)');break;
+   case 'ggo':{const x=gi[+t.dataset.i];$('#gq').value='';$('#gres').innerHTML='';if(!x)break;
+     if(x.t==='d'){setView('devices');openDevice(x.id);}else{setView('profiles');openProfile(x.id);}break;}
+   case 'tdet':{const n=$('#det-'+t.dataset.tid);if(n){n.hidden=!n.hidden;t.innerHTML=(n.hidden?'Подробнее':'Свернуть')+'<svg class="i sm"><use href="#'+(n.hidden?'i-desc':'i-asc')+'"/></svg>';}break;}
+   case 'tclose':tclose(t.dataset.tid);break;
+   case 'undo':{const n=document.getElementById(t.dataset.tid);if(n&&n._undo){const f=n._undo;tclose(n.id);f();}break;}
+  }
+});
+function delCount(){const ids=panel.data.ids,k=panel.data.scope||'all';
+  return S.devices.filter(d=>ids.includes(d.id)&&(k==='all'?(d.conn.ssh||d.conn.snmp):d.conn[k])).length;}
+function askDelete(ids,anchor,scopeKind){
+  const body='<div class="abody"><div class="hint" style="margin-bottom:9px">Выберите, какие подключения удалить у '+ids.length+' устройств.</div>'+
+    [['all','Все подключения'],['ssh','Только SSH'],['snmp','Только SNMP']].map(o=>
+      '<button class="aitem" data-act="del-scope" data-v="'+o[0]+'"><span class="radio'+((scopeKind||'all')===o[0]?' on':'')+'"></span><span class="nm">'+o[1]+'</span></button>').join('')+
+    '<div class="note bad" style="margin-top:10px"><svg class="i" style="color:var(--bad)"><use href="#i-alert"/></svg><span>Затронется устройств: <b class="mono" id="delcount" style="color:var(--txt)">'+
+    S.devices.filter(d=>ids.includes(d.id)&&((scopeKind||'all')==='all'?(d.conn.ssh||d.conn.snmp):d.conn[scopeKind])).length+'</b>. Действие можно отменить в течение 9 секунд.</span></div></div>';
+  openPanel({anchor:anchor,title:'Удаление подключений',icon:'i-trash',color:'var(--bad)',body:body,
+    foot:'<div class="afoot"><button class="btn sm" data-act="pclose">Отмена</button><button class="btn sm danger" data-act="del-confirm" style="margin-left:auto"><svg class="i sm"><use href="#i-trash"/></svg>Удалить</button></div>'});
+  panel.data.ids=ids;panel.data.scope=scopeKind||'all';
+}
+function doDelete(){
+  const ids=panel.data.ids,k=panel.data.scope,prev=clone(S.devices);let n=0;
+  S.devices.forEach(d=>{if(!ids.includes(d.id))return;
+    if((k==='all'||k==='ssh')&&d.conn.ssh){d.conn.ssh=null;n++;}
+    if((k==='all'||k==='snmp')&&d.conn.snmp){d.conn.snmp=null;n++;}});
+  closePanel();closeDrawer();save();renderDevices();
+  toast('Подключения удалены',n+' подключений у '+ids.length+' устройств','warn',{undo:()=>{S.devices=prev;save();renderDevices();toast('Удаление отменено','','info');}});
+}
+function commitView(){const i=$('#vname');if(!i)return;const n=i.value.trim()||'Вид '+(S.views.length+1);
+  const v={id:uid('v-'),n:n,q:S.q,sub:S.sub,stat:S.stat,conn:S.conn,crit:S.crit,sort:Object.assign({},S.sort)};
+  S.views.push(v);S.av=v.id;renderViews();save();toast('Вид сохранён',n,'ok');}
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='gq'){gsearch();return;}
+  if(t.id==='dq'){S.q=t.value;S.av=null;renderDevices();return;}
+  if(t.id==='pq'){S.pq=t.value;renderProfiles();return;}
+  if(t.id==='wsq'){S.bw.q=t.value;renderDevList();return;}
+  if(t.dataset.host){S.bw.ov[t.dataset.host].host=t.value;renderFoot();return;}
+  if(t.dataset.port){S.bw.ov[t.dataset.port].port=+t.value||0;renderFoot();return;}
+  if(t.dataset.f&&S.bw){const p=t.dataset.f.split('.');if(p.length===2)S.bw[p[0]][p[1]]=t.value;else S.bw[p[0]]=p[0]==='port'||p[0]==='timeout'||p[0]==='retries'?(+t.value||0):t.value;renderFoot();return;}
+  if(t.dataset.p&&S.pe){S.pe[t.dataset.p]=t.dataset.p==='port'?(+t.value||0):t.value;return;}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='fsub'){S.sub=t.value;S.av=null;renderDevices();}
+  if(t.id==='fstat'){S.stat=t.value;S.av=null;renderDevices();}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(panel){closePanel();return;}if($('#ws')){closeWS();return;}if(drawer){closeDrawer();S.pe=null;return;}
+    $('#gres').innerHTML='';const s=$('#side');if(s.classList.contains('open')){s.classList.remove('open');const sc=$('.sidescrim');if(sc)sc.remove();}}
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if(e.key==='/'&&!typing){e.preventDefault();$('#gq').focus();}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#gq').focus();}
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&S.bw&&S.bw.step===1&&!blockers().length){e.preventDefault();startRun();}
+});
+let dragId=null;
+document.addEventListener('dragstart',e=>{const c=e.target.closest('.vchip');if(!c)return;dragId=c.dataset.view;c.classList.add('dragging');
+  try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId);}catch(x){}});
+document.addEventListener('dragend',()=>{$$('.vchip').forEach(c=>c.classList.remove('dragging','dropt'));dragId=null;});
+document.addEventListener('dragover',e=>{const c=e.target.closest('.vchip');if(!c||!dragId)return;e.preventDefault();
+  $$('.vchip').forEach(x=>x.classList.remove('dropt'));if(c.dataset.view!==dragId)c.classList.add('dropt');});
+document.addEventListener('drop',e=>{const c=e.target.closest('.vchip');if(!c||!dragId)return;e.preventDefault();
+  const f=S.views.findIndex(v=>v.id===dragId),to=S.views.findIndex(v=>v.id===c.dataset.view);if(f<0||to<0||f===to)return;
+  const [m]=S.views.splice(f,1);S.views.splice(to,0,m);renderViews();save();});
+window.addEventListener('resize',()=>{if(panel)repos();});
+
+/* ================= BOOT ================= */
+renderDevices();renderProfiles();renderReview();reveal();
+setTimeout(()=>toast('Выбрано 12 устройств','Нажмите «Настроить SSH» — параметры, конфликты и проверка в одном окне','info'),700);
+})();
+</script>
+</body>
+</html>

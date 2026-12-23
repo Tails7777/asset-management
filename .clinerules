@@ -1,0 +1,36 @@
+# Efros AM — правила для Cline
+
+## Источники правды
+- Дизайн-система: `context/DESIGN_SYSTEM.md` (v2.2, Professional Dark · Refined)
+- Токены: `css/tokens.css` — единственное место с HEX/радиусами
+- Роли: `skills/*.md`
+- Эталон визуала: `index.html` + `css/` + `js/`
+- `_legacy/` — НЕ читать и НЕ использовать как эталон (устаревшие макеты и черновики)
+
+## Структура
+- `css/tokens.css` — :root
+- `css/base.css` — reset, типографика, keyframes, focus, скроллбары
+- `css/layout.css` — каркас: shell, head, side, main, page
+- `css/components.css` — кнопки, формы, таблицы, модалки, тултипы, тосты, чипсы
+- `css/views.css` — графики, легенды, симулятор, feed, tree, toasts-специфика, @media
+- `js/icons.js` — P, ic()
+- `js/constants.js` — C, CH, ST, AU, SRC
+- `js/utils.js` — $, H, uid, lev, dl, cp, даты
+- `js/data/rules.js` — SECSVC..UNIX, RULES, CMPS
+- `js/data/seed.js` — BPS, OKS, ISS, NETS, DEVS, CRIT, SEV, AST, SWS, SID, mk, seedSvc
+- `js/state.js` — DSIM, DF/DAF/DNF/DDF, S, save/load (KEY = efros-am-ds21), геттеры A/SV/BP…
+- `js/views.js` — рендер страниц, модалки, таблицы, симулятор
+- `js/app.js` — точка входа / инициализация
+
+## Правила правок
+- Задачу формулировать точечно: файл + селектор/функция.
+- При правке компонента читать только `components.css` (+ `tokens.css` при новых цветах).
+- Не дублировать токены: новые цвета — только в `css/tokens.css`.
+- Соблюдать запреты DS п.6: без #000/#FFF фона, неона, градиентов на статике, <11px,
+  текстовых кнопок действий, подчёркнутых ссылок, иконок в ссылках/ОС-бейджах,
+  семантики как заливки графиков.
+- Семантика — только ≤400 px²: текст/иконка/контур/подложка 13%.
+- IP/MAC/UUID/хеши/порты/счётчики — JetBrains Mono (`.mono` / `var(--mono)`).
+- Радиусы: карточки 8px, кнопки 6px, чипсы 4px.
+- Не менять `localStorage`-ключ без явной просьбы.
+- После изменений проверять, что `index.html` открывается без ошибок в консоли.
