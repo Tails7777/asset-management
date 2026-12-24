@@ -131,8 +131,9 @@ function kvt(a, f) {
       , add = '<button type="button" class="mv-add" data-act="ed-kv-add">' + ic('plus', 12) + '<span>Добавить</span></button>'
       , ctl = (n ? '<input class="inp" data-kv="attrs" data-i="' + i + '" data-kvf="k" value="' + H(cur.k) + '" placeholder="Ключ" aria-label="' + H(f.l) + ': ключ" autocomplete="off">'
             + '<input class="inp" data-kv="attrs" data-i="' + i + '" data-kvf="v" value="' + H(cur.v) + '" placeholder="Значение" aria-label="' + H(f.l) + ': значение" autocomplete="off">' + del : '') + add;
+    /* f.noEmpty — не выводить .mv-e «Атрибуты не заданы» (вкладка attrs, M7: пустое состояние даёт empty()) */
     return '<div class="mvt">' + (n ? '<div class="mv-t" role="tablist" aria-label="' + H(f.l) + '">' + tabs + '</div>' : '') + '<div class="mv-c">' + ctl + '</div></div>'
-        + (n ? '' : '<div class="mv-e" style="margin-top:6px">Атрибуты не заданы</div>')
+        + (n || f.noEmpty ? '' : '<div class="mv-e" style="margin-top:6px">Атрибуты не заданы</div>')
 }
 const kvCell = (a, f) => '<div class="fc full"><div class="fc-h"><span class="fk"' + (f.tip ? ' data-tip="' + H(f.tip) + '"' : '') + '>' + H(f.l) + '</span></div>' + kvt(a, f) + '</div>';
 /* Фокус на поле ключа/значения атрибута */

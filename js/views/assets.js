@@ -486,7 +486,7 @@ function pAsset() {
     const tab = T.some(x => x.k === S.tab) ? S.tab : 'ov';
     const org = ORG(a.org)
       , ou = ORG(a.ou);
-    /* Тело вкладки — js/views/card-tabs.js (cardTabs): ov/cfg/net/svc/vuln/aud/rel/dup (attrs — до M7) */
+    /* Тело вкладки — js/views/card-tabs.js (cardTabs): ov/cfg/net/svc/vuln/aud/rel/dup/attrs */
     const body = cardTabs(T, tab, a, c);
     return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + ' · ' + H(ou ? ou.n : a.own) + (org ? ' · ' + H(org.n) : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'edit-asset',

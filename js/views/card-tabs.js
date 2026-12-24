@@ -1,8 +1,9 @@
 /* ===== Efros AM · views: тела вкладок карточки актива =====
    cardCtx(a) — контекст связанных данных карточки (коллекции, сеть, оборудование, дубли);
-   ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab / dupTab — тела вкладок
-   (разметка перенесена из pAsset() без изменений, M2; dupTab — blueprint §4.8, M6);
-   cardTabs(T, tab, a, c) — диспетчер тела вкладки (attrs до M7 рендерится телом relTab).
+   ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab / dupTab / attrsTab — тела вкладок
+   (разметка перенесена из pAsset() без изменений, M2; dupTab — blueprint §4.8, M6;
+   attrsTab — blueprint §4.9, M7);
+   cardTabs(T, tab, a, c) — диспетчер тела вкладки (ветка по умолчанию relTab — страховка).
    Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
    js/views/assets.js (relVal, hostTbl), js/views/services.js (findList). */
 
@@ -225,7 +226,7 @@ function audTab(x) {
     return (agg.length ? agg.map(x => '<div class="rule ' + (x.bad ? 'hit' : 'ok') + '"><div class="rh"><span style="color:' + (x.bad ? C.bad : C.ok) + '">' + ic(x.bad ? 'xc' : 'check', 15) + '</span><b>' + H(x.c.n) + '</b><span class="mono" style="font-size:11px;color:var(--link)">' + x.c.id + '</span><div class="sp"></div>' + chip(x.bad ? C.bad : C.ok, x.bad ? x.bad + ' наруш.' : 'OK') + '</div><div style="font-size:11px;color:var(--label)">' + H(x.c.norm) + ' · проверено объектов: ' + x.t + '</div></div>').join('') : empty('Проверки не применимы')) + '<div class="sect">Нарушения по устройству</div>' + findList(f)
 }
 
-/* Вкладка «Связи» (blueprint §4.7): до M7 этим же телом рендерится вкладка attrs (ветка по умолчанию) */
+/* Вкладка «Связи» (blueprint §4.7) */
 function relTab(c) {
     const a = c.a
       , sw = c.sw
@@ -267,6 +268,22 @@ function dupTab(c) {
     }], dup.map(x => tr(x.ids.length === 1 ? 'open-asset' : '', x.ids.length === 1 ? x.ids[0] : '', [DUPK[x.kind] || x.kind, '<span class="mono">' + H(x.v) + '</span>', relVal('asset', x.ids)])))
 }
 
+/* Вкладка «Атрибуты» (blueprint §4.9; M7): секция «Атрибуты» = kvCell(a, dField('attrs')) —
+   существующий kv-редактор (data-kv="attrs", ed-kv-add / ed-kv-del / ed-kv / ed-kv-commit).
+   Пар нет → empty() по blueprint; .mv-e «Атрибуты не заданы» в этом месте отключено (f.noEmpty),
+   чтобы сообщение не дублировалось. Плоско, без поиска / копирования / группировки: в схеме нет
+   источника или категории пары (PROJECT_STATE §8). */
+function attrsTab(c) {
+    const a = c.a
+      , f = dField('attrs')
+      , n = Object.keys(a.attrs || {}).length;
+    if (!n)
+        return empty('Атрибутов нет', 'Добавьте пару: например, «Договор» — «№ 42-2026»') + kvCell(a, Object.assign({}, f, {
+            noEmpty: true
+        }));
+    return kvCell(a, f)
+}
+
 /* Диспетчер тела вкладки: c — контекст карточки (cardCtx), необязателен */
 function cardTabs(T, tab, a, c) {
     const x = c || cardCtx(a);
@@ -286,5 +303,7 @@ function cardTabs(T, tab, a, c) {
         return relTab(x);
     if (tab === 'dup')
         return dupTab(x);
+    if (tab === 'attrs')
+        return attrsTab(x);
     return relTab(x)
 }
