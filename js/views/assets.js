@@ -483,243 +483,31 @@ function pAsset() {
       , dnIds = d ? uniq(netsOfDev(d.id).map(x => x.id)) : []
       , dh = dnIds.reduce( (acc, id) => acc.concat(hOfNet(id)), []).filter(x => x.id !== a.id)
       , h = (Date.now() - new Date(a.seen)) / 36e5;
-    /* Вкладки карточки: «Сеть» — только для подтипа network_device */
-    const T = [{
-        k: 'ov',
-        l: 'Общая информация',
-        i: 'server'
-    }, {
-        k: 'cfg',
-        l: 'Конфигурация',
-        i: 'gear',
-        c: sw.length + Object.keys(ports).length
-    }].concat(netDev ? [{
-        k: 'net',
-        l: 'Сеть',
-        i: 'net',
-        c: d ? d.if.length : 0
-    }] : []).concat([{
-        k: 'svc',
-        l: 'Службы',
-        i: 'layers',
-        c: sv.length
-    }, {
-        k: 'vuln',
-        l: 'Уязвимости',
-        i: 'bug',
-        c: vuln.length
-    }, {
-        k: 'aud',
-        l: 'Аудит соответствия',
-        i: 'shield',
-        c: fail.length
-    }, {
-        k: 'rel',
-        l: 'Связи',
-        i: 'link'
-    }]);
+    /* Вкладки карточки: состав, подписи и применимость по подтипу — из схемы устройства
+       (DEVICE_TABS); счётчики разделов считаются по связанным коллекциям */
+    const CNT = {
+        cfg: sw.length + Object.keys(ports).length,
+        net: d ? d.if.length : 0,
+        svc: sv.length,
+        vuln: vuln.length,
+        aud: fail.length
+    };
+    const T = DEVICE_TABS.filter(x => !x.sub || x.sub.indexOf(sub) > -1).map(x => CNT[x.k] != null ? Object.assign({}, x, {
+        c: CNT[x.k]
+    }) : Object.assign({}, x));
     const tab = T.some(x => x.k === S.tab) ? S.tab : 'ov';
     const org = ORG(a.org)
-      , ou = ORG(a.ou)
-      , col = a.col ? COLN(a.col) : null
-      , cp = CONNP[a.conn.p] || CONNP.ssh
-      , fsec = (t, i, cells) => '<div class="sect">' + ic(i, 13) + '<span>' + t + '</span></div>' + fgrid(cells);
-    /* Общая информация: блоки полей с инлайн-редактированием (конструктор критичности) */
-    const ov = fsec('Идентификация и классификация', 'server', [
-        fcell(a, {
-            k: 'host',
-            l: 'Имя узла',
-            v: '<span class="mono">' + H(a.host) + '</span>',
-            tip: 'Сетевое имя устройства в реестре'
-        }),
-        fcell(a, {
-            k: 'fqdn',
-            l: 'FQDN',
-            v: H(a.fqdn || '')
-        }),
-        fcell(a, {
-            k: 'domain',
-            l: 'Домен',
-            v: H(a.domain || '')
-        }),
-        fcell(a, {
-            k: 'sub',
-            l: 'Тип устройства',
-            v: chip(SB.c, SB.l, SB.i)
-        }),
-        fcell(a, {
-            k: 'crit',
-            l: 'Критичность',
-            v: chip(CRIT[a.crit].c, CRIT[a.crit].l)
-        }),
-        fcell(a, {
-            k: 'os',
-            l: 'Платформа',
-            v: osbOf(a) + ' ' + H(a.osn)
-        }),
-        fcell(a, {
-            k: 'osn',
-            l: 'Версия ОС',
-            v: H(a.osn || '')
-        }),
-        fcell(a, {
-            k: 'own',
-            l: 'Владелец',
-            v: H(a.own)
-        }),
-        fcell(a, {
-            k: 'hostOwn',
-            l: 'Владелец хоста',
-            v: H(a.hostOwn || '')
-        }),
-        fcell(a, {
-            k: 'role',
-            l: 'Роль устройства',
-            v: H(a.role || '')
-        }),
-        boolCell(a, 'strategic', 'Стратегическое устройство', 'Устройство критично для достижения целей организации'),
-        boolCell(a, 'internet', 'Доступ из интернета', 'Устройство опубликовано во внешнем периметре'),
-        fcell(a, {
-            k: 'desc',
-            l: 'Описание',
-            v: H(a.desc || ''),
-            full: true
-        })
-    ]) + fsec('Организация-владелец, группы и теги', 'org', [
-        fcell(a, {
-            k: 'org',
-            l: 'Организация',
-            v: org ? H(org.n) : ''
-        }),
-        fcell(a, {
-            k: 'ou',
-            l: 'Подразделение-владелец',
-            v: ou ? H(ou.n) : '',
-            tip: 'Владелец выбирается только из дочерних подразделений организации'
-        }),
-        mvCell(a, 'groups', {
-            l: 'Группы',
-            kind: 'group',
-            tip: 'Логические группы устройств с общим контуром контроля'
-        }),
-        mvCell(a, 'tags', {
-            l: 'Теги',
-            kind: 'tag',
-            ph: 'Например: ПРОД',
-            tip: 'Свободные метки для быстрых выборок в реестре'
-        }),
-        fcell(a, {
-            k: 'invno',
-            l: 'Инвентарный номер',
-            v: '<span class="mono">' + H(a.invno || '') + '</span>',
-            mono: true
-        }),
-        fcell(a, {
-            k: 'loc',
-            l: 'Расположение',
-            v: H(a.loc || '')
-        }),
-        fcell(a, {
-            k: 'room',
-            l: 'Помещение',
-            v: H(a.room || '')
-        }),
-        fcell(a, {
-            k: 'contract',
-            l: 'Контракт на поддержку',
-            v: H(a.contract || '')
-        }),
-        fcell(a, {
-            k: 'suppEnd',
-            l: 'Окончание поддержки',
-            v: H(dmy(a.suppEnd))
-        }),
-        kcdCell(a)
-    ]) + fsec('Сетевая идентификация', 'net', [
-        mvCell(a, 'ips', {
-            l: 'IP-адреса',
-            kind: 'val',
-            ph: '10.24.8.115',
-            tip: 'Вкладка слева — значение, справа источник: сканирование, DHCP, агент, вручную'
-        }),
-        mvCell(a, 'macs', {
-            l: 'MAC-адреса',
-            kind: 'val',
-            ph: '00:1B:44:11:3A:B7',
-            tip: 'Вкладка слева — значение, справа источник'
-        }),
-        mvCell(a, 'dns', {
-            l: 'DNS-имена',
-            kind: 'val',
-            ph: 'host.corp.local',
-            tip: 'Вкладка слева — значение, справа источник'
-        })
-    ]) + fsec('Инвентаризация и сбор данных', 'radar', [
-        fcell(a, {
-            k: 'col',
-            l: 'Узел сбора',
-            v: col ? H(col.n) + ' · ' + H(col.ip) : ''
-        }),
-        fcell(a, {
-            k: 'conn.p',
-            l: 'Протокол подключения',
-            v: a.conn.p ? chip(C.ind, cp.l) : ''
-        }),
-        fcell(a, {
-            k: 'conn.port',
-            l: 'Порт подключения',
-            v: '<span class="mono">' + H(a.conn.port) + '</span>',
-            mono: true
-        }),
-        fcell(a, {
-            k: 'conn.acc',
-            l: 'Учётная запись подключения',
-            v: H(a.conn.acc || '')
-        }),
-        fcell(a, {
-            k: 'priv',
-            l: 'Повышение привилегий',
-            v: a.priv ? H((PRIVL[a.priv] || {}).l || a.priv) : ''
-        }),
-        fcell(a, {
-            k: 'cport',
-            l: 'Порт агента',
-            v: '<span class="mono">' + H(a.cport || '') + '</span>',
-            mono: true
-        }),
-        fcell(a, {
-            k: 'agent',
-            l: 'Агент',
-            v: H(a.agent || '')
-        }),
-        fcell(a, {
-            k: 'agentAt',
-            l: 'Агент установлен',
-            v: H(dmy(a.agentAt))
-        }),
-        fcell(a, {
-            k: 'wFrom',
-            l: 'Окно сканирования: начало',
-            v: '<span class="mono">' + H(a.wFrom || '') + '</span>',
-            mono: true
-        }),
-        fcell(a, {
-            k: 'wTo',
-            l: 'Окно сканирования: окончание',
-            v: '<span class="mono">' + H(a.wTo || '') + '</span>',
-            mono: true
-        }),
-        fcell(a, {
-            k: 'src',
-            l: 'Источник данных',
-            v: chip(SRC[a.src].c, SRC[a.src].l)
-        }),
-        fcell(a, {
-            k: 'invAt',
-            l: 'Последняя инвентаризация',
-            v: dmy(a.invAt) ? H(dmy(a.invAt)) + ' <span class="dim">· ' + rel(a.seen) + ' назад</span>' : ''
-        })
-    ]) + '<div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px">' + [['Критических CVE', crit.length, crit.length ? CH.bad : CH.ok], ['Провалено проверок', fail.length, fail.length ? CH.warn : CH.ok], ['Служб запущено', sv.filter(s => s.st === 'running').length + ' / ' + sv.length, CH.ind], ['Нарушений', f.length, f.length ? CH.bad : CH.ok]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>';
+      , ou = ORG(a.ou);
+    /* Общая информация: разделы, поля, форматы и инлайн-редактирование — по схеме
+       устройства (js/schema/device-schema.js + js/schema/render.js) */
+    const ov = dForm('ov', a)
+        + '<div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px">'
+        + [['Критических CVE', crit.length, crit.length ? CH.bad : CH.ok],
+           ['Провалено проверок', fail.length, fail.length ? CH.warn : CH.ok],
+           ['Служб запущено', sv.filter(s => s.st === 'running').length + ' / ' + sv.length, CH.ind],
+           ['Нарушений', f.length, f.length ? CH.bad : CH.ok]]
+            .map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('')
+        + '</div>';
     const keys = Object.keys(ports).sort( (x, y) => x - y);
     let body;
     if (tab === 'ov')
@@ -861,7 +649,13 @@ function pAsset() {
         const b = BP(a.bp)
           , o = OK(a.ok)
           , i = IS(a.is);
-        body = '<div class="al i">' + ic('link', 16) + '<div><b>Связи устройства</b>Модель КИИ, сетевой контекст, установленное ПО и результаты проверок. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc([row('Бизнес-процесс', relVal('bp', [a.bp])), row('Объект КИИ', relVal('ok', [a.ok])), row('Информационная система', relVal('is', [a.is])), row('Сеть', relVal('net', [a.net])), row('Сетевое оборудование', relVal('dev', [netDev ? a.dev : (d ? d.id : null)])), row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id)))]) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Устройств в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
+        const dup = dFindDuplicates(a)
+          , dupIds = uniq(dup.reduce( (acc, x) => acc.concat(x.ids), []));
+        body = '<div class="al i">' + ic('link', 16) + '<div><b>Связи устройства</b>Модель КИИ, сетевой контекст, установленное ПО и результаты проверок. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc(dRefRows(a).concat([row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id))), row('Дубликаты в реестре', dupIds.length ? '<div class="lf">' + dupIds.map(x => {
+            const o2 = A(x);
+            return LK('asset', x, o2 ? o2.host : x, dup.filter(z => z.ids.indexOf(x) > -1).map(z => z.v).join(', '))
+        }
+        ).join('') + '</div>' : '<span class="dim">—</span>', dupIds.length ? 'совпадения по имени узла, адресам или инвентарному номеру' : '')])) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Устройств в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
     }
     return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + ' · ' + H(ou ? ou.n : a.own) + (org ? ' · ' + H(org.n) : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'edit-asset',

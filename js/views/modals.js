@@ -90,56 +90,11 @@ function modal() {
     return ''
 }
 
-/* Модальное окно устройства: идентификация, владение, классификация, КЦД,
-   группы устройств, теги и параметры сбора данных (SSH / SNMP / WMI) */
+/* Модальное окно устройства: состав, порядок и подписи полей — по схеме устройства
+   (DEVICE_FORM в js/schema/device-schema.js), контролы ввода — dModalForm
+   (js/schema/render.js). Значения полей собираются в S.modal.v по data-f. */
 function mAsset(m) {
     const a = m.id ? A(m.id) : null
-      , v = m.v || {}
-      , conn = v.conn || {}
-      , kcd = v.kcd || {}
-      , grps = Array.isArray(v.groups) ? v.groups : []
-      , tags = Array.isArray(v.tags) ? v.tags.join(', ') : String(v.tags || '')
-      , orgs = S.orgs.filter(x => (x.t || 'org') === 'org')
-      , units = S.orgs.filter(x => x.t === 'unit');
-    const inp = (f, val, ph) => '<input class="inp" data-f="' + f + '" style="width:100%" value="' + H(val == null ? '' : val) + '"' + (ph ? ' placeholder="' + H(ph) + '"' : '') + '>'
-      , sel = (f, list, cur) => '<select class="inp" data-f="' + f + '" style="width:100%">' + list.map(o => opt(o[0], o[1], cur)).join('') + '</select>'
-      , l = (t, el) => '<div><label class="fl">' + H(t) + '</label>' + el + '</div>'
-      , sec = t => '<div class="kl" style="grid-column:1/-1;margin-top:4px">' + H(t) + '</div>';
-    const connp = v.connp || conn.p || (v.os === 'windows' ? 'wmi' : 'ssh')
-      , connport = v.connport != null ? v.connport : conn.port || (CONNP[connp] || CONNP.ssh).port;
-    const body = '<div class="grid" style="grid-template-columns:1fr 1fr">'
-        + sec('Идентификация')
-        + l('Имя узла', inp('host', v.host, 'srv-01.corp.local'))
-        + l('Основной IP-адрес', inp('ip', v.ip, '10.10.5.30'))
-        + l('Тип устройства', sel('sub', Object.keys(SUBS).map(k => [k, SUBS[k].l]), v.sub || 'server'))
-        + l('Платформа', sel('os', [['linux', 'Linux'], ['windows', 'Windows']], v.os || 'linux'))
-        + l('Версия ОС', inp('osn', v.osn, 'Ubuntu 22.04 LTS'))
-        + l('Сетевое оборудование', sel('dev', [['', 'Не привязано']].concat(DEVS.map(d => [d.id, d.n + ' · ' + d.role])), v.dev || ''))
-        + sec('Владение и классификация')
-        + l('Организация', sel('org', [['', 'Не указана']].concat(orgs.map(o => [o.id, o.n])), v.org || ''))
-        + l('Подразделение-владелец', sel('ou', [['', 'Не указано']].concat(units.map(o => [o.id, o.n])), v.ou || ''))
-        + l('Ответственный', inp('own', v.own, 'Иванов И.И.'))
-        + l('Теги (через запятую)', inp('tags', tags, 'prod, pci, db'))
-        + l('Бизнес-процесс', sel('bp', BPS.map(b => [b.id, b.n]), v.bp || 'bp1'))
-        + l('ОКИИ', sel('ok', OKS.map(o => [o.id, o.n + ' · КЗ ' + o.cat]), v.ok || 'ok1'))
-        + l('Информационная система', sel('is', ISS.map(i => [i.id, i.n]), v.is || 'is1'))
-        + l('Сеть', sel('net', NETS.map(n => [n.id, n.n + ' · ' + n.cidr]), v.net || 'n1'))
-        + l('Критичность', sel('crit', Object.keys(CRIT).map(k => [k, CRIT[k].l]), v.crit || 'medium'))
-        + l('Источник данных', sel('src', Object.keys(SRC).map(k => [k, SRC[k].l]), v.src || 'agent'))
-        + sec('КЦД · критичность')
-        + KCDA.map(k => l(k.l, sel('kcd' + k.k, Object.keys(KCDL).map(x => [x, KCDL[x].l]), kcd[k.k] || 'X'))).join('')
-        + sec('Сбор данных')
-        + l('Узел сбора', sel('col', [['', 'Не назначен']].concat(COLS.map(c => [c.id, c.n + ' · ' + c.ip])), v.col || ''))
-        + l('Протокол подключения', sel('connp', Object.keys(CONNP).map(k => [k, CONNP[k].l]), connp))
-        + l('Порт', inp('connport', connport, '22'))
-        + l('Учётная запись', inp('account', v.account, 'svc-scan'))
-        + l('Повышение привилегий', sel('priv', [['', 'Не требуется']].concat(Object.keys(PRIVL).map(k => [k, PRIVL[k].l])), v.priv || ''))
-        + l('Окно сканирования: с', inp('wFrom', v.wFrom || '00:00', '00:00'))
-        + l('Окно сканирования: по', inp('wTo', v.wTo || '06:00', '06:00'))
-        + '</div>'
-        + '<div style="margin-top:12px"><label class="fl">Группы устройств</label>'
-        + S.grps.map(g => '<div class="sw' + (grps.includes(g.id) ? ' on' : '') + '" data-act="m-grp" data-id="' + g.id + '" role="switch" tabindex="0"><div class="swt"></div><span>' + H(g.n) + '</span></div>').join('')
-        + '</div>'
-        + '<div class="sw' + (v.edr !== false ? ' on' : '') + '" data-act="m-edr" style="margin-top:12px" role="switch" tabindex="0"><div class="swt"></div><span>Покрытие EDR-агентом</span></div>';
-    return mw('server', C.info, a ? 'Редактирование устройства' : 'Новое устройство', body, 'save', a ? 'Сохранить изменения' : 'Создать устройство', 'asset-save')
+      , v = m.v || {};
+    return mw('server', C.info, a ? 'Редактирование устройства' : 'Новое устройство', dModalForm(v), 'save', a ? 'Сохранить изменения' : 'Создать устройство', 'asset-save')
 }

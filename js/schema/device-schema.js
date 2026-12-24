@@ -1,0 +1,779 @@
+/* ===== Efros AM · схема сущности Device (декларативная, версионируемая) =====
+   Единственный источник правды о полях устройства: ключ записи (k), подпись, раздел,
+   вкладка карточки, компонент ввода (comp), формат вывода (view), обязательность (req),
+   формат значения (rx / fmts), справочник (opts), применимость по подтипу (subs),
+   имя поля в API (api). Схема не зависит от состояния: opts — ленивые функции.
+   Потребители: js/schema/validators.js (нормализация и проверки),
+   js/schema/render.js (карточка и модальное окно), js/data/device-repository.js (хранение). */
+
+/* Версия схемы записи устройства (пишется в каждую запись как schemaVersion) */
+const DEVICE_SCHEMA_VERSION = 1;
+
+/* Происхождение записи: имена полей модели API → фактические ключи хранилища
+   (ключи src/seen/invAt не переименовываются: их читают реестр, экспорт и карточка) */
+const DEVICE_PROV = {
+    sourceType: 'src',
+    lastSeen: 'seen',
+    lastInventoryAt: 'invAt',
+    discoveredAt: 'discoveredAt',
+    schemaVersion: 'schemaVersion'
+};
+
+/* Подтипы устройства — разновидности из справочника SUBS (общий раздел «Устройства») */
+const dSubtypes = () => Object.keys(SUBS);
+
+/* Разделы карточки: ключ, подпись, иконка, вкладка карточки */
+const DEVICE_SECTIONS = [{
+    k: 'ident',
+    l: 'Идентификация и классификация',
+    i: 'server',
+    tab: 'ov'
+}, {
+    k: 'lifecycle',
+    l: 'Жизненный цикл и атрибуты',
+    i: 'hist',
+    tab: 'ov'
+}, {
+    k: 'owner',
+    l: 'Организация-владелец, группы и теги',
+    i: 'org',
+    tab: 'ov'
+}, {
+    k: 'net',
+    l: 'Сетевая идентификация',
+    i: 'net',
+    tab: 'ov'
+}, {
+    k: 'collect',
+    l: 'Инвентаризация и сбор данных',
+    i: 'radar',
+    tab: 'ov'
+}, {
+    k: 'rel',
+    l: 'Связи и положение в модели КИИ',
+    i: 'link',
+    tab: 'rel'
+}];
+
+/* Вкладки карточки устройства: sub — подтипы, для которых вкладка применима */
+const DEVICE_TABS = [{
+    k: 'ov',
+    l: 'Общая информация',
+    i: 'server'
+}, {
+    k: 'cfg',
+    l: 'Конфигурация',
+    i: 'gear'
+}, {
+    k: 'net',
+    l: 'Сеть',
+    i: 'net',
+    sub: ['network_device']
+}, {
+    k: 'svc',
+    l: 'Службы',
+    i: 'layers'
+}, {
+    k: 'vuln',
+    l: 'Уязвимости',
+    i: 'bug'
+}, {
+    k: 'aud',
+    l: 'Аудит соответствия',
+    i: 'shield'
+}, {
+    k: 'rel',
+    l: 'Связи',
+    i: 'link'
+}];
+
+/* Состав формы модального окна устройства: раздел → поля (ссылки на k из DEVICE_FIELDS) */
+const DEVICE_FORM = [{
+    l: 'Идентификация',
+    f: ['host', 'ip', 'sub', 'os', 'osn', 'dev']
+}, {
+    l: 'Владение и классификация',
+    f: ['org', 'ou', 'own', 'tags', 'bp', 'ok', 'is', 'net', 'crit', 'src']
+}, {
+    l: 'КЦД · критичность',
+    f: ['kcd']
+}, {
+    l: 'Жизненный цикл',
+    f: ['lifecycle']
+}, {
+    l: 'Сбор данных',
+    f: ['col', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'wFrom', 'wTo']
+}, {
+    l: 'Контроль покрытия',
+    f: ['groups', 'edr']
+}];
+
+
+/* Поля сущности Device. Каждое поле — атрибут записи реестра:
+   comp: text | textarea | num | date | time | select | ref | switch | mv | kcd | kv | ro
+   view: формат вывода значения в карточке (реестр рендеров DVIEW)
+   form: имя поля в модальном окне (data-f), null — в модальном окне не выводится */
+const DEVICE_FIELDS = [
+    /* --- Идентификация и классификация --- */
+    {
+        k: 'host',
+        l: 'Имя узла',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'text',
+        view: 'host',
+        form: 'host',
+        req: true,
+        uniq: 'host',
+        mono: true,
+        tip: 'Сетевое имя устройства в реестре',
+        api: 'hostname'
+    }, {
+        k: 'fqdn',
+        l: 'FQDN',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        req: true,
+        api: 'fqdn'
+    }, {
+        k: 'domain',
+        l: 'Домен',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        api: 'domain'
+    }, {
+        k: 'sub',
+        l: 'Тип устройства',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'select',
+        view: 'sub',
+        form: 'sub',
+        req: true,
+        def: 'server',
+        opts: () => Object.keys(SUBS).map(k => [k, SUBS[k].l]),
+        api: 'subtype'
+    }, {
+        k: 'crit',
+        l: 'Критичность',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'select',
+        view: 'crit',
+        form: 'crit',
+        req: true,
+        def: 'medium',
+        opts: () => Object.keys(CRIT).map(k => [k, CRIT[k].l]),
+        api: 'criticality'
+    },
+
+    {
+        k: 'os',
+        l: 'Платформа',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'select',
+        view: 'os',
+        form: 'os',
+        def: 'linux',
+        opts: () => [['linux', 'Linux'], ['windows', 'Windows']],
+        api: 'platform'
+    }, {
+        k: 'osn',
+        l: 'Версия ОС',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        form: 'osn',
+        api: 'osVersion'
+    }, {
+        k: 'own',
+        l: 'Владелец',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        form: 'own',
+        api: 'owner'
+    }, {
+        k: 'hostOwn',
+        l: 'Владелец хоста',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        api: 'hostOwner'
+    }, {
+        k: 'role',
+        l: 'Роль устройства',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        api: 'role'
+    }, {
+        k: 'strategic',
+        l: 'Стратегическое устройство',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'switch',
+        view: 'bool',
+        tip: 'Устройство критично для достижения целей организации',
+        api: 'strategic'
+    }, {
+        k: 'internet',
+        l: 'Доступ из интернета',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'switch',
+        view: 'bool',
+        tip: 'Устройство опубликовано во внешнем периметре',
+        api: 'internetFacing'
+    }, {
+        k: 'desc',
+        l: 'Описание',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'textarea',
+        view: 'text',
+        full: true,
+        api: 'description'
+    },
+
+    /* --- Жизненный цикл и атрибуты --- */
+    {
+        k: 'lifecycle',
+        l: 'Жизненный цикл',
+        sec: 'lifecycle',
+        tab: 'ov',
+        comp: 'select',
+        view: 'life',
+        form: 'lifecycle',
+        req: true,
+        opts: () => Object.keys(LIFE).map(k => [k, LIFE[k].l]),
+        def: 'active',
+        tip: 'Стадия эксплуатации: планирование, эксплуатация, обслуживание, склад, вывод',
+        api: 'lifecycle'
+    }, {
+        k: 'attrs',
+        l: 'Атрибуты',
+        sec: 'lifecycle',
+        tab: 'ov',
+        comp: 'kv',
+        view: 'kv',
+        full: true,
+        tip: 'Произвольные пары «ключ — значение»: инвентарные и договорные признаки',
+        api: 'attributes'
+    },
+
+    /* --- Организация-владелец, группы и теги --- */
+    {
+        k: 'org',
+        l: 'Организация',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'ref',
+        kind: 'org',
+        view: 'org',
+        form: 'org',
+        empty: 'Не указана',
+        opts: () => S.orgs.filter(x => (x.t || 'org') === 'org').map(x => [x.id, x.n]),
+        api: 'organizationId'
+    }, {
+        k: 'ou',
+        l: 'Подразделение-владелец',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'ref',
+        kind: 'unit',
+        view: 'ou',
+        form: 'ou',
+        empty: 'Не указано',
+        opts: a => orgKids(a.org).map(x => [x.id, x.n]),
+        tip: 'Владелец выбирается только из дочерних подразделений организации',
+        api: 'unitId'
+    }, {
+        k: 'groups',
+        l: 'Группы',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'group',
+        view: 'mv',
+        tip: 'Логические группы устройств с общим контуром контроля',
+        api: 'groupIds'
+    }, {
+        k: 'tags',
+        l: 'Теги',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'tag',
+        view: 'mv',
+        form: 'tags',
+        ph: 'Например: ПРОД',
+        tip: 'Свободные метки для быстрых выборок в реестре',
+        api: 'tags'
+    }, {
+        k: 'invno',
+        l: 'Инвентарный номер',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'text',
+        view: 'mono',
+        mono: true,
+        api: 'inventoryNumber'
+    }, {
+        k: 'loc',
+        l: 'Расположение',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        api: 'location'
+    },
+
+    {
+        k: 'room',
+        l: 'Помещение',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        api: 'room'
+    }, {
+        k: 'contract',
+        l: 'Контракт на поддержку',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        api: 'supportContract'
+    }, {
+        k: 'suppEnd',
+        l: 'Окончание поддержки',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'date',
+        view: 'date',
+        api: 'supportEndsAt'
+    }, {
+        k: 'kcd',
+        l: 'КЦД · конструктор определения критичности',
+        sec: 'owner',
+        tab: 'ov',
+        comp: 'kcd',
+        view: 'kcd',
+        full: true,
+        form: 'kcd',
+        tip: 'КЦД: требования к конфиденциальности (CR), целостности (IR) и доступности (AR)',
+        api: 'kcd'
+    },
+    /* --- Сетевая идентификация --- */
+    {
+        k: 'ips',
+        l: 'IP-адреса',
+        sec: 'net',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'val',
+        fmts: 'ip',
+        view: 'mv',
+        ph: '10.24.8.115',
+        tip: 'Вкладка слева — значение, справа источник: сканирование, DHCP, агент, вручную',
+        api: 'ipAddresses'
+    }, {
+        k: 'macs',
+        l: 'MAC-адреса',
+        sec: 'net',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'val',
+        fmts: 'mac',
+        view: 'mv',
+        ph: '00:1B:44:11:3A:B7',
+        tip: 'Вкладка слева — значение, справа источник',
+        api: 'macAddresses'
+    }, {
+        k: 'dns',
+        l: 'DNS-имена',
+        sec: 'net',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'val',
+        fmts: 'dns',
+        view: 'mv',
+        ph: 'host.corp.local',
+        tip: 'Вкладка слева — значение, справа источник',
+        api: 'dnsNames'
+    },
+    /* --- Связи и положение в модели КИИ (вкладка «Связи», форма модального окна) --- */
+    {
+        k: 'bp',
+        l: 'Бизнес-процесс',
+        sec: 'rel',
+        tab: 'rel',
+        comp: 'ref',
+        kind: 'bp',
+        view: 'ref',
+        form: 'bp',
+        req: true,
+        def: 'bp1',
+        opts: () => BPS.map(b => [b.id, b.n]),
+        api: 'businessProcessId'
+    }, {
+        k: 'ok',
+        l: 'Объект КИИ',
+        sec: 'rel',
+        tab: 'rel',
+        comp: 'ref',
+        kind: 'ok',
+        view: 'ref',
+        form: 'ok',
+        req: true,
+        def: 'ok1',
+        opts: () => OKS.map(o => [o.id, o.n + ' · КЗ ' + o.cat]),
+        api: 'criticalInfrastructureObjectId'
+    }, {
+        k: 'is',
+        l: 'Информационная система',
+        sec: 'rel',
+        tab: 'rel',
+        comp: 'ref',
+        kind: 'is',
+        view: 'ref',
+        form: 'is',
+        req: true,
+        def: 'is1',
+        opts: () => ISS.map(i => [i.id, i.n]),
+        api: 'informationSystemId'
+    }, {
+        k: 'net',
+        l: 'Сеть',
+        sec: 'rel',
+        tab: 'rel',
+        comp: 'ref',
+        kind: 'net',
+        view: 'ref',
+        form: 'net',
+        req: true,
+        def: 'n1',
+        opts: () => NETS.map(n => [n.id, n.n + ' · ' + n.cidr]),
+        api: 'networkId'
+    }, {
+        k: 'dev',
+        l: 'Сетевое оборудование',
+        sec: 'rel',
+        tab: 'rel',
+        comp: 'ref',
+        kind: 'dev',
+        view: 'ref',
+        form: 'dev',
+        empty: 'Не привязано',
+        opts: () => DEVS.map(d => [d.id, d.n + ' · ' + d.role]),
+        api: 'networkDeviceId'
+    },
+    /* --- Инвентаризация и сбор данных --- */
+    {
+        k: 'col',
+        l: 'Узел сбора',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'ref',
+        kind: 'col',
+        view: 'col',
+        form: 'col',
+        empty: 'Не назначен',
+        opts: () => COLS.map(c => [c.id, c.n + ' · ' + c.ip]),
+        api: 'collectorId'
+    }, {
+        k: 'conn.p',
+        l: 'Протокол подключения',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'select',
+        view: 'connp',
+        form: 'connp',
+        opts: () => Object.keys(CONNP).map(k => [k, CONNP[k].l]),
+        def: 'ssh',
+        api: 'collectProtocol'
+    }, {
+        k: 'conn.port',
+        l: 'Порт подключения',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'num',
+        view: 'mono',
+        form: 'connport',
+        mono: true,
+        req: true,
+        min: 1,
+        max: 65535,
+        def: 22,
+        api: 'collectPort'
+    }, {
+        k: 'conn.acc',
+        l: 'Учётная запись подключения',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        form: 'account',
+        api: 'collectAccount'
+    },
+
+    {
+        k: 'priv',
+        l: 'Повышение привилегий',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'select',
+        view: 'priv',
+        form: 'priv',
+        empty: 'Не требуется',
+        opts: () => Object.keys(PRIVL).map(k => [k, PRIVL[k].l]),
+        api: 'privilegeEscalation'
+    }, {
+        k: 'cport',
+        l: 'Порт агента',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'num',
+        view: 'mono',
+        mono: true,
+        min: 1,
+        max: 65535,
+        api: 'agentPort'
+    }, {
+        k: 'agent',
+        l: 'Агент',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'text',
+        view: 'text',
+        api: 'agent'
+    }, {
+        k: 'agentAt',
+        l: 'Агент установлен',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'date',
+        view: 'date',
+        api: 'agentInstalledAt'
+    }, {
+        k: 'wFrom',
+        l: 'Окно сканирования: начало',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'time',
+        view: 'mono',
+        form: 'wFrom',
+        mono: true,
+        def: '00:00',
+        api: 'scanWindowFrom'
+    }, {
+        k: 'wTo',
+        l: 'Окно сканирования: окончание',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'time',
+        view: 'mono',
+        form: 'wTo',
+        mono: true,
+        def: '06:00',
+        api: 'scanWindowTo'
+    }, {
+        k: 'src',
+        l: 'Источник данных',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'select',
+        view: 'src',
+        form: 'src',
+        req: true,
+        def: 'agent',
+        opts: () => Object.keys(SRC).map(k => [k, SRC[k].l]),
+        api: DEVICE_PROV.sourceType
+    }, {
+        k: 'invAt',
+        l: 'Последняя инвентаризация',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'date',
+        view: 'invAt',
+        api: DEVICE_PROV.lastInventoryAt
+    }, {
+        k: 'discoveredAt',
+        l: 'Обнаружено впервые',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'ro',
+        view: 'datetime',
+        sys: true,
+        ro: true,
+        api: DEVICE_PROV.discoveredAt
+    }, {
+        k: 'schemaVersion',
+        l: 'Версия схемы записи',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'ro',
+        view: 'mono',
+        mono: true,
+        sys: true,
+        ro: true,
+        api: DEVICE_PROV.schemaVersion
+    },
+
+    /* --- Поля, не выводимые в карточке (модальное окно, служебные, унаследованные) --- */
+    {
+        k: 'ip',
+        l: 'Основной IP-адрес',
+        sec: 'net',
+        tab: null,
+        comp: 'text',
+        view: 'text',
+        form: 'ip',
+        req: true,
+        rx: 'ipv4',
+        ph: '10.10.5.30',
+        tip: 'Первый адрес списка IP-адресов устройства',
+        api: 'primaryIp'
+    }, {
+        k: 'edr',
+        l: 'Покрытие EDR-агентом',
+        sec: 'lifecycle',
+        tab: null,
+        comp: 'switch',
+        view: 'bool',
+        act: 'm-edr',
+        api: 'edrCovered'
+    }, {
+        k: 'unit',
+        l: 'Подразделение (наименование)',
+        sec: 'owner',
+        tab: null,
+        comp: 'text',
+        view: 'text',
+        legacy: true,
+        api: 'unitName'
+    }, {
+        k: 'account',
+        l: 'Учётная запись (унаследованное поле)',
+        sec: 'collect',
+        tab: null,
+        comp: 'text',
+        view: 'text',
+        legacy: true,
+        api: 'account'
+    }, {
+        k: 'seen',
+        l: 'Последнее обнаружение',
+        sec: 'collect',
+        tab: null,
+        comp: 'ro',
+        view: 'datetime',
+        sys: true,
+        ro: true,
+        api: DEVICE_PROV.lastSeen
+    }
+];
+
+/* Связанные коллекции устройства (нормализованное хранение: выборка по a === device.id) */
+const DEVICE_COLLECTIONS = [{
+    k: 'services',
+    l: 'Службы ОС',
+    get: a => S.svc.filter(s => s.a === a.id)
+}, {
+    k: 'software',
+    l: 'Установленное ПО',
+    get: a => S.sw.filter(w => w.a === a.id)
+}, {
+    k: 'findings',
+    l: 'Нарушения',
+    get: a => openF().filter(f => f.a === a.id)
+}, {
+    k: 'checks',
+    l: 'Проверки соответствия',
+    get: a => S.chk.filter(c => c.a === a.id)
+}, {
+    k: 'vulnerabilities',
+    l: 'Уязвимости',
+    get: a => S.sw.filter(w => w.a === a.id && w.cve)
+}, {
+    k: 'interfaces',
+    l: 'Интерфейсы сетевого оборудования',
+    get: a => {
+        const d = subOf(a) === 'network_device' ? DV(a.dev) : (NT(a.net) ? devOfNet(a.net) : null);
+        return d ? d.if : []
+    }
+}, {
+    k: 'duplicates',
+    l: 'Дубликаты в реестре',
+    get: a => dFindDuplicates(a)
+}];
+
+/* ===== Выборки схемы ===== */
+const dIdx = {};
+DEVICE_FIELDS.forEach(f => {
+    dIdx[f.k] = f
+}
+);
+const dField = k => dIdx[k] || null;
+
+/* Пункты справочника поля: [[значение, подпись]]; пустой пункт — для необязательных ссылок */
+function dOpts(f, a) {
+    if (!f)
+        return [];
+    let o = typeof f.opts === 'function' ? f.opts(a || {}) : (f.opts || []);
+    o = (o || []).map(x => [String(x[0]), x[1]]);
+    if (f.empty)
+        o = [['', f.empty]].concat(o);
+    return o
+}
+/* Значение поля по умолчанию (по схеме) */
+function dDefVal(f) {
+    if (!f)
+        return '';
+    if (f.def !== undefined)
+        return f.def;
+    if (f.comp === 'switch')
+        return false;
+    if (f.comp === 'mv')
+        return [];
+    if (f.comp === 'kv')
+        return {};
+    return ''
+}
+/* Поля вкладки/раздела, применимые к подтипу (tab: null — только через o.all) */
+function dFields(o) {
+    o = o || {};
+    return DEVICE_FIELDS.filter(f => {
+        if (f.tab === null || f.tab === undefined)
+            return !!o.all;
+        if (o.tab && f.tab !== o.tab)
+            return false;
+        if (o.sec && f.sec !== o.sec)
+            return false;
+        if (f.subs && o.sub && f.subs.indexOf(o.sub) < 0)
+            return false;
+        return true
+    }
+    )
+}
+/* Разделы вкладки карточки: [{k, l, i, f: [поля]}] — пустые разделы отбрасываются */
+function dSections(tab, sub) {
+    return DEVICE_SECTIONS.filter(s => s.tab === tab).map(s => Object.assign({}, s, {
+        f: dFields({
+            tab: tab,
+            sec: s.k,
+            sub: sub
+        })
+    })).filter(s => s.f.length)
+}
+

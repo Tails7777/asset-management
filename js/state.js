@@ -23,72 +23,10 @@ const DSIM = {
                     v: 'ALL',
                     mg: 'ALL'
                 };
-                /* Нормализация записи устройства: значения новых полей по умолчанию
-                   (подразделение, группы, теги, КЦД, мультизначные IP/MAC/DNS, сбор данных) */
-                function astNorm(a) {
-                    const host = String(a.host || '')
-                      , def = {
-                        desc: '',
-                        org: '',
-                        ou: '',
-                        role: '',
-                        hostOwn: '',
-                        strategic: false,
-                        internet: false,
-                        invno: '',
-                        loc: '',
-                        room: '',
-                        contract: '',
-                        suppEnd: '',
-                        fqdn: host,
-                        domain: host.indexOf('.') > -1 ? host.split('.').slice(1).join('.') : '',
-                        account: '',
-                        priv: '',
-                        cport: '',
-                        agent: '',
-                        agentAt: '',
-                        col: '',
-                        wFrom: '00:00',
-                        wTo: '06:00'
-                    };
-                    Object.keys(def).forEach(k => {
-                        if (a[k] === undefined || a[k] === null)
-                            a[k] = def[k]
-                    }
-                    );
-                    if (a.ip === undefined || a.ip === null)
-                        a.ip = '';
-                    if (a.own === undefined || a.own === null)
-                        a.own = 'Не назначен';
-                    a.groups = Array.isArray(a.groups) ? a.groups.slice() : [];
-                    a.tags = Array.isArray(a.tags) ? a.tags.slice() : [];
-                    a.kcd = Object.assign({
-                        cr: 'X',
-                        ir: 'X',
-                        ar: 'X'
-                    }, a.kcd || {});
-                    a.conn = Object.assign({
-                        p: 'ssh',
-                        port: 22,
-                        acc: ''
-                    }, a.conn || {});
-                    const mv = v => (Array.isArray(v) ? v : []).map(x => typeof x === 'string' ? {
-                        v: x,
-                        s: 'manual'
-                    } : {
-                        v: x && x.v != null ? x.v : '',
-                        s: x && x.s ? x.s : 'manual'
-                    });
-                    a.ips = mv(a.ips && a.ips.length ? a.ips : a.ip ? [{
-                        v: a.ip,
-                        s: 'manual'
-                    }] : []);
-                    a.macs = mv(a.macs);
-                    a.dns = mv(a.dns);
-                    if (!a.ip && a.ips.length)
-                        a.ip = a.ips[0].v;
-                    return a
-                }
+                /* Нормализация записи устройства (dNorm) — js/schema/validators.js:
+                   значения по умолчанию, КЦД, мультизначные IP/MAC/DNS, сбор данных,
+                   жизненный цикл, атрибуты, версия схемы и происхождение записи.
+                   astNorm — прежнее имя нормализации, сохранено как обёртка над dNorm. */
                 let S = {
                     page: 'dash',
                     pid: null,
@@ -135,6 +73,7 @@ const DSIM = {
                     modal: null,
                     rel: null,
                     ed: null,
+                    lastErrors: [],
                     mvi: {},
                     nav: false,
                     sim: {
@@ -160,11 +99,12 @@ const DSIM = {
                 function save() {
                     try {
                         localStorage.setItem(KEY, JSON.stringify({
+                            schemaVersion: DEVICE_SCHEMA_VERSION,
                             tasks: S.tasks,
                             acc: S.acc,
                             exc: S.exc,
                             wl: S.wl,
-                            assets: S.assets,
+                            assets: DeviceRepo.serialize(S.assets),
                             orgs: S.orgs,
                             grps: S.grps,
                             svc: S.svc,
@@ -183,14 +123,8 @@ const DSIM = {
                         }
                         );
                         if (p.assets && p.assets.length) {
-                            S.assets = p.assets;
-                            /* миграция: устройства прежних версий без подтипа — вывод из имени узла и версии ОС */
-                            S.assets.forEach(a => {
-                                if (!a.sub)
-                                    a.sub = subOf(a);
-                                astNorm(a)
-                            }
-                            )
+                            /* миграция: подтип, происхождение записи, версия схемы, значения по умолчанию */
+                            S.assets = DeviceRepo.migrate(p).devices
                         }
                         if (p.orgs && p.orgs.length)
                             S.orgs = p.orgs;

@@ -94,7 +94,11 @@ const ST = {
                     }
                 };
 
-/* Подтипы устройства (сущность Device): подпись, иконка, цвет */
+/* Разновидности устройств (сущность Device, общий раздел реестра):
+   классификация по практикам asset management — вычисления (сервер, ВМ,
+   гипервизор, рабочая станция), хранение, сетевое оборудование,
+   мобильные устройства, IoT и промышленные контроллеры.
+   Подпись, иконка, цвет — для бейджей и списков выбора подтипа */
 const SUBS = {
     host: {
         l: 'Хост',
@@ -104,6 +108,11 @@ const SUBS = {
     server: {
         l: 'Сервер',
         i: 'server',
+        c: C.ind
+    },
+    vm: {
+        l: 'Виртуальная машина',
+        i: 'grid',
         c: C.ind
     },
     hypervisor: {
@@ -126,6 +135,16 @@ const SUBS = {
         i: 'win',
         c: C.ok
     },
+    mobile: {
+        l: 'Мобильное устройство',
+        i: 'term',
+        c: C.pur
+    },
+    iot: {
+        l: 'IoT-устройство',
+        i: 'plug',
+        c: C.yellow
+    },
     ot_plc: {
         l: 'Промышленный контроллер',
         i: 'zap',
@@ -139,6 +158,12 @@ function subOf(a) {
     const s = String(a.host || '') + ' ' + String(a.osn || '');
     if (/^ws-|Windows (10|11)/.test(s))
         return 'workstation';
+    if (/^(vm|vdi|virt)-|virtual machine|виртуальн/i.test(s))
+        return 'vm';
+    if (/^(mob|phone|tablet)-|Android|iPadOS|iOS/i.test(s))
+        return 'mobile';
+    if (/^(iot|cam|sensor|printer)-/i.test(s))
+        return 'iot';
     if (/ot\.local|plc/i.test(s))
         return 'ot_plc';
     if (/esxi|hypervisor/i.test(s))
@@ -210,5 +235,28 @@ const CONNP = {
     wmi: {
         l: 'WMI (Windows)',
         port: 135
+    }
+};
+/* Жизненный цикл устройства (lifecycle): стадия эксплуатации по практикам AM */
+const LIFE = {
+    planned: {
+        l: 'Планируется',
+        c: C.info
+    },
+    active: {
+        l: 'В эксплуатации',
+        c: C.ok
+    },
+    maintenance: {
+        l: 'Обслуживание',
+        c: C.warn
+    },
+    storage: {
+        l: 'На складе',
+        c: C.dim
+    },
+    retired: {
+        l: 'Выведено из эксплуатации',
+        c: C.bad
     }
 };

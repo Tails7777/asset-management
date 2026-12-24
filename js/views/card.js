@@ -3,157 +3,28 @@
    сегментированный КЦД (kcdUI), мультизначные поля вкладками слева (mvt)
    с источником значения. Зависимости: constants.js, utils.js, state.js, ui.js. */
 
-/* Режимы инлайн-редактирования: t — текст, a — многострочный, n — число,
-   d — дата, tm — время ЧЧ:ММ, s — выбор из справочника (o — список [значение, подпись]) */
-const EDF = {
-    host: {
-        l: 'Имя узла',
-        m: 't'
-    },
-    fqdn: {
-        l: 'FQDN',
-        m: 't'
-    },
-    domain: {
-        l: 'Домен',
-        m: 't'
-    },
-    desc: {
-        l: 'Описание',
-        m: 'a'
-    },
-    role: {
-        l: 'Роль устройства',
-        m: 't'
-    },
-    own: {
-        l: 'Владелец',
-        m: 't'
-    },
-    hostOwn: {
-        l: 'Владелец хоста',
-        m: 't'
-    },
-    invno: {
-        l: 'Инвентарный номер',
-        m: 't'
-    },
-    loc: {
-        l: 'Расположение',
-        m: 't'
-    },
-    room: {
-        l: 'Помещение',
-        m: 't'
-    },
-    contract: {
-        l: 'Контракт на поддержку',
-        m: 't'
-    },
-    suppEnd: {
-        l: 'Окончание поддержки',
-        m: 'd'
-    },
-    sub: {
-        l: 'Тип устройства',
-        m: 's',
-        o: () => Object.keys(SUBS).map(k => [k, SUBS[k].l])
-    },
-    crit: {
-        l: 'Критичность',
-        m: 's',
-        o: () => Object.keys(CRIT).map(k => [k, CRIT[k].l])
-    },
-    os: {
-        l: 'Платформа',
-        m: 's',
-        o: () => [['linux', 'Linux'], ['windows', 'Windows']]
-    },
-    osn: {
-        l: 'Версия ОС',
-        m: 't'
-    },
-    org: {
-        l: 'Организация',
-        m: 's',
-        o: () => S.orgs.filter(x => (x.t || 'org') === 'org').map(x => [x.id, x.n])
-    },
-    ou: {
-        l: 'Подразделение-владелец',
-        m: 's',
-        o: a => orgKids(a.org).map(x => [x.id, x.n])
-    },
-    src: {
-        l: 'Источник',
-        m: 's',
-        o: () => Object.keys(SRC).map(k => [k, SRC[k].l])
-    },
-    invAt: {
-        l: 'Последняя инвентаризация',
-        m: 'd'
-    },
-    account: {
-        l: 'Учётная запись',
-        m: 't'
-    },
-    priv: {
-        l: 'Повышение привилегий',
-        m: 's',
-        o: () => Object.keys(PRIVL).map(k => [k, PRIVL[k].l])
-    },
-    cport: {
-        l: 'Порт',
-        m: 'n'
-    },
-    agent: {
-        l: 'Агент',
-        m: 't'
-    },
-    agentAt: {
-        l: 'Агент установлен',
-        m: 'd'
-    },
-    col: {
-        l: 'Узел сбора',
-        m: 's',
-        o: () => COLS.map(c => [c.id, c.n + ' · ' + c.ip])
-    },
-    wFrom: {
-        l: 'Окно сканирования: начало',
-        m: 'tm'
-    },
-    wTo: {
-        l: 'Окно сканирования: окончание',
-        m: 'tm'
-    },
-    'conn.p': {
-        l: 'Протокол подключения',
-        m: 's',
-        o: () => Object.keys(CONNP).map(k => [k, CONNP[k].l])
-    },
-    'conn.port': {
-        l: 'Порт подключения',
-        m: 'n'
-    },
-    'conn.acc': {
-        l: 'Учётная запись подключения',
-        m: 't'
-    }
-};
+/* Режимы инлайн-редактирования строятся из схемы устройства (js/schema/device-schema.js,
+   js/schema/render.js): t — текст, a — многострочный, n — число, d — дата,
+   tm — время ЧЧ:ММ, s — выбор из справочника (o — список [значение, подпись]) */
+const EDF = {};
+DEVICE_FIELDS.forEach(f => {
+    if (f.sys || f.comp === 'ro')
+        return;
+    const s = dEditSpec(f.k);
+    if (s)
+        EDF[f.k] = s
+}
+);
 /* Чтение и запись значения поля устройства, в т.ч. вложенного (conn.p) */
-const fGet = (a, k) => k.indexOf('.') > 0 ? (a[k.split('.')[0]] || {})[k.split('.')[1]] : a[k];
+const fGet = dGet;
 function fSet(a, k, v) {
-    const p = String(k).split('.');
-    if (p.length > 1) {
-        a[p[0]] = a[p[0]] || {};
-        a[p[0]][p[1]] = v
-    } else
-        a[k] = v
+    dSet(a, k, v)
 }
 const dmy = t => t ? new Date(t).toLocaleDateString('ru-RU') : '';
-const IPv4 = v => /^(\d{1,3}\.){3}\d{1,3}$/.test(v) && v.split('.').every(o => +o >= 0 && +o <= 255)
-  , IPv6 = v => /^[0-9a-fA-F:]{3,39}$/.test(v) && v.indexOf(':') > -1
-  , MAC = v => /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/.test(v);
+/* Форматы значений — единая точка в js/schema/validators.js */
+const IPv4 = vIp4
+  , IPv6 = vIp6
+  , MAC = vMac;
 
 /* Контрол редактирования поля: id="edv" — единая точка фокуса после рендера */
 function fEdit(a, k) {
@@ -240,6 +111,116 @@ function mvt(a, k, o) {
 /* Ячейка мультизначного поля */
 const mvCell = (a, k, o) => '<div class="fc"><div class="fc-h"><span class="fk"' + (o.tip ? ' data-tip="' + H(o.tip) + '"' : '') + '>' + H(o.l) + '</span></div>' + mvt(a, k, o) + '</div>';
 
+/* ===== Атрибуты устройства (kv-editor): пары «ключ — значение» =====
+   Вкладки ключей слева внутри ячейки, поля ключа и значения справа;
+   изменение значения сохраняется по blur/Enter, ключ переименовывается */
+const kvRows = a => Object.keys(a && a.attrs && typeof a.attrs === 'object' ? a.attrs : {}).map(k => ({
+    k: k,
+    v: a.attrs[k]
+}));
+function kvt(a, f) {
+    const rows = kvRows(a)
+      , n = rows.length
+      , i = clamp(S.mvi.attrs | 0, 0, Math.max(0, n - 1))
+      , cur = rows[i] || {
+            k: '',
+            v: ''
+        }
+      , tabs = rows.map((x, j) => '<button type="button" class="mv-b' + (j === i ? ' on' : '') + '" data-act="ed-kv" data-id="' + j + '" role="tab" aria-selected="' + (j === i) + '"><span>' + H(x.k || '—') + '</span></button>').join('')
+      , del = '<button type="button" class="ib gh sm" data-act="ed-kv-del" data-id="' + i + '" data-tip="Удалить атрибут" aria-label="Удалить атрибут">' + ic('x', 15) + '</button>'
+      , add = '<button type="button" class="mv-add" data-act="ed-kv-add">' + ic('plus', 12) + '<span>Добавить</span></button>'
+      , ctl = (n ? '<input class="inp" data-kv="attrs" data-i="' + i + '" data-kvf="k" value="' + H(cur.k) + '" placeholder="Ключ" aria-label="' + H(f.l) + ': ключ" autocomplete="off">'
+            + '<input class="inp" data-kv="attrs" data-i="' + i + '" data-kvf="v" value="' + H(cur.v) + '" placeholder="Значение" aria-label="' + H(f.l) + ': значение" autocomplete="off">' + del : '') + add;
+    return '<div class="mvt">' + (n ? '<div class="mv-t" role="tablist" aria-label="' + H(f.l) + '">' + tabs + '</div>' : '') + '<div class="mv-c">' + ctl + '</div></div>'
+        + (n ? '' : '<div class="mv-e" style="margin-top:6px">Атрибуты не заданы</div>')
+}
+const kvCell = (a, f) => '<div class="fc full"><div class="fc-h"><span class="fk"' + (f.tip ? ' data-tip="' + H(f.tip) + '"' : '') + '>' + H(f.l) + '</span></div>' + kvt(a, f) + '</div>';
+/* Фокус на поле ключа/значения атрибута */
+function focusKv(kvf) {
+    const x = document.querySelector('input[data-kv="attrs"][data-kvf="' + (kvf || 'k') + '"]');
+    if (!x)
+        return;
+    x.focus();
+    try {
+        x.select()
+    } catch (e) {}
+}
+function edKvSel(i) {
+    S.mvi.attrs = parseInt(i, 10) || 0;
+    main()
+}
+function edKvAdd() {
+    const a = A(S.pid);
+    if (!a)
+        return;
+    const rows = kvRows(a);
+    let k = 'Атрибут ' + (rows.length + 1);
+    while (rows.some(x => x.k === k))
+        k += '_';
+    snap();
+    a.attrs = Object.assign({}, a.attrs, {
+        [k]: ''
+    });
+    S.mvi.attrs = Object.keys(a.attrs).length - 1;
+    save();
+    main();
+    focusKv('k');
+    toast('Атрибут добавлен', k, 's')
+}
+function edKvDel(i) {
+    const a = A(S.pid)
+      , rows = kvRows(a)
+      , row = rows[parseInt(i, 10) || 0];
+    if (!a || !row)
+        return;
+    snap();
+    const o = Object.assign({}, a.attrs);
+    delete o[row.k];
+    a.attrs = o;
+    if ((S.mvi.attrs | 0) >= Object.keys(o).length)
+        S.mvi.attrs = Math.max(0, Object.keys(o).length - 1);
+    save();
+    main();
+    toast('Удалено', 'Атрибут «' + row.k + '» удалён', 's')
+}
+/* Сохранение атрибута: переименование ключа, смена значения, защита от дублей */
+function edKvCommit(el) {
+    const a = A(S.pid);
+    if (!a)
+        return;
+    const rows = kvRows(a)
+      , i = parseInt(el.dataset.i, 10) || 0
+      , row = rows[i];
+    if (!row)
+        return;
+    const val = String(el.value == null ? '' : el.value).trim()
+      , nk = el.dataset.kvf === 'k' ? val : row.k
+      , nv = el.dataset.kvf === 'v' ? val : row.v;
+    if (!nk) {
+        toast('Укажите ключ атрибута', '', 'w');
+        return
+    }
+    if (nk !== row.k && rows.some((x, j) => j !== i && x.k.toLowerCase() === nk.toLowerCase())) {
+        toast('Атрибут уже есть', nk, 'w');
+        return
+    }
+    if (nk === row.k && nv === row.v)
+        return;
+    snap();
+    const o = {};
+    rows.forEach((x, j) => {
+        const kk = j === i ? nk : x.k
+          , vv = j === i ? nv : x.v;
+        if (kk)
+            o[kk] = vv
+    }
+    );
+    a.attrs = o;
+    save();
+    main();
+    toast('Сохранено', 'Атрибуты устройства', 's')
+}
+
 /* ===== Инлайн-редактирование полей карточки ===== */
 function focusEd() {
     const x = $('#edv');
@@ -280,39 +261,21 @@ function edCommit(raw) {
         m: 't'
     };
     let v = raw == null ? '' : String(raw).trim();
-    if (d.m === 'n') {
-        const nn = parseInt(v, 10);
-        if (!nn || nn < 1 || nn > 65535) {
-            toast('Некорректное значение', (d.l || k) + ': ожидается число 1–65535', 'w');
+    /* Проверка значения по схеме поля (js/schema/validators.js): формат, диапазон,
+       справочник, обязательность, уникальность имени узла */
+    if (d.m === 'n' || d.m === 'd' || d.m === 'tm' || k === 'host' || k === 'fqdn') {
+        const err = validateField(k, v, a);
+        if (err) {
+            toast(d.m === 'n' ? 'Некорректное значение' : d.m === 'd' ? 'Некорректная дата' : d.m === 'tm' ? 'Некорректное время' : (d.l || k) + ': проверьте значение', err, 'w');
             return
         }
-        v = nn
-    } else if (d.m === 'd') {
-        if (v) {
-            const t = new Date(v);
-            if (isNaN(t.getTime())) {
-                toast('Некорректная дата', d.l || k, 'w');
-                return
-            }
-            v = t.toISOString()
-        }
-    } else if (d.m === 'tm') {
-        if (!/^\d{2}:\d{2}$/.test(v)) {
-            toast('Некорректное время', (d.l || k) + ': формат ЧЧ:ММ', 'w');
-            return
-        }
+        if (d.m === 'n')
+            v = parseInt(v, 10);
+        if (d.m === 'd' && v)
+            v = new Date(v).toISOString()
     } else if (d.m === 's') {
         if (!(d.o ? d.o(a) : []).map(x => String(x[0])).includes(v))
             return
-    } else if (k === 'host' || k === 'fqdn') {
-        if (!v) {
-            toast('Поле обязательно', d.l || k, 'w');
-            return
-        }
-        if (k === 'host' && S.assets.some(x => x.id !== a.id && String(x.host).toLowerCase() === v.toLowerCase())) {
-            toast('Имя узла занято', v + ' уже есть в реестре', 'w');
-            return
-        }
     }
     const old = fGet(a, k);
     if (String(old == null ? '' : old) === String(v)) {
@@ -363,14 +326,12 @@ function edKcd(v) {
 /* ===== Мультизначные поля: ips / macs / dns / tags / groups ===== */
 const mvArr = (a, k) => a[k] = Array.isArray(a[k]) ? a[k] : [];
 const mvKind = k => k === 'tags' ? 'tag' : k === 'groups' ? 'group' : 'val';
+/* Проверка значения мультизначного поля по схеме (fmts: ip / mac / dns) */
 function mvCheck(k, v) {
-    if (k === 'ips')
-        return IPv4(v) || IPv6(v) ? '' : 'ожидается IPv4 или IPv6';
-    if (k === 'macs')
-        return MAC(v) ? '' : 'формат AA:BB:CC:DD:EE:FF';
-    if (k === 'dns')
-        return /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+$/.test(v) ? '' : 'ожидается доменное имя';
-    return ''
+    if (!String(v == null ? '' : v).trim())
+        return '';
+    const err = dCheckMv(k, v);
+    return err === 'значение не заполнено' ? '' : err
 }
 /* Фокус на поле значения мультизначного поля (вкладка выбрана) */
 function focusMv(k) {

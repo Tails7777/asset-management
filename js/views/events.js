@@ -171,6 +171,15 @@ document.addEventListener('click', e => {
     case 'ed-mv-del':
         edMvDel(id);
         break;
+    case 'ed-kv':
+        edKvSel(id);
+        break;
+    case 'ed-kv-add':
+        edKvAdd();
+        break;
+    case 'ed-kv-del':
+        edKvDel(id);
+        break;
     case 'ft':
         S.ft = id;
         main();
@@ -306,14 +315,22 @@ document.addEventListener('click', e => {
         go('services');
         break;
     case 'new-asset':
-        S.modal = {
-            t: 'asset',
-            v: {
+        {
+            /* стартовые значения полей формы — из схемы устройства (def в DEVICE_FIELDS) */
+            const v = {
                 edr: true
-            }
-        };
-        layers();
-        break;
+            };
+            DEVICE_FIELDS.forEach(f => {
+                if (f.form && f.def !== undefined && v[f.form] === undefined)
+                    v[f.form] = f.def
+            });
+            S.modal = {
+                t: 'asset',
+                v: v
+            };
+            layers();
+            break
+        }
     case 'edit-asset':
         {
             const a = A(id);
@@ -400,22 +417,28 @@ document.addEventListener('click', e => {
                 bp: v.bp || 'bp1',
                 ok: v.ok || 'ok1',
                 is: v.is || 'is1',
+                lifecycle: LIFE[v.lifecycle] ? v.lifecycle : 'active',
                 edr: v.edr !== false
             };
             snap();
-            if (S.modal.id) {
-                Object.assign(A(S.modal.id), rec);
-                toast('Устройство обновлено', host, 's', true)
-            } else {
-                const a = astNorm(Object.assign({
-                    id: uid('a'),
-                    seen: now()
-                }, rec));
-                S.assets.push(a);
-                S.pid = a.id;
+            /* сохранение через репозиторий устройств: нормализация по схеме + проверка */
+            const res = S.modal.id ? DeviceRepo.update(S.modal.id, rec) : DeviceRepo.create(rec);
+            S.lastErrors = res.errors || [];
+            if (!res.ok) {
+                const e0 = S.lastErrors.filter(e => e.lvl !== 'w')[0] || S.lastErrors[0] || {};
+                toast('Устройство не сохранено', e0.msg || 'Проверьте значения полей', 'd');
+                break
+            }
+            const warn = S.lastErrors.filter(e => e.lvl === 'w');
+            if (S.modal.id)
+                toast('Устройство обновлено', host, 's', true);
+            else {
+                S.pid = res.device.id;
                 S.page = 'asset-detail';
                 toast('Устройство создано', host, 's', true)
             }
+            if (warn.length)
+                toast('Замечание по связям', warn[0].msg, 'w');
             calc();
             save();
             S.modal = null;
@@ -1056,6 +1079,10 @@ document.addEventListener('change', e => {
             edMvCommit(el);
         return
     }
+    if (el.dataset.kv) {
+        edKvCommit(el);
+        return
+    }
     if (id === 'edv' && el.dataset.ed && S.ed) {
         edCommit(el.value);
         return
@@ -1170,6 +1197,11 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.mv && e.target.tagName === 'INPUT') {
         e.preventDefault();
         edMvCommit(e.target);
+        return
+    }
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.kv && e.target.tagName === 'INPUT') {
+        e.preventDefault();
+        edKvCommit(e.target);
         return
     }
     if (e.key === 'Enter' && e.target.id === 'vName') {
