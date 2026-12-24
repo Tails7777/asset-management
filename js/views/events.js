@@ -203,9 +203,11 @@ document.addEventListener('click', e => {
             const a = A(S.pid)
               , r = a ? kvRows(a)[parseInt(id, 10)] : null;
             if (r) {
-                const txt = v === 'v' ? r.v : r.k;
+                /* v: 'k' — ключ, 'v' — значение, иначе (M7.3) — пара «key: value»
+                   (пустое значение → только «key») */
+                const txt = v === 'v' ? r.v : v === 'k' ? r.k : (r.v ? r.k + ': ' + r.v : r.k);
                 cp(txt);
-                toast('Скопировано', (v === 'v' ? 'Значение: ' : 'Ключ: ') + txt, 's')
+                toast('Скопировано', (v === 'v' ? 'Значение: ' : v === 'k' ? 'Ключ: ' : 'Атрибут: ') + txt, 's')
             }
             break
         }

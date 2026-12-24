@@ -273,8 +273,10 @@ function dupTab(c) {
    справа плотная таблица «Ключ — Значение — Источник — действия» (js/views/card.js: kvRows,
    a.attrs = [{k, v, s}], источник из ATTR_SRC).
    Правка/удаление адресуются каноническим data-i (индекс в kvRows(a)); фильтр и сортировка
-   по ключу применяются только на выводе. Строки источника 'manual' — правятся (at-ed) и
-   удаляются (ed-kv-del), внешние (ssh/snmp/agent/collector/scanner) — только копируются.
+   по ключу применяются только на выводе. Копирование (M7.3) — одна кнопка cp-kv с val='kv'
+   (ключ и значение сразу, «key: value»; пустое значение → «key»). Строки источника 'manual'
+   правятся (at-ed) и удаляются (ed-kv-del, иконка trash, класс dgr), внешние
+   (ssh/snmp/agent/collector/scanner) — только копируются.
    Полностью пустой a.attrs → empty() + «Добавить»; пустой отфильтрованный список →
    empty() только в правой колонке, группы слева остаются. */
 function attrsView(a) {
@@ -301,17 +303,9 @@ function attrsView(a) {
       , acts = o => B({
             act: 'cp-kv',
             id: o.j,
-            val: 'k',
+            val: 'kv',
             i: 'copy',
-            tip: 'Копировать ключ',
-            v: 'gh',
-            sz: 'sm'
-        }) + B({
-            act: 'cp-kv',
-            id: o.j,
-            val: 'v',
-            i: 'copy',
-            tip: 'Копировать значение',
+            tip: 'Скопировать ключ и значение',
             v: 'gh',
             sz: 'sm'
         }) + (o.x.s === 'manual' ? B({
@@ -324,9 +318,9 @@ function attrsView(a) {
         }) + B({
             act: 'ed-kv-del',
             id: o.j,
-            i: 'x',
+            i: 'trash',
             tip: 'Удалить атрибут',
-            v: 'gh',
+            v: 'dgr',
             sz: 'sm'
         }) : '')
       , add = '<div class="att-f"><button type="button" class="mv-add" data-act="ed-kv-add">' + ic('plus', 12) + '<span>Добавить</span></button></div>'
@@ -350,9 +344,9 @@ function attrsView(a) {
         }) + B({
             act: 'ed-kv-del',
             id: o.j,
-            i: 'x',
+            i: 'trash',
             tip: 'Удалить атрибут',
-            v: 'gh',
+            v: 'dgr',
             sz: 'sm'
         }) + '</div>'] : ['<span class="mono">' + H(o.x.k) + '</span>', o.x.v ? '<span class="mono">' + H(o.x.v) + '</span>' : '<span class="dim">—</span>', '<span class="att-s">' + H(ATTR_SRC[o.x.s].l) + '</span>', '<div class="att-a">' + acts(o) + '</div>'], null, 'data-i="' + o.j + '"')))
       , body = add + (list.length ? table : empty('Атрибутов источника нет', 'В источнике «' + ATTR_SRC[g].l + '» записей нет — выберите другую группу'));
