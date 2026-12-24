@@ -469,15 +469,15 @@ function pAsset() {
        (DEVICE_TABS); счётчики вкладок — по blueprint §4, считаются в одном месте — здесь.
        Счётчик выводится только при c != null (tabs в js/views/ui.js): у net 0 → скрыт.
        Правила: net = интерфейсы привязанного оборудования; svc = службы + уникальные порты;
-       vuln = число CVE; aud = проваленные проверки; dup = группы совпадений в реестре;
+       vuln = число CVE; aud = проваленные проверки; dup = группы совпадений в реестре
+       (dFindDuplicates считается один раз в cardCtx → c.dup, blueprint R7);
        attrs = пары «ключ — значение». У ov / cfg / rel счётчика нет. */
-    const dup = dFindDuplicates(a)
-      , CNT = {
+    const CNT = {
         net: c.d && c.d.if.length ? c.d.if.length : null,
         svc: c.sv.length + c.keys.length,
         vuln: c.vuln.length,
         aud: c.fail.length,
-        dup: dup.length,
+        dup: c.dup.length,
         attrs: Object.keys(a.attrs || {}).length
     };
     const T = DEVICE_TABS.filter(x => !x.sub || x.sub.indexOf(sub) > -1).map(x => CNT[x.k] != null ? Object.assign({}, x, {
@@ -486,7 +486,7 @@ function pAsset() {
     const tab = T.some(x => x.k === S.tab) ? S.tab : 'ov';
     const org = ORG(a.org)
       , ou = ORG(a.ou);
-    /* Тело вкладки — js/views/card-tabs.js (cardTabs): ov/cfg/net/svc/vuln/aud/rel */
+    /* Тело вкладки — js/views/card-tabs.js (cardTabs): ov/cfg/net/svc/vuln/aud/rel/dup (attrs — до M7) */
     const body = cardTabs(T, tab, a, c);
     return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + ' · ' + H(ou ? ou.n : a.own) + (org ? ' · ' + H(org.n) : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'edit-asset',

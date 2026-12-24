@@ -1,8 +1,8 @@
 /* ===== Efros AM · views: тела вкладок карточки актива =====
-   cardCtx(a) — контекст связанных данных карточки (коллекции, сеть, оборудование);
-   ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab — тела вкладок
-   (разметка перенесена из pAsset() без изменений, M2);
-   cardTabs(T, tab, a, c) — диспетчер тела вкладки.
+   cardCtx(a) — контекст связанных данных карточки (коллекции, сеть, оборудование, дубли);
+   ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab / dupTab — тела вкладок
+   (разметка перенесена из pAsset() без изменений, M2; dupTab — blueprint §4.8, M6);
+   cardTabs(T, tab, a, c) — диспетчер тела вкладки (attrs до M7 рендерится телом relTab).
    Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
    js/views/assets.js (relVal, hostTbl), js/views/services.js (findList). */
 
@@ -17,7 +17,8 @@ function cardCtx(a) {
       , chk = S.chk.filter(c => c.a === a.id)
       , vuln = sw.filter(w => w.cve)
       , crit = vuln.filter(w => Number(w.cvss) >= 9)
-      , fail = chk.filter(c => c.res === 'fail');
+      , fail = chk.filter(c => c.res === 'fail')
+      , dup = dFindDuplicates(a);
     const ports = {};
     sv.forEach(s => s.ports.forEach(p => {
         (ports[p] = ports[p] || []).push(s)
@@ -42,7 +43,8 @@ function cardCtx(a) {
         n: n,
         d: d,
         dnIds: dnIds,
-        dh: dh
+        dh: dh,
+        dup: dup
     }
 }
 
@@ -223,7 +225,7 @@ function audTab(x) {
     return (agg.length ? agg.map(x => '<div class="rule ' + (x.bad ? 'hit' : 'ok') + '"><div class="rh"><span style="color:' + (x.bad ? C.bad : C.ok) + '">' + ic(x.bad ? 'xc' : 'check', 15) + '</span><b>' + H(x.c.n) + '</b><span class="mono" style="font-size:11px;color:var(--link)">' + x.c.id + '</span><div class="sp"></div>' + chip(x.bad ? C.bad : C.ok, x.bad ? x.bad + ' наруш.' : 'OK') + '</div><div style="font-size:11px;color:var(--label)">' + H(x.c.norm) + ' · проверено объектов: ' + x.t + '</div></div>').join('') : empty('Проверки не применимы')) + '<div class="sect">Нарушения по устройству</div>' + findList(f)
 }
 
-/* Вкладка «Связи»: до M6/M7 так же рендерятся вкладки dup и attrs (как было до M2) */
+/* Вкладка «Связи» (blueprint §4.7): до M7 этим же телом рендерится вкладка attrs (ветка по умолчанию) */
 function relTab(c) {
     const a = c.a
       , sw = c.sw
@@ -235,13 +237,34 @@ function relTab(c) {
     const b = BP(a.bp)
       , o = OK(a.ok)
       , i = IS(a.is);
-    const dup = dFindDuplicates(a)
-      , dupIds = uniq(dup.reduce( (acc, x) => acc.concat(x.ids), []));
-    return '<div class="al i">' + ic('link', 16) + '<div><b>Связи устройства</b>Модель КИИ, сетевой контекст, установленное ПО и результаты проверок. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc(dRefRows(a).concat([row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id))), row('Дубликаты в реестре', dupIds.length ? '<div class="lf">' + dupIds.map(x => {
-        const o2 = A(x);
-        return LK('asset', x, o2 ? o2.host : x, dup.filter(z => z.ids.indexOf(x) > -1).map(z => z.v).join(', '))
-    }
-    ).join('') + '</div>' : '<span class="dim">—</span>', dupIds.length ? 'совпадения по имени узла, адресам или инвентарному номеру' : '')])) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Устройств в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
+    const dup = c.dup;
+    return '<div class="al i">' + ic('link', 16) + '<div><b>Связи устройства</b>Модель КИИ, сетевой контекст, установленное ПО и результаты проверок. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc(dRefRows(a).concat([row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id))), row('Дубликаты в реестре', dup.length ? '<span class="lk" data-act="tab" data-id="dup" role="link" tabindex="0">Совпадения: ' + dup.length + '</span>' : '<span class="dim">—</span>', dup.length ? 'совпадения по имени узла, адресам или инвентарному номеру' : '')])) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Устройств в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
+}
+
+/* Подписи основания совпадения (kind из dFindDuplicates, js/schema/validators.js) */
+const DUPK = {
+    host: 'Имя узла',
+    fqdn: 'FQDN',
+    ip: 'IP-адрес',
+    invno: 'Инвентарный номер',
+    mac: 'MAC-адрес'
+};
+/* Вкладка «Дубликаты» (blueprint §4.8): .al w → «Совпадения» → таблица групп совпадений.
+   Колонка «Записи» — по DS 4.8: 0 → «—», 1 → ссылка LK('asset'), 2+ → счётчик .cntb (панель #rel).
+   Кнопки «объединить» нет: DeviceRepo.merge / ignore отсутствуют (blueprint, Приложение Б3). */
+function dupTab(c) {
+    const dup = c.dup;
+    if (!dup.length)
+        return empty('Дубликатов не найдено', 'Совпадений по имени узла, адресам и инвентарному номеру нет');
+    return '<div class="al w">' + ic('copy', 16) + '<div><b>Возможен дубль в реестре</b>Записи совпадают по имени узла, адресам или инвентарному номеру — проверьте основание совпадения. Автоматическое объединение записей не поддерживается.</div></div>' + '<div class="sect">Совпадения</div>' + tbl([{
+        l: 'Основание',
+        w: 150
+    }, {
+        l: 'Значение'
+    }, {
+        l: 'Записи',
+        w: 170
+    }], dup.map(x => tr(x.ids.length === 1 ? 'open-asset' : '', x.ids.length === 1 ? x.ids[0] : '', [DUPK[x.kind] || x.kind, '<span class="mono">' + H(x.v) + '</span>', relVal('asset', x.ids)])))
 }
 
 /* Диспетчер тела вкладки: c — контекст карточки (cardCtx), необязателен */
@@ -259,5 +282,9 @@ function cardTabs(T, tab, a, c) {
         return vulnTab(x);
     if (tab === 'aud')
         return audTab(x);
+    if (tab === 'rel')
+        return relTab(x);
+    if (tab === 'dup')
+        return dupTab(x);
     return relTab(x)
 }
