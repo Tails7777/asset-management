@@ -106,9 +106,10 @@ function cfgTab(c) {
 
 /* Вкладка «Сети» (blueprint §4.3; M8 — для всех подтипов, M8.1 — все сети узла,
    M8.2 — таблица сетей устройства + управление реестром NETS в сессии):
-   .net-f → «Добавить сеть» (net-add) и «Привязать существующую» (net-link) →
-   таблица «Сети устройства» (Сеть · Сегмент · Зона · VLAN · CIDR · Шлюз ·
-   Оборудование · Хостов · Действия) по c.nets (devNets(a)); пусто → empty('Сеть не указана').
+   .net-f → иконочные кнопки с подсказками: «Создать сеть» (net-add) и
+   «Привязать сеть из реестра» (net-link) → таблица сетей устройства (Сеть ·
+   Сегмент · Зона · VLAN · CIDR · Шлюз · Оборудование · Хостов · Действия)
+   по c.nets (devNets(a)), без заголовка секции; пусто → empty('Сеть не указана').
    Действия строки: правка записи реестра (net-edit), отвязка от устройства (nt-unlink,
    запись реестра сохраняется), удаление из реестра (net-del; недоступно, если сеть указана
    у устройств — hOfNet). Отвязка доступна только для явно привязанных сетей (a.net / a.nets).
@@ -119,8 +120,20 @@ function netTab(c) {
       , nets = c.nets || []
       , free = NETS.filter(x => !nets.some(y => y.id === x.id));
     const bar = '<div class="net-f">'
-        + '<button type="button" class="mv-add" data-act="net-add">' + ic('plus', 12) + '<span>Добавить сеть</span></button>'
-        + (free.length ? '<button type="button" class="mv-add" data-act="net-link">' + ic('link', 12) + '<span>Привязать существующую</span></button>' : '')
+        + B({
+            act: 'net-add',
+            i: 'plus',
+            tip: 'Создать сеть',
+            v: 'gh',
+            sz: 'sm'
+        })
+        + (free.length ? B({
+            act: 'net-link',
+            i: 'link',
+            tip: 'Привязать сеть из реестра',
+            v: 'gh',
+            sz: 'sm'
+        }) : '')
         + '</div>';
     /* Строка таблицы: сеть · сегмент · зона (чип) · VLAN · CIDR · шлюз ·
        сетевое оборудование (0 → «—», 1 → LK, 2+ → .cntb → #rel, DS 4.8) · хостов ·
@@ -158,7 +171,7 @@ function netTab(c) {
         return tr('open-net', x.id, [LK('net', x.id, x.n, x.cidr) + (prim ? ' ' + chip(C.ind, 'первичная') : ''), H(segLabel(x.seg)), zoneChip(x), '<span class="mono">' + x.vlan + '</span>', '<span class="mono">' + H(x.cidr) + '</span>', g ? LK('dev', g.id, g.n, g.role) : '<span class="dim">—</span>', nd.length === 0 ? '<span class="dim">—</span>' : nd.length === 1 ? LK('dev', nd[0].id, nd[0].n) : cntBtn('dev', nd.map(y => y.id)), '<b class="mono" style="color:' + CH.cyan + '">' + hOfNet(x.id).length + '</b>', '<div class="att-a">' + acts + '</div>'])
     }
     );
-    const netSect = nets.length ? '<div class="sect">Сети устройства</div>' + tbl([{
+    const netSect = nets.length ? tbl([{
         l: 'Сеть'
     }, {
         l: 'Сегмент',
@@ -174,7 +187,7 @@ function netTab(c) {
         w: 126
     }, {
         l: 'Шлюз',
-        w: 140
+        w: 200
     }, {
         l: 'Оборудование',
         w: 128

@@ -298,6 +298,7 @@
                     seen: mins(7),
                     edr: true,
                     net: 'n1',
+                    nets: ['n2'],
                     bp: 'bp1',
                     ok: 'ok1',
                     is: 'is1'

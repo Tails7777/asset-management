@@ -267,8 +267,9 @@ T('pAsset: вкладка «Сети» — таблица сетей устро�
     S.tab = 'net';
     var h = page();
     S.tab = 'ov';
-    var okBar = has(h, 'data-act="net-add"') && !has(h, 'Интерфейсы устройства') && !has(h, 'Другие устройства в обслуживаемых сетях'),
-        okBody = many ? has(h, 'Сети устройства') && has(h, 'data-act="net-edit"') && has(h, 'data-act="net-del"') && has(h, 'data-act="nt-unlink"') : has(h, 'Сеть не указана');
+    var okBar = has(h, 'data-act="net-add"') && has(h, 'data-tip="Создать сеть"')
+        && !has(h, 'Сети устройства') && !has(h, 'Интерфейсы устройства') && !has(h, 'Другие устройства в обслуживаемых сетях'),
+        okBody = many ? has(h, 'VLAN') && has(h, 'data-act="net-edit"') && has(h, 'data-act="net-del"') && has(h, 'data-act="nt-unlink"') : has(h, 'Сеть не указана');
     return okBar && okBody ? true : 'many=' + many + ' len=' + h.length
 });
 T('события: реестр сетей — создание, отвязка, удаление (сессия)', function () {
