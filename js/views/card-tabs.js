@@ -2,8 +2,8 @@
    cardCtx(a) — контекст связанных данных карточки (коллекции, сеть, оборудование, дубли);
    ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab / dupTab / attrsTab — тела вкладок
    (разметка перенесена из pAsset() без изменений, M2; dupTab — blueprint §4.8, M6;
-   attrsTab — blueprint §4.9, M7/M7.1/M7.2);
-   cardTabs(T, tab, a, c) — диспетчер тела вкладки (ветка по умолчанию relTab — страховка).
+   attrsTab — blueprint §4.9, M7/M7.1/M7.2; netTab — §4.3 для всех подтипов, M8);
+   cardTabs(T, tab, a, c) — диспетчер тела вкладки (все 9 вкладок — явные ветки, M8).
    Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
    js/views/assets.js (relVal, hostTbl), js/views/services.js (findList). */
 
@@ -72,12 +72,22 @@ function cfgTab(c) {
     return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>';
 }
 
-/* Вкладка «Сеть»: сетевое оборудование, интерфейсы, обслуживаемые сети */
+/* Вкладка «Сеть» (blueprint §4.3, M8 — для всех подтипов): .al → [«Сеть и шлюз» — только
+   не-network_device] → «Сетевое оборудование» (desc / empty) → «Интерфейсы устройства»
+   (tbl / empty) → «Другие устройства в обслуживаемых сетях» (hostTbl / empty).
+   Данные — из cardCtx (c.n — сеть, c.d — network_device → DV(a.dev), иначе шлюз сети devOfNet,
+   c.dnIds — обслуживаемые сети, c.dh — другие устройства), повторных выборок нет.
+   Счётчик вкладки net = c.d.if.length (CNT, js/views/assets.js), 0 → скрыт;
+   строк таблицы интерфейсов ровно столько же. */
 function netTab(c) {
-    const d = c.d
+    const netDev = c.sub === 'network_device'
+      , n = c.n
+      , d = c.d
       , dnIds = c.dnIds
       , dh = c.dh;
-    return d ? '<div class="al i">' + ic('rtr', 16) + '<div><b>Сетевое оборудование устройства</b>Устройство привязано к оборудованию явно (поле «Сетевое оборудование»): интерфейсы и сети, которые оно обслуживает.</div></div>' + desc([row('Устройство', LK('dev', d.id, d.n, d.role)), row('Модель', H(d.v) + ' ' + H(d.m)), row('ОС / прошивка', '<span class="mono">' + H(d.os) + '</span>'), row('IP управления', '<span class="mono">' + H(d.ip) + '</span>'), row('Сегмент', H(d.seg)), row('Метод управления', '<span class="mono">' + H(d.mg.toUpperCase()) + '</span>'), row('Обслуживаемые сети', dnIds.length ? dnIds.map(x => LK('net', x, NT(x).n, NT(x).cidr)).join(' ') : '<span class="dim">—</span>')]) + '<div class="sect">Интерфейсы устройства</div>' + tbl([{
+    const al = netDev ? '<div class="al i">' + ic('rtr', 16) + '<div><b>Сетевое оборудование устройства</b>Устройство привязано к оборудованию явно (поле «Сетевое оборудование»): интерфейсы и сети, которые оно обслуживает.</div></div>' : '<div class="al i">' + ic('net', 16) + '<div><b>Сеть и шлюз узла</b>Узел подключён к сети (поле «Сеть») и выходит из неё через шлюз — сетевое оборудование сети. Ниже — интерфейсы этого оборудования и другие устройства в обслуживаемых сетях.</div></div>'
+      , netBlock = netDev ? '' : '<div class="sect">Сеть и шлюз</div>' + (n ? desc([row('Сеть', LK('net', n.id, n.n, n.cidr)), row('CIDR', '<span class="mono">' + H(n.cidr) + '</span>'), row('VLAN', '<span class="mono">' + n.vlan + '</span>'), row('Зона безопасности', chip(zc(n.z), n.z)), row('Сегмент', H(n.seg)), row('Шлюз / устройство', d ? LK('dev', d.id, d.n, d.role) : '<span class="dim">—</span>')]) : empty('Сеть не указана', 'Укажите сеть в карточке устройства (кнопка «Редактировать»)'));
+    return al + netBlock + '<div class="sect">Сетевое оборудование</div>' + (d ? desc([row('Устройство', LK('dev', d.id, d.n, d.role)), row('Модель', H(d.v) + ' ' + H(d.m)), row('ОС / прошивка', '<span class="mono">' + H(d.os) + '</span>'), row('IP управления', '<span class="mono">' + H(d.ip) + '</span>'), row('Сегмент', H(d.seg)), row('Метод управления', '<span class="mono">' + H(String(d.mg || '').toUpperCase()) + '</span>'), row('Обслуживаемые сети', dnIds.length ? dnIds.map(x => LK('net', x, NT(x).n, NT(x).cidr)).join(' ') : '<span class="dim">—</span>')]) + '<div class="sect">Интерфейсы устройства</div>' + (d.if.length ? tbl([{
         l: 'Интерфейс'
     }, {
         l: 'IP',
@@ -101,7 +111,7 @@ function netTab(c) {
         const x = NETS.find(z => z.cidr === i.cidr);
         return tr(x ? 'open-net' : '', x ? x.id : '', ['<span class="mono">' + H(i.n) + '</span>', '<span class="mono">' + H(i.ip) + '</span>', '<span class="mono">' + H(i.cidr) + '</span>', '<span class="mono">' + i.vlan + '</span>', chip(zc(i.z), i.z), '<span class="st" style="background:' + (i.st === 'up' ? C.ok : C.bad) + '"></span>' + H(i.st), '<b class="mono" style="color:' + CH.cyan + '">' + (x ? hOfNet(x.id).length : 0) + '</b>'])
     }
-    )) + '<div class="sect">Другие устройства в обслуживаемых сетях</div>' + (dh.length ? hostTbl(dh) : empty('Устройство не обслуживает сети')) : empty('Устройство не привязано', 'Укажите сетевое оборудование в карточке устройства (кнопка «Редактировать»)');
+    )) : empty('Интерфейсы не обнаружены')) + '<div class="sect">Другие устройства в обслуживаемых сетях</div>' + (dh.length ? hostTbl(dh) : empty('Других устройств в сети нет')) : empty('Устройство не привязано', 'Укажите сетевое оборудование в карточке устройства (кнопка «Редактировать»)'));
 }
 
 /* Вкладка «Службы и порты»: сетевые порты сверху, службы ОС ниже (blueprint §4.4) */
@@ -394,7 +404,10 @@ function attrsTab(c) {
     return '<div class="sect">Атрибуты</div><div class="att"><div class="att-g" id="attG" role="tablist" aria-label="Источники атрибутов">' + v.groups + '</div><div class="att-b" id="attR">' + v.body + '</div></div>'
 }
 
-/* Диспетчер тела вкладки: c — контекст карточки (cardCtx), необязателен */
+/* Диспетчер тела вкладки: c — контекст карточки (cardCtx), необязателен.
+   Все 9 вкладок DEVICE_TABS имеют явные ветки; допустимость tab проверяет pAsset()
+   (js/views/assets.js: const tab = T.some(x => x.k === S.tab) ? S.tab : 'ov'),
+   поэтому fallback на relTab не нужен (M8). */
 function cardTabs(T, tab, a, c) {
     const x = c || cardCtx(a);
     if (tab === 'ov')
@@ -415,5 +428,5 @@ function cardTabs(T, tab, a, c) {
         return dupTab(x);
     if (tab === 'attrs')
         return attrsTab(x);
-    return relTab(x)
+    return ''
 }
