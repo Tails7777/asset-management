@@ -8,6 +8,12 @@ function B(o) {
     return '<button type="button" class="' + cls + '" data-act="' + o.act + '"' + (o.id != null ? ' data-id="' + H(o.id) + '"' : '') + (o.list != null ? ' data-list="' + H(o.list) + '"' : '') + (o.val != null ? ' data-val="' + H(o.val) + '"' : '') + ' data-tip="' + H(o.tip) + '"' + (o.key ? ' data-key="' + H(o.key) + '"' : '') + ' aria-label="' + H(o.tip) + '"' + (o.dis ? ' disabled' : '') + '>' + ic(o.i, o.sz === 'xs' ? 13 : o.sz === 'lg' ? 19 : o.sz === 'sm' ? 15 : 16) + (o.cnt ? '<em class="nb">' + o.cnt + '</em>' : '') + '</button>'
 }
 const chip = (c, t, i) => '<span class="chip" style="color:' + c + ';border-color:' + c + '57;background:' + c + '21">' + (i ? ic(i, 11) : '') + H(t) + '</span>';
+/* Чип зоны безопасности сети (M8.1): компактная подпись из справочника ZONES;
+   расхождение явной зоны с зоной сегмента — второй чип с ожидаемой зоной сегмента */
+function zoneChip(n) {
+    const z = netZone(n);
+    return chip(z.c, z.s) + (z.conflict ? ' ' + chip(C.warn, '≠ ' + z.expected) : '')
+}
 const osb = o => '<span class="osb ' + o + '">' + (o === 'linux' ? 'LINUX' : 'WIN') + '</span>';
 const row = (k, v, s) => '<div class="dr"><div class="dk">' + H(k) + '</div><div class="dv">' + v + (s ? '<span class="s">' + H(s) + '</span>' : '') + '</div></div>';
 const desc = r => '<div class="desc">' + r.filter(Boolean).join('') + '</div>';

@@ -108,6 +108,11 @@ function dNorm(a) {
         a.discoveredAt = a.seen || now();
     a.groups = Array.isArray(a.groups) ? a.groups.slice() : [];
     a.tags = Array.isArray(a.tags) ? a.tags.slice() : [];
+    /* сети устройства (M8.1): канон — массив a.nets (мультихоум), «Сеть» (a.net) остаётся первичной.
+       Миграция: нет a.nets → [a.net]; оба есть → объединение без потерь и дублей;
+       элемент-объект {id} допускается и приводится к id (порядок: первичная сеть первой) */
+    const nsAll = (a.net ? [a.net] : []).concat(Array.isArray(a.nets) ? a.nets : []).map(x => typeof x === 'string' ? x : x && x.id ? x.id : '').filter(Boolean);
+    a.nets = nsAll.filter((x, i) => nsAll.indexOf(x) === i);
     a.attrs = dKv(a.attrs);
     a.kcd = Object.assign({
         cr: 'X',

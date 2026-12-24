@@ -116,6 +116,18 @@
                     seg: 'OT',
                     z: 'industrial'
                 }];
+                /* M8.1: разрешение сегмента/зоны сети по справочникам SEGMENTS/ZONES.
+                   Исходные строки n.seg / n.z сохраняются (совместимость и fallback);
+                   sid/zid — id справочников, zx — конфликт явной зоны с зоной сегмента */
+                NETS.forEach(n => {
+                    const s = segOf(n.seg)
+                      , z = zoneOf(n.z)
+                      , d = s ? zoneOf(s.z) : null;
+                    n.sid = s ? s.id : '';
+                    n.zid = z ? z.id : (d ? d.id : '');
+                    n.zx = !!(z && d && z.id !== d.id)
+                }
+                );
                 const DEVS = [{
                     id: 'd1',
                     n: 'fw-dmz-01',

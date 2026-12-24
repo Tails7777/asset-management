@@ -193,9 +193,32 @@ const DSIM = {
                     return S.assets.filter(a => i.includes(a.is))
                 }
                 ;
-                const hOfNet = n => S.assets.filter(a => a.net === n)
+                const hOfNet = n => S.assets.filter(a => a.net === n || (Array.isArray(a.nets) && a.nets.indexOf(n) > -1))
                   , netsOfDev = d => {
                     const x = DV(d);
                     return x ? x.if.map(i => NETS.find(n => n.cidr === i.cidr)).filter(Boolean) : []
+                }
+                /* Устройства сети (M8.1): шлюз сети, явный список n.devices и оборудование
+                   с интерфейсом в этой подсети — без дублей, шлюз первым */
+                  , netDevsOf = n => {
+                    const ids = []
+                      , out = []
+                      , push = id => {
+                        const x = DV(id);
+                        if (x && ids.indexOf(x.id) < 0) {
+                            ids.push(x.id);
+                            out.push(x)
+                        }
+                    };
+                    if (!n)
+                        return out;
+                    push(n.gw);
+                    (Array.isArray(n.devices) ? n.devices : []).forEach(push);
+                    DEVS.forEach(d => {
+                        if (d.if.some(i => i.cidr === n.cidr))
+                            push(d.id)
+                    }
+                    );
+                    return out
                 }
                 ;

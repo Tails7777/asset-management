@@ -285,3 +285,142 @@ const LIFE = {
         c: C.bad
     }
 };
+
+/* Зоны безопасности и сегменты сети (M8.1): справочники для подписей и производных значений.
+   Значения в данных (NETS.z / NETS.seg / DEVS.seg / интерфейсы) — строки; разбор
+   регистронезависимый (id или подпись), неизвестное значение → fallback на исходную строку.
+   Зона сети: явная n.z, иначе производная от сегмента; расхождение n.z с зоной сегмента
+   помечается признаком conflict (показывается в UI отдельным чипом, §8 PROJECT_STATE).
+   Порядок ZONES — от недоверенной к доверенной; цвета — из палитры C (без новых токенов) */
+const ZONES = {
+    untrust: {
+        id: 'untrust',
+        l: 'Недоверенная зона',
+        s: 'Untrust',
+        c: C.bad
+    },
+    quarantine: {
+        id: 'quarantine',
+        l: 'Карантин',
+        s: 'Quarantine',
+        c: C.warn
+    },
+    industrial: {
+        id: 'industrial',
+        l: 'Промышленная зона (АСУ ТП)',
+        s: 'Industrial',
+        c: C.pur
+    },
+    trust: {
+        id: 'trust',
+        l: 'Доверенная зона',
+        s: 'Trust',
+        c: C.ok
+    }
+};
+/* Сегменты: z — зона сегмента (ключ ZONES). DMZ / Internal / Office / Legacy / OT — значения NETS.seg,
+   Perimeter / Core / Office / OT — значения DEVS.seg (оборудование может стоять на границе зон) */
+const SEGMENTS = {
+    dmz: {
+        id: 'dmz',
+        l: 'DMZ',
+        z: 'untrust'
+    },
+    perimeter: {
+        id: 'perimeter',
+        l: 'Perimeter',
+        z: 'untrust'
+    },
+    internal: {
+        id: 'internal',
+        l: 'Internal',
+        z: 'trust'
+    },
+    core: {
+        id: 'core',
+        l: 'Core',
+        z: 'trust'
+    },
+    office: {
+        id: 'office',
+        l: 'Office',
+        z: 'trust'
+    },
+    legacy: {
+        id: 'legacy',
+        l: 'Legacy',
+        z: 'quarantine'
+    },
+    ot: {
+        id: 'ot',
+        l: 'OT',
+        z: 'industrial'
+    }
+};
+/* Индексы разбора: ключ — нормализованное значение (нижний регистр, без пробелов и разделителей) */
+const dictKey = v => String(v == null ? '' : v).trim().toLowerCase().replace(/[\s_\-]+/g, '');
+const zoneIdx = {}
+  , segIdx = {};
+Object.keys(ZONES).forEach(k => {
+    zoneIdx[k] = ZONES[k];
+    zoneIdx[dictKey(ZONES[k].l)] = ZONES[k];
+    zoneIdx[dictKey(ZONES[k].s)] = ZONES[k]
+}
+);
+Object.keys(SEGMENTS).forEach(k => {
+    segIdx[k] = SEGMENTS[k];
+    segIdx[dictKey(SEGMENTS[k].l)] = SEGMENTS[k]
+}
+);
+/* Зона по значению (id/подпись); неизвестное → null */
+function zoneOf(v) {
+    const k = dictKey(v);
+    return k && zoneIdx[k] ? zoneIdx[k] : null
+}
+/* Сегмент по значению (id/подпись); неизвестное → null */
+function segOf(v) {
+    const k = dictKey(v);
+    return k && segIdx[k] ? segIdx[k] : null
+}
+/* Подпись сегмента для вывода: из справочника, иначе исходная строка (fallback без потери данных) */
+function segLabel(v) {
+    const s = segOf(v);
+    return s ? s.l : String(v == null ? '' : v)
+}
+/* Зона сети: {id, l, s, c, derived, conflict, expected}.
+   derived — зона выведена из сегмента (n.z не задана);
+   conflict — явная n.z расходится с зоной сегмента (expected — ожидаемая зона сегмента) */
+function netZone(n) {
+    const s = segOf(n && n.seg)
+      , z = zoneOf(n && n.z)
+      , d = s ? zoneOf(s.z) : null;
+    if (z)
+        return {
+            id: z.id,
+            l: z.l,
+            s: z.s,
+            c: z.c,
+            derived: false,
+            conflict: !!(d && d.id !== z.id),
+            expected: d ? d.s : ''
+        };
+    if (d)
+        return {
+            id: d.id,
+            l: d.l,
+            s: d.s,
+            c: d.c,
+            derived: true,
+            conflict: false,
+            expected: ''
+        };
+    return {
+        id: '',
+        l: 'Не определена',
+        s: '—',
+        c: C.dim,
+        derived: true,
+        conflict: false,
+        expected: ''
+    }
+}
