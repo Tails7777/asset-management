@@ -83,8 +83,8 @@ T('pAsset: kv editor', function () {
     a.attrs = Object.assign({}, old, {
         'Стенд': 'тест'
     });
-    S.tab = 'ov';
-    var h = page();
+    /* поле attrs живёт на вкладке attrs (M1): kv-ячейка проверяется по схеме */
+    var h = kvCell(a, dField('attrs'));
     a.attrs = old;
     return has(h, 'data-kv="attrs"') && has(h, 'Стенд')
 });

@@ -47,7 +47,7 @@ const DEVICE_SECTIONS = [{
     k: 'collect',
     l: 'Инвентаризация и сбор данных',
     i: 'radar',
-    tab: 'ov'
+    tab: 'cfg'
 }, {
     k: 'rel',
     l: 'Связи и положение в модели КИИ',
@@ -67,15 +67,14 @@ const DEVICE_TABS = [{
 }, {
     k: 'net',
     l: 'Сеть',
-    i: 'net',
-    sub: ['network_device']
+    i: 'net'
 }, {
     k: 'svc',
-    l: 'Службы',
+    l: 'Службы и порты',
     i: 'layers'
 }, {
     k: 'vuln',
-    l: 'Уязвимости',
+    l: 'Уязвимости и ПО',
     i: 'bug'
 }, {
     k: 'aud',
@@ -85,6 +84,14 @@ const DEVICE_TABS = [{
     k: 'rel',
     l: 'Связи',
     i: 'link'
+}, {
+    k: 'dup',
+    l: 'Дубликаты',
+    i: 'copy'
+}, {
+    k: 'attrs',
+    l: 'Атрибуты',
+    i: 'tag'
 }];
 
 /* Состав формы модального окна устройства: раздел → поля (ссылки на k из DEVICE_FIELDS) */
@@ -263,7 +270,7 @@ const DEVICE_FIELDS = [
         k: 'attrs',
         l: 'Атрибуты',
         sec: 'lifecycle',
-        tab: 'ov',
+        tab: 'attrs',
         comp: 'kv',
         view: 'kv',
         full: true,
@@ -483,7 +490,7 @@ const DEVICE_FIELDS = [
         k: 'col',
         l: 'Узел сбора',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'ref',
         kind: 'col',
         view: 'col',
@@ -495,7 +502,7 @@ const DEVICE_FIELDS = [
         k: 'conn.p',
         l: 'Протокол подключения',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'select',
         view: 'connp',
         form: 'connp',
@@ -506,7 +513,7 @@ const DEVICE_FIELDS = [
         k: 'conn.port',
         l: 'Порт подключения',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'num',
         view: 'mono',
         form: 'connport',
@@ -520,7 +527,7 @@ const DEVICE_FIELDS = [
         k: 'conn.acc',
         l: 'Учётная запись подключения',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'text',
         view: 'text',
         form: 'account',
@@ -531,7 +538,7 @@ const DEVICE_FIELDS = [
         k: 'priv',
         l: 'Повышение привилегий',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'select',
         view: 'priv',
         form: 'priv',
@@ -542,7 +549,7 @@ const DEVICE_FIELDS = [
         k: 'cport',
         l: 'Порт агента',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'num',
         view: 'mono',
         mono: true,
@@ -553,7 +560,7 @@ const DEVICE_FIELDS = [
         k: 'agent',
         l: 'Агент',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'text',
         view: 'text',
         api: 'agent'
@@ -561,7 +568,7 @@ const DEVICE_FIELDS = [
         k: 'agentAt',
         l: 'Агент установлен',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'date',
         view: 'date',
         api: 'agentInstalledAt'
@@ -569,7 +576,7 @@ const DEVICE_FIELDS = [
         k: 'wFrom',
         l: 'Окно сканирования: начало',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'time',
         view: 'mono',
         form: 'wFrom',
@@ -580,7 +587,7 @@ const DEVICE_FIELDS = [
         k: 'wTo',
         l: 'Окно сканирования: окончание',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'time',
         view: 'mono',
         form: 'wTo',
@@ -591,7 +598,7 @@ const DEVICE_FIELDS = [
         k: 'src',
         l: 'Источник данных',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'select',
         view: 'src',
         form: 'src',
@@ -603,7 +610,7 @@ const DEVICE_FIELDS = [
         k: 'invAt',
         l: 'Последняя инвентаризация',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'date',
         view: 'invAt',
         api: DEVICE_PROV.lastInventoryAt
@@ -611,7 +618,7 @@ const DEVICE_FIELDS = [
         k: 'discoveredAt',
         l: 'Обнаружено впервые',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'ro',
         view: 'datetime',
         sys: true,
@@ -621,7 +628,7 @@ const DEVICE_FIELDS = [
         k: 'schemaVersion',
         l: 'Версия схемы записи',
         sec: 'collect',
-        tab: 'ov',
+        tab: 'cfg',
         comp: 'ro',
         view: 'mono',
         mono: true,
