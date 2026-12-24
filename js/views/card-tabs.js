@@ -63,31 +63,10 @@ function ovTab(c) {
         + '</div>'
 }
 
-/* Вкладка «Конфигурация»: установленное ПО (порты — на вкладке svc с M4;
-   профиль сбора (секция collect) по blueprint §4.2 — отдельная микрозадача M15) */
+/* Вкладка «Конфигурация»: до M15 — только .al (таблицы ушли: порты — на svc в M4,
+   установленное ПО — на vuln в M5; профиль сбора (секция collect) по blueprint §4.2 — M15) */
 function cfgTab(c) {
-    const sw = c.sw;
-    return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>' + '<div class="sect">Установленное ПО</div>' + (sw.length ? tbl([{
-        l: 'Пакет'
-    }, {
-        l: 'Версия',
-        w: 110
-    }, {
-        l: 'Издатель',
-        w: 140
-    }, {
-        l: 'CVE',
-        w: 170
-    }, {
-        l: 'CVSS',
-        w: 70
-    }, {
-        l: 'Служба'
-    }], sw.map(w => {
-        const s = S.svc.find(z => z.sw === w.id);
-        return tr(s ? 'open-svc' : '', s ? s.id : '', ['<span class="mono">' + H(w.n) + '</span>', '<span class="mono">' + H(w.v) + '</span>', H(w.vd), w.cve ? LK('cve', w.cve, w.cve) : '<span class="dim">—</span>', '<span class="mono">' + (w.cvss || '—') + '</span>', s ? LK('svc', s.id, s.n) : '<span class="dim">не запущено</span>'])
-    }
-    )) : empty('ПО не сопоставлено'));
+    return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>';
 }
 
 /* Вкладка «Сеть»: сетевое оборудование, интерфейсы, обслуживаемые сети */
@@ -179,11 +158,12 @@ function svcTab(c) {
     )) : empty('Службы не обнаружены', 'Запустите сбор данных узла'));
 }
 
-/* Вкладка «Уязвимости и ПО» */
+/* Вкладка «Уязвимости и ПО»: .al → «Уязвимости (CVE)» → «Установленное ПО» (blueprint §4.5) */
 function vulnTab(c) {
     const vuln = c.vuln
-      , crit = c.crit;
-    return '<div class="al ' + (crit.length ? 'd' : 'i') + '">' + ic('bug', 16) + '<div><b>Уязвимость привязана к версии ПО, а не к открытому порту</b>CVE сопоставляется с установленным пакетом конкретной версии. Критических (CVSS ≥ 9.0): ' + crit.length + ' из ' + vuln.length + '.</div></div>' + (vuln.length ? tbl([{
+      , crit = c.crit
+      , sw = c.sw;
+    return '<div class="al ' + (crit.length ? 'd' : 'i') + '">' + ic('bug', 16) + '<div><b>Уязвимость привязана к версии ПО, а не к открытому порту</b>CVE сопоставляется с установленным пакетом конкретной версии. Критических (CVSS ≥ 9.0): ' + crit.length + ' из ' + vuln.length + '.</div></div>' + '<div class="sect">Уязвимости (CVE)</div>' + (vuln.length ? tbl([{
         l: 'Уязвимость',
         w: 174
     }, {
@@ -203,7 +183,27 @@ function vulnTab(c) {
         const s = S.svc.find(z => z.sw === w.id);
         return tr(s ? 'open-svc' : '', s ? s.id : '', [LK('cve', w.cve, w.cve), '<b class="mono" style="color:' + (w.cvss >= 9 ? C.bad : w.cvss >= 7 ? C.orange : C.yellow) + '">' + Number(w.cvss).toFixed(1) + '</b>', '<span class="mono">' + Number(w.epss).toFixed(2) + '</span>', '<span class="mono">' + H(w.n) + '</span>', '<span class="mono">' + H(w.v) + '</span>', s ? LK('svc', s.id, s.n) : '<span class="dim">не запущено</span>'])
     }
-    )) : empty('Уязвимостей не найдено', 'Для установленного ПО CVE не сопоставлены'));
+    )) : empty('Уязвимостей не найдено', 'Для установленного ПО CVE не сопоставлены')) + '<div class="sect">Установленное ПО</div>' + (sw.length ? tbl([{
+        l: 'Пакет'
+    }, {
+        l: 'Версия',
+        w: 110
+    }, {
+        l: 'Издатель',
+        w: 140
+    }, {
+        l: 'CVE',
+        w: 170
+    }, {
+        l: 'CVSS',
+        w: 70
+    }, {
+        l: 'Служба'
+    }], sw.map(w => {
+        const s = S.svc.find(z => z.sw === w.id);
+        return tr(s ? 'open-svc' : '', s ? s.id : '', ['<span class="mono">' + H(w.n) + '</span>', '<span class="mono">' + H(w.v) + '</span>', H(w.vd), w.cve ? LK('cve', w.cve, w.cve) : '<span class="dim">—</span>', '<span class="mono">' + (w.cvss || '—') + '</span>', s ? LK('svc', s.id, s.n) : '<span class="dim">не запущено</span>'])
+    }
+    )) : empty('ПО не сопоставлено'));
 }
 
 /* Вкладка «Аудит соответствия»: параметр назван x — внутри CMPS.map используется имя c */
