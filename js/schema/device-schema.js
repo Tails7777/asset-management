@@ -66,7 +66,7 @@ const DEVICE_TABS = [{
     i: 'gear'
 }, {
     k: 'net',
-    l: 'Сеть',
+    l: 'Сети',
     i: 'net'
 }, {
     k: 'svc',

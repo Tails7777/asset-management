@@ -118,16 +118,19 @@
                 }];
                 /* M8.1: разрешение сегмента/зоны сети по справочникам SEGMENTS/ZONES.
                    Исходные строки n.seg / n.z сохраняются (совместимость и fallback);
-                   sid/zid — id справочников, zx — конфликт явной зоны с зоной сегмента */
-                NETS.forEach(n => {
+                   sid/zid — id справочников, zx — конфликт явной зоны с зоной сегмента.
+                   M8.2: вынесено в netNorm(n) — та же нормализация при создании/правке
+                   записи реестра сетей в сессии (js/views/events.js) */
+                function netNorm(n) {
                     const s = segOf(n.seg)
                       , z = zoneOf(n.z)
                       , d = s ? zoneOf(s.z) : null;
                     n.sid = s ? s.id : '';
                     n.zid = z ? z.id : (d ? d.id : '');
-                    n.zx = !!(z && d && z.id !== d.id)
+                    n.zx = !!(z && d && z.id !== d.id);
+                    return n
                 }
-                );
+                NETS.forEach(netNorm);
                 const DEVS = [{
                     id: 'd1',
                     n: 'fw-dmz-01',

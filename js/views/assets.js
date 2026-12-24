@@ -468,12 +468,12 @@ function pAsset() {
     /* Вкладки карточки: состав, подписи и применимость по подтипу — из схемы устройства
        (DEVICE_TABS); счётчики вкладок — по blueprint §4, считаются в одном месте — здесь.
        Счётчик выводится только при c != null (tabs в js/views/ui.js): у net 0 → скрыт.
-       Правила: net = интерфейсы привязанного оборудования; svc = службы + уникальные порты;
+       Правила: net = сети устройства (devNets, M8.2 — строки вкладки «Сети»); svc = службы + уникальные порты;
        vuln = число CVE; aud = проваленные проверки; dup = группы совпадений в реестре
        (dFindDuplicates считается один раз в cardCtx → c.dup, blueprint R7);
        attrs = пары «ключ — значение» (kvRows, js/views/card.js). У ov / cfg / rel счётчика нет. */
     const CNT = {
-        net: c.d && c.d.if.length ? c.d.if.length : null,
+        net: c.nets.length ? c.nets.length : null,
         svc: c.sv.length + c.keys.length,
         vuln: c.vuln.length,
         aud: c.fail.length,

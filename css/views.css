@@ -538,3 +538,12 @@ input[type=range]::-moz-range-thumb {
                     grid-template-columns: 74px 1fr 40px
                 }
             }
+
+/* вкладка «Сети» (M8.2): панель кнопок реестра сетей над таблицей сетей устройства */
+.net-f {
+                display: flex;
+                justify-content: flex-end;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-bottom: 6px
+            }

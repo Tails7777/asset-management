@@ -18,6 +18,11 @@ const vRx = {
 const vIp4 = v => vRx.ipv4.test(v) && v.split('.').every(o => +o >= 0 && +o <= 255)
   , vIp6 = v => vRx.ipv6.test(v) && v.indexOf(':') > -1
   , vMac = v => vRx.mac.test(v);
+/* CIDR (M8.2): IPv4-адрес и префикс 0…32 — формат записи реестра сетей */
+const vCidr = v => {
+    const p = String(v == null ? '' : v).trim().split('/');
+    return p.length === 2 && vIp4(p[0]) && /^\d{1,2}$/.test(p[1]) && +p[1] <= 32
+};
 
 /* Чтение и запись значения поля устройства, в том числе вложенного (conn.p) */
 const dGet = (a, k) => String(k).indexOf('.') > 0 ? ((a || {})[String(k).split('.')[0]] || {})[String(k).split('.')[1]] : (a || {})[k];

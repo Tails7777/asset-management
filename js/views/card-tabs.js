@@ -3,10 +3,11 @@
    ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab / dupTab / attrsTab — тела вкладок
    (разметка перенесена из pAsset() без изменений, M2; dupTab — blueprint §4.8, M6;
    attrsTab — blueprint §4.9, M7/M7.1/M7.2; netTab — §4.3 для всех подтипов, M8, все сети
-   узла и справочники ZONES/SEGMENTS — M8.1);
+   узла и справочники ZONES/SEGMENTS — M8.1; таблица сетей устройства и управление реестром
+   сетей сессии — M8.2);
    cardTabs(T, tab, a, c) — диспетчер тела вкладки (все 9 вкладок — явные ветки, M8).
    Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
-   js/views/assets.js (relVal, hostTbl), js/views/services.js (findList). */
+   js/views/assets.js (relVal), js/views/services.js (findList). */
 
 /* Сеть интерфейса (M8.1): по CIDR, иначе по VLAN; соответствия нет → null */
 function netOfIf(i) {
@@ -60,9 +61,7 @@ function cardCtx(a) {
     ));
     const nets = devNets(a)
       , n = NT(a.net)
-      , d = netDev ? DV(a.dev) : (n ? devOfNet(n.id) : null)
-      , dnIds = d ? uniq(netsOfDev(d.id).map(x => x.id)) : []
-      , dh = dnIds.reduce( (acc, id) => acc.concat(hOfNet(id)), []).filter(x => x.id !== a.id);
+      , d = netDev ? DV(a.dev) : (n ? devOfNet(n.id) : null);
     return {
         a: a,
         sub: sub,
@@ -78,8 +77,6 @@ function cardCtx(a) {
         nets: nets,
         n: n,
         d: d,
-        dnIds: dnIds,
-        dh: dh,
         dup: dup
     }
 }
@@ -107,32 +104,61 @@ function cfgTab(c) {
     return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>';
 }
 
-/* Вкладка «Сеть» (blueprint §4.3; M8 — для всех подтипов, M8.1 — все сети узла):
-   .al → «Сети и сегменты устройства» (таблица по объединению a.nets / сетей интерфейсов /
-   сетей шлюза) → «Собственное сетевое оборудование» (network_device) или «Сетевое
-   оборудование обслуживаемых сетей» (primary — описанием, остальные — ссылками) →
-   «Интерфейсы устройства» (tbl: Сеть / Сегмент / Зона / Шлюз вычисляются по CIDR/VLAN) →
-   «Другие устройства в обслуживаемых сетях» (hostTbl / empty).
-   Данные — из cardCtx (c.nets — все сети узла, c.n — первичная сеть, c.d — оборудование,
-   c.dnIds — обслуживаемые сети, c.dh — другие устройства), повторных выборок нет.
-   Счётчик вкладки net = c.d.if.length (CNT, js/views/assets.js), 0 → скрыт: это число
-   интерфейсов первичного оборудования, не число строк таблицы сетей (§8 PROJECT_STATE). */
+/* Вкладка «Сети» (blueprint §4.3; M8 — для всех подтипов, M8.1 — все сети узла,
+   M8.2 — таблица сетей устройства + управление реестром NETS в сессии):
+   .net-f → «Добавить сеть» (net-add) и «Привязать существующую» (net-link) →
+   таблица «Сети устройства» (Сеть · Сегмент · Зона · VLAN · CIDR · Шлюз ·
+   Оборудование · Хостов · Действия) по c.nets (devNets(a)); пусто → empty('Сеть не указана').
+   Действия строки: правка записи реестра (net-edit), отвязка от устройства (nt-unlink,
+   запись реестра сохраняется), удаление из реестра (net-del; недоступно, если сеть указана
+   у устройств — hOfNet). Отвязка доступна только для явно привязанных сетей (a.net / a.nets).
+   Реестр NETS меняется только в сессии (localStorage не пишется).
+   Счётчик вкладки net = c.nets.length (CNT, js/views/assets.js), 0 → скрыт. */
 function netTab(c) {
     const a = c.a
-      , netDev = c.sub === 'network_device'
       , nets = c.nets || []
-      , d = c.d
-      , dh = c.dh;
-    const al = netDev ? '<div class="al i">' + ic('rtr', 16) + '<div><b>Сетевое оборудование устройства</b>Устройство привязано к оборудованию явно (поле «Сетевое оборудование»): ниже — все сети узла, собственное оборудование, его роль и границы зон.</div></div>' : '<div class="al i">' + ic('net', 16) + '<div><b>Сеть и шлюз узла</b>Узел подключён к сети (поле «Сеть») и выходит из неё через шлюз — сетевое оборудование сети. Ниже — все сети и сегменты узла, обслуживающее их оборудование и интерфейсы.</div></div>';
-    /* Таблица «Сети и сегменты устройства»: сеть · сегмент · зона (чип) · VLAN · CIDR ·
-       шлюз · сетевое оборудование (0 → «—», 1 → LK, 2+ → .cntb → #rel, DS 4.8) · хостов */
+      , free = NETS.filter(x => !nets.some(y => y.id === x.id));
+    const bar = '<div class="net-f">'
+        + '<button type="button" class="mv-add" data-act="net-add">' + ic('plus', 12) + '<span>Добавить сеть</span></button>'
+        + (free.length ? '<button type="button" class="mv-add" data-act="net-link">' + ic('link', 12) + '<span>Привязать существующую</span></button>' : '')
+        + '</div>';
+    /* Строка таблицы: сеть · сегмент · зона (чип) · VLAN · CIDR · шлюз ·
+       сетевое оборудование (0 → «—», 1 → LK, 2+ → .cntb → #rel, DS 4.8) · хостов ·
+       действия (правка / отвязка / удаление из реестра сессии) */
     const netRows = nets.map(x => {
         const nd = netDevsOf(x)
-          , g = DV(x.gw);
-        return tr('open-net', x.id, [LK('net', x.id, x.n, x.cidr), H(segLabel(x.seg)), zoneChip(x), '<span class="mono">' + x.vlan + '</span>', '<span class="mono">' + H(x.cidr) + '</span>', g ? LK('dev', g.id, g.n, g.role) : '<span class="dim">—</span>', nd.length === 0 ? '<span class="dim">—</span>' : nd.length === 1 ? LK('dev', nd[0].id, nd[0].n) : cntBtn('dev', nd.map(y => y.id)), '<b class="mono" style="color:' + CH.cyan + '">' + hOfNet(x.id).length + '</b>'])
+          , g = DV(x.gw)
+          , prim = a.net === x.id
+          , linked = prim || (Array.isArray(a.nets) && a.nets.indexOf(x.id) > -1)
+          , used = hOfNet(x.id).length
+          , acts = B({
+                act: 'net-edit',
+                id: x.id,
+                i: 'edit',
+                tip: 'Изменить запись реестра · затронет устройств: ' + used,
+                v: 'gh',
+                sz: 'sm'
+            }) + B({
+                act: 'nt-unlink',
+                id: x.id,
+                i: 'minus',
+                tip: linked ? 'Отвязать сеть от устройства (запись реестра сохраняется)' : 'Сеть определена по интерфейсу или шлюзу — отвязка недоступна',
+                v: 'gh',
+                sz: 'sm',
+                dis: !linked
+            }) + B({
+                act: 'net-del',
+                id: x.id,
+                i: 'trash',
+                tip: used ? 'Сеть указана у устройств (' + used + ') — удаление из реестра недоступно' : 'Удалить сеть из реестра сессии',
+                v: 'dgr',
+                sz: 'sm',
+                dis: used > 0
+            });
+        return tr('open-net', x.id, [LK('net', x.id, x.n, x.cidr) + (prim ? ' ' + chip(C.ind, 'первичная') : ''), H(segLabel(x.seg)), zoneChip(x), '<span class="mono">' + x.vlan + '</span>', '<span class="mono">' + H(x.cidr) + '</span>', g ? LK('dev', g.id, g.n, g.role) : '<span class="dim">—</span>', nd.length === 0 ? '<span class="dim">—</span>' : nd.length === 1 ? LK('dev', nd[0].id, nd[0].n) : cntBtn('dev', nd.map(y => y.id)), '<b class="mono" style="color:' + CH.cyan + '">' + hOfNet(x.id).length + '</b>', '<div class="att-a">' + acts + '</div>'])
     }
     );
-    const netSect = '<div class="sect">Сети и сегменты устройства</div>' + (nets.length ? tbl([{
+    const netSect = nets.length ? '<div class="sect">Сети устройства</div>' + tbl([{
         l: 'Сеть'
     }, {
         l: 'Сегмент',
@@ -148,77 +174,18 @@ function netTab(c) {
         w: 126
     }, {
         l: 'Шлюз',
-        w: 150
-    }, {
-        l: 'Сетевое оборудование',
-        w: 132
-    }, {
-        l: 'Хостов',
-        w: 74
-    }], netRows) : empty('Сети не указаны', 'Укажите сеть в карточке устройства (кнопка «Редактировать»)'));
-    /* Обслуживающее оборудование: сети → netDevsOf (шлюз, n.devices, интерфейсы в подсети).
-       Для network_device собственная запись DEVS (selfId) не дублируется как «другое» */
-    const serves = []
-      , selfId = netDev && a.dev ? a.dev : '';
-    nets.forEach(x => netDevsOf(x).forEach(y => {
-        if (!serves.some(s => s.id === y.id))
-            serves.push(y)
-    }
-    ));
-    const zonesHTML = list => {
-        const z = [];
-        list.forEach(x => {
-            const q = netZone(x);
-            if (q.id && !z.some(y => y.id === q.id))
-                z.push(q)
-        }
-        );
-        return z.length ? z.map(q => chip(q.c, q.s)).join(' ') : '<span class="dim">—</span>'
-    };
-    const devDesc = x => desc([row('Устройство', LK('dev', x.id, x.n, x.role)), row('Модель', H(x.v) + ' ' + H(x.m)), row('ОС / прошивка', '<span class="mono">' + H(x.os) + '</span>'), row('IP управления', '<span class="mono">' + H(x.ip) + '</span>'), row('Сегмент', H(segLabel(x.seg))), row('Метод управления', '<span class="mono">' + H(String(x.mg || '').toUpperCase()) + '</span>'), lf('Обслуживаемые сети', netsOfDev(x.id).map(y => LK('net', y.id, y.n, y.cidr))), row('Границы зон', zonesHTML(netsOfDev(x.id)))]);
-    const others = serves.filter(y => y.id !== selfId)
-      , rest = serves.slice(1);
-    const devSect = netDev ? '<div class="sect">Собственное сетевое оборудование</div>' + (d ? devDesc(d) : empty('Запись оборудования не найдена', 'Проверьте поле «Сетевое оборудование» в карточке устройства')) + (others.length ? '<div class="sect">Другое оборудование обслуживаемых сетей</div>' + others.map(devDesc).join('') : '') : '<div class="sect">Сетевое оборудование обслуживаемых сетей</div>' + (serves.length ? devDesc(serves[0]) + (rest.length ? desc([lf('Другое оборудование сетей', rest.map(y => LK('dev', y.id, y.n, y.role)))]) : '') : empty('Сетевое оборудование не определено', 'Укажите сетевое оборудование в карточке устройства (кнопка «Редактировать»)'));
-    /* Интерфейсы первичного оборудования: Сеть / Сегмент / Шлюз — по CIDR/VLAN → NETS,
-       зона — из интерфейса (i.z), иначе зона найденной сети */
-    const ifRows = (d && d.if ? d.if : []).map(i => {
-        const x = netOfIf(i)
-          , g = x ? DV(x.gw) : null
-          , iz = zoneOf(i.z);
-        return tr(x ? 'open-net' : '', x ? x.id : '', ['<span class="mono">' + H(i.n) + '</span>', '<span class="mono">' + H(i.ip) + '</span>', '<span class="mono">' + H(i.cidr) + '</span>', '<span class="mono">' + i.vlan + '</span>', x ? LK('net', x.id, x.n) : '<span class="dim">—</span>', x ? H(segLabel(x.seg)) : '<span class="dim">—</span>', iz ? chip(iz.c, iz.s) : x ? zoneChip(x) : '<span class="dim">—</span>', g ? LK('dev', g.id, g.n, g.role) : '<span class="dim">—</span>', '<span class="st" style="background:' + (i.st === 'up' ? C.ok : C.bad) + '"></span>' + H(i.st), '<b class="mono" style="color:' + CH.cyan + '">' + (x ? hOfNet(x.id).length : 0) + '</b>'])
-    }
-    );
-    const ifSect = '<div class="sect">Интерфейсы устройства</div>' + (ifRows.length ? tbl([{
-        l: 'Интерфейс'
-    }, {
-        l: 'IP',
-        w: 112
-    }, {
-        l: 'CIDR',
-        w: 126
-    }, {
-        l: 'VLAN',
-        w: 62
-    }, {
-        l: 'Сеть',
         w: 140
     }, {
-        l: 'Сегмент',
-        w: 92
-    }, {
-        l: 'Зона',
-        w: 104
-    }, {
-        l: 'Шлюз',
-        w: 130
-    }, {
-        l: 'Статус',
-        w: 84
+        l: 'Оборудование',
+        w: 128
     }, {
         l: 'Хостов',
         w: 74
-    }], ifRows) : empty('Интерфейсы не обнаружены'));
-    return al + netSect + devSect + ifSect + '<div class="sect">Другие устройства в обслуживаемых сетях</div>' + (dh.length ? hostTbl(dh) : empty('Других устройств в сети нет'));
+    }, {
+        l: '',
+        w: 108
+    }], netRows) : empty('Сеть не указана', 'Привяжите сеть из реестра или создайте новую запись — изменения реестра действуют до перезагрузки');
+    return bar + netSect;
 }
 
 /* Вкладка «Службы и порты»: сетевые порты сверху, службы ОС ниже (blueprint §4.4) */

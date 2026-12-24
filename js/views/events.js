@@ -716,6 +716,180 @@ document.addEventListener('click', e => {
             render();
             break
         }
+    /* ===== Реестр сетей (M8.2): NETS меняется только в сессии (localStorage не пишется),
+       карточка устройства — через DeviceRepo.update; состав вкладки «Сети» — devNets(a) */
+    case 'net-add':
+        S.modal = {
+            t: 'net',
+            v: {
+                seg: 'Internal'
+            }
+        };
+        layers();
+        break;
+    case 'net-edit':
+        S.modal = {
+            t: 'net',
+            id: id
+        };
+        layers();
+        break;
+    case 'net-link':
+        {
+            const a = A(S.pid);
+            if (!a)
+                return;
+            S.modal = {
+                t: 'netlink',
+                list: NETS.filter(x => !devNets(a).some(y => y.id === x.id)),
+                v: {}
+            };
+            layers();
+            break
+        }
+    case 'net-save':
+        {
+            const m = S.modal;
+            if (!m || !m.v)
+                return;
+            const v = m.v
+              , nm = String(v.n || '').trim()
+              , cidr = String(v.cidr || '').trim()
+              , vlan = parseInt(v.vlan, 10)
+              , seg = segOf(v.seg)
+              , x = m.id ? NT(m.id) : null;
+            if (!nm || !cidr) {
+                toast('Заполните наименование и CIDR', '', 'w');
+                return
+            }
+            if (!vCidr(cidr)) {
+                toast('CIDR не сохранён', 'Ожидается адрес и префикс: 10.10.30.0/24', 'w');
+                return
+            }
+            if (NETS.some(y => y.cidr === cidr && (!x || y.id !== x.id))) {
+                toast('CIDR уже есть в реестре', 'Укажите другую подсеть — CIDR должен быть уникальным', 'w');
+                return
+            }
+            if (isNaN(vlan) || vlan < 0 || vlan > 4094) {
+                toast('VLAN не сохранён', 'Ожидается целое число 0…4094', 'w');
+                return
+            }
+            const rec = netNorm({
+                id: x ? x.id : uid('n'),
+                n: nm,
+                cidr: cidr,
+                vlan: vlan,
+                gw: v.gw || '',
+                seg: seg ? seg.l : String(v.seg || ''),
+                z: v.z || (seg ? seg.z : '')
+            });
+            if (x)
+                Object.assign(x, rec);
+            else
+                NETS.push(rec);
+            /* новая запись сразу привязывается к устройству карточки; при правке состав не меняем */
+            const a = !x && S.pid ? A(S.pid) : null;
+            if (a) {
+                const list = (Array.isArray(a.nets) && a.nets.length ? a.nets.slice() : (a.net ? [a.net] : []));
+                if (list.indexOf(rec.id) < 0)
+                    list.push(rec.id);
+                const r = DeviceRepo.update(a.id, {
+                    nets: list,
+                    net: a.net || rec.id
+                });
+                if (!r.ok)
+                    toast('Сеть создана, но не привязана', r.errors[0] ? r.errors[0].msg : '', 'w');
+            }
+            S.modal = null;
+            save();
+            render();
+            toast(x ? 'Сеть обновлена' : 'Сеть создана', nm + ' · изменения реестра действуют до перезагрузки', 's');
+            break
+        }
+    case 'net-link-ok':
+        {
+            const a = A(S.pid)
+              , nid = S.modal && S.modal.v ? S.modal.v.id : ''
+              , x = NT(nid);
+            if (!a || !x)
+                return;
+            const list = (Array.isArray(a.nets) && a.nets.length ? a.nets.slice() : (a.net ? [a.net] : []));
+            if (list.indexOf(nid) < 0)
+                list.push(nid);
+            snap();
+            const r = DeviceRepo.update(a.id, {
+                nets: list,
+                net: a.net || nid
+            });
+            S.modal = null;
+            if (!r.ok) {
+                render();
+                toast('Сеть не привязана', r.errors[0] ? r.errors[0].msg : '', 'w');
+                return
+            }
+            save();
+            render();
+            toast('Сеть привязана', x.n + ' · до перезагрузки', 's', true);
+            break
+        }
+    case 'nt-unlink':
+        {
+            const a = A(S.pid)
+              , x = NT(id);
+            if (!a || !x)
+                return;
+            const list = (Array.isArray(a.nets) && a.nets.length ? a.nets.slice() : (a.net ? [a.net] : [])).filter(y => y !== id);
+            if (a.net === id && !list.length) {
+                toast('Сеть не отвязана', 'Поле «Сеть» обязательное: сначала укажите другую сеть', 'w');
+                return
+            }
+            snap();
+            const r = DeviceRepo.update(a.id, {
+                nets: list,
+                net: a.net === id ? list[0] : a.net
+            });
+            if (!r.ok) {
+                toast('Сеть не отвязана', r.errors[0] ? r.errors[0].msg : '', 'w');
+                return
+            }
+            save();
+            render();
+            toast('Сеть отвязана от устройства', x.n + ' · запись реестра сохранена', 's', true);
+            break
+        }
+    case 'net-del':
+        {
+            const x = NT(id);
+            if (!x)
+                return;
+            const used = hOfNet(id).length;
+            if (used) {
+                toast('Сеть не удалена', 'Сеть указана у устройств (' + used + ') — сначала отвяжите её', 'w');
+                return
+            }
+            S.modal = {
+                t: 'netdel',
+                id: x.id,
+                n: x.n,
+                cidr: x.cidr
+            };
+            layers();
+            break
+        }
+    case 'net-del-ok':
+        {
+            const m = S.modal
+              , i = m ? NETS.findIndex(x => x.id === m.id) : -1;
+            S.modal = null;
+            if (i < 0) {
+                render();
+                return
+            }
+            const x = NETS.splice(i, 1)[0];
+            render();
+            toast('Сеть удалена из реестра', x.n + ' · изменения действуют до перезагрузки', 'd');
+            break
+        }
     case 'del-svc':
         {
             const s = SV(id);

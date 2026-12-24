@@ -259,6 +259,71 @@ T('render: полный проход всех разделов и вкладок
     S.tab = 'ov';
     return n > 10000 ? true : 'rendered bytes: ' + n
 });
+T('pAsset: вкладка «Сети» — таблица сетей устройства', function () {
+    var a = S.assets.filter(x => devNets(x).length)[0] || S.assets[0],
+        many = devNets(a).length > 0;
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.tab = 'net';
+    var h = page();
+    S.tab = 'ov';
+    var okBar = has(h, 'data-act="net-add"') && !has(h, 'Интерфейсы устройства') && !has(h, 'Другие устройства в обслуживаемых сетях'),
+        okBody = many ? has(h, 'Сети устройства') && has(h, 'data-act="net-edit"') && has(h, 'data-act="net-del"') && has(h, 'data-act="nt-unlink"') : has(h, 'Сеть не указана');
+    return okBar && okBody ? true : 'many=' + many + ' len=' + h.length
+});
+T('события: реестр сетей — создание, отвязка, удаление (сессия)', function () {
+    var a = S.assets.filter(x => x.net)[0] || S.assets[0],
+        on = a.net,
+        ons = Array.isArray(a.nets) ? a.nets.slice() : null,
+        n0 = NETS.length,
+        click = function (act, id) {
+            var b = document.createElement('button');
+            b.setAttribute('data-act', act);
+            if (id)
+                b.setAttribute('data-id', id);
+            document.body.appendChild(b);
+            b.click();
+            b.remove()
+        };
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.tab = 'net';
+    S.modal = {
+        t: 'net',
+        v: {
+            n: 'smoke-net',
+            cidr: '10.99.120.0/24',
+            vlan: '120',
+            seg: 'Internal',
+            z: '',
+            gw: ''
+        }
+    };
+    click('net-save');
+    var x = NETS.filter(y => y.cidr === '10.99.120.0/24')[0];
+    if (!x) {
+        S.modal = null;
+        return 'net not created'
+    }
+    var created = NETS.length === n0 + 1 && S.modal === null && Array.isArray(a.nets) && a.nets.indexOf(x.id) > -1;
+    click('nt-unlink', x.id);
+    var unlinked = Array.isArray(a.nets) && a.nets.indexOf(x.id) < 0 && NETS.length === n0 + 1;
+    click('net-del', x.id);
+    var asked = !!S.modal && S.modal.t === 'netdel';
+    click('net-del-ok');
+    var deleted = NETS.length === n0 && !S.modal && !NT(x.id);
+    /* вернуть устройству исходные ссылки на сети (NETS — только сессия) */
+    a.net = on;
+    a.nets = ons;
+    S.tab = 'ov';
+    return created && unlinked && asked && deleted ? true : JSON.stringify({
+        created: created,
+        unlinked: unlinked,
+        asked: asked,
+        deleted: deleted,
+        d: NETS.length - n0
+    })
+});
 T('assets список реестра', function () {
     S.page = 'assets';
     var h = page();
