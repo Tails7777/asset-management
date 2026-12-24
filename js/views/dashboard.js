@@ -16,7 +16,7 @@ function pDash() {
         i: 'bp',
         g: 'bp-list'
     }, {
-        l: 'Активы',
+        l: 'Устройства',
         v: S.assets.length,
         d: noE + ' без EDR',
         c: CH.cyan,
@@ -105,7 +105,7 @@ function pDash() {
     }, {
         l: 'Служба'
     }, {
-        l: 'Актив'
+        l: 'Устройство'
     }, {
         l: 'ОКИИ / БП'
     }, {

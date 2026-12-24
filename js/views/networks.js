@@ -1,4 +1,4 @@
-/* ===== Efros AM · views: сети и сетевые устройства =====
+/* ===== Efros AM · views: сети и сетевое оборудование =====
    Фильтры fNet/fDev, сети (pNets, pNet), устройства (pDevs, pDev). */
 
 function fNet() {
@@ -43,7 +43,7 @@ function pNets() {
     }
     )
       , v = S.vm.networks;
-    const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('net', 20) + 'Сети</h1><p>Сегмент — контейнер активов и точка применения правил межсетевого экранирования.</p></div><div class="sp"></div><div class="ibgrp">' + B({
+    const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('net', 20) + 'Сети</h1><p>Сегмент — контейнер устройств и точка применения правил межсетевого экранирования.</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'vm',
         id: 'networks',
         i: 'grid',
@@ -105,7 +105,7 @@ function pNet() {
         i: 'net'
     }];
     const ov = desc([row('Сеть', '<b class="mono">' + H(n.n) + '</b>'), row('CIDR', '<span class="mono">' + H(n.cidr) + '</span>'), row('VLAN', '<span class="mono">' + n.vlan + '</span>'), row('Зона безопасности', chip(zc(n.z), n.z)), row('Сегмент', H(n.seg)), lf('Шлюз / устройство', [d ? LK('dev', d.id, d.n, d.role) : null]), row('Интерфейс шлюза', iface ? '<span class="mono">' + H(iface.n) + '</span> · <span class="mono">' + H(iface.ip) + '</span> <span class="st" style="background:' + (iface.st === 'up' ? C.ok : C.bad) + '"></span>' + H(iface.st) : '—'), lf('ОКИИ в сегменте', ok.map(o => LK('ok', o.id, o.n, 'КЗ ' + o.cat))), lf('Бизнес-процессы', bp.map(b => LK('bp', b.id, b.n))), lf('Информационные системы', is.map(i => LK('is', i.id, i.n))), row('Хостов / нарушений', hs.length + ' / ' + fOf(hs).length)]);
-    return '<div class="ph"><div>' + bc() + '<h1>' + ic('net', 20) + '<span class="mono">' + H(n.n) + '</span></h1><p>' + H(n.cidr) + ' · VLAN ' + n.vlan + ' · ' + H(n.z) + '</p></div></div><div class="pnl"><div class="pnl-b">' + ov + '</div></div><div class="pnl"><div class="pnl-b">' + tabs(T, S.tab) + (S.tab === 'about' ? '<div class="al i">' + ic('net', 16) + '<div><b>Роль в инфраструктуре</b>Сеть — логический контейнер активов. Вектор атаки: достижение сегмента, затем через шлюз — переход к другим сетям и узлам.</div></div>' : hostTbl(hs)) + '</div></div>'
+    return '<div class="ph"><div>' + bc() + '<h1>' + ic('net', 20) + '<span class="mono">' + H(n.n) + '</span></h1><p>' + H(n.cidr) + ' · VLAN ' + n.vlan + ' · ' + H(n.z) + '</p></div></div><div class="pnl"><div class="pnl-b">' + ov + '</div></div><div class="pnl"><div class="pnl-b">' + tabs(T, S.tab) + (S.tab === 'about' ? '<div class="al i">' + ic('net', 16) + '<div><b>Роль в инфраструктуре</b>Сеть — логический контейнер устройств. Вектор атаки: достижение сегмента, затем через шлюз — переход к другим сетям и узлам.</div></div>' : hostTbl(hs)) + '</div></div>'
 }
 function pDevs() {
     const f = S.df
@@ -122,7 +122,7 @@ function pDevs() {
     }
     )
       , v = S.vm.netdevices;
-    const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('rtr', 20) + 'Сетевые устройства</h1><p>Узлы маршрутизации и фильтрации трафика — точки контроля между сегментами.</p></div><div class="sp"></div><div class="ibgrp">' + B({
+    const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('rtr', 20) + 'Сетевое оборудование</h1><p>Узлы маршрутизации и фильтрации трафика — точки контроля между сегментами.</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'vm',
         id: 'netdevices',
         i: 'grid',

@@ -22,8 +22,88 @@ const RELK = {
         sub: f => f.rule + ' · ' + SEV[f.sev].l,
         dot: f => SEV[f.sev].c,
         go: f => go('svc-detail', f.svc)
+    },
+    bp: {
+        l: 'Бизнес-процессы',
+        get: id => BP(id),
+        nm: b => b.n,
+        sub: b => b.o,
+        dot: b => CRIT[b.c].c,
+        go: b => go('bp-detail', b.id)
+    },
+    ok: {
+        l: 'Объекты КИИ',
+        get: id => OK(id),
+        nm: o => o.n,
+        sub: o => 'категория значимости ' + o.cat,
+        dot: o => o.cat === '1' ? C.bad : C.warn,
+        go: o => go('ok-detail', o.id)
+    },
+    is: {
+        l: 'Информационные системы',
+        get: id => IS(id),
+        nm: i => i.n,
+        sub: i => i.d,
+        dot: () => C.ind,
+        go: i => go('is-detail', i.id)
+    },
+    net: {
+        l: 'Сети',
+        get: id => NT(id),
+        nm: n => n.n,
+        sub: n => n.cidr + ' · VLAN ' + n.vlan + ' · шлюз ' + (DV(n.gw) ? DV(n.gw).n : '—'),
+        dot: n => zc(n.z),
+        go: n => go('net-detail', n.id)
+    },
+    dev: {
+        l: 'Сетевое оборудование',
+        get: id => DV(id),
+        nm: d => d.n,
+        sub: d => d.role + ' · ' + d.ip,
+        dot: () => C.cyan,
+        go: d => go('dev-detail', d.id)
+    },
+    sw: {
+        l: 'Установленное ПО',
+        get: id => S.sw.find(w => w.id === id),
+        nm: w => w.n + ' ' + w.v,
+        sub: w => w.vd + (w.cve ? ' · ' + w.cve + ' · CVSS ' + w.cvss : ' · без CVE'),
+        dot: w => w.cve ? C.bad : C.dim,
+        go: w => go('asset-detail', w.a)
+    },
+    cve: {
+        l: 'Уязвимости',
+        key: w => w.cve,
+        get: id => S.sw.find(w => w.cve === id),
+        nm: w => w.cve,
+        sub: w => w.n + ' ' + w.v + ' · CVSS ' + w.cvss + ' · EPSS ' + w.epss,
+        dot: () => C.bad,
+        go: w => go('asset-detail', w.a)
+    },
+    asset: {
+        l: 'Устройства',
+        get: id => A(id),
+        nm: a => a.host,
+        sub: a => a.ip + ' · ' + a.osn,
+        dot: a => CRIT[a.crit].c,
+        go: a => go('asset-detail', a.id)
     }
 };
+/* Подписи сущностей для счётчика .cntb */
+const RELW = {
+    svc: 'службы',
+    fnd: 'нарушения',
+    bp: 'бизнес-процессы',
+    ok: 'объекты КИИ',
+    is: 'информационные системы',
+    net: 'сети',
+    dev: 'сетевое оборудование',
+    sw: 'ПО',
+    cve: 'уязвимости',
+    asset: 'устройства'
+};
+/* Ключ записи для навигации по строке панели: по умолчанию id, у CVE — значение CVE */
+const relKey = (m, x) => m.key ? m.key(x) : x.id;
 
 /* Уровни критичности нарушений: порядок вывода и подписи для счётчиков и панели */
 const SEVO = ['critical', 'high', 'medium', 'low'];
@@ -35,12 +115,12 @@ const SEVP = {
 };
 
 /* Счётчик связи: есть значения — кнопка .cntb, иначе «0» цветом --label.
-   o: { color — тон текста по критичности, a — id актива для футера, sev — уровень нарушений } */
+   o: { color — тон текста по критичности, a — id устройства для футера, sev — уровень нарушений } */
 function cntBtn(kind, ids, o) {
     o = o || {};
     if (!ids || !ids.length)
         return '<span class="dim">0</span>';
-    const what = kind === 'svc' ? 'службы' : kind === 'fnd' ? 'нарушения' : 'все';
+    const what = RELW[kind] || 'все';
     const tip = 'Показать ' + (o.sev ? SEVP[o.sev] + ' ' + what : what) + ': ' + ids.length + ' · список с поиском';
     return '<button type="button" class="cntb"' + (o.color ? ' style="color:' + o.color + '"' : '') + ' data-act="rel" data-kind="' + H(kind) + '"' + (o.sev ? ' data-sev="' + o.sev + '"' : '') + ' data-id="' + H(ids.join(',')) + '"' + (o.a ? ' data-a="' + H(o.a) + '"' : '') + ' data-tip="' + H(tip) + '" aria-label="' + H(tip) + '">' + ids.length + '</button>'
 }
@@ -77,7 +157,7 @@ function relListHTML() {
       , list = relItems();
     if (!list.length)
         return '<div class="rel-e">Ничего не найдено</div>';
-    return list.map(x => '<div class="rel-i" data-act="rel-go" data-id="' + H(x.id) + '"><span class="sd" style="background:' + m.dot(x) + '"></span><span class="nm"><b>' + H(m.nm(x)) + '</b><u>' + H(m.sub(x)) + '</u></span><span style="color:var(--label);flex:none">' + ic('arrow', 12) + '</span></div>').join('')
+    return list.map(x => '<div class="rel-i" data-act="rel-go" data-id="' + H(relKey(m, x)) + '"><span class="sd" style="background:' + m.dot(x) + '"></span><span class="nm"><b>' + H(m.nm(x)) + '</b><u>' + H(m.sub(x)) + '</u></span><span style="color:var(--label);flex:none">' + ic('arrow', 12) + '</span></div>').join('')
 }
 function renderRel() {
     const p = S.rel
@@ -95,14 +175,14 @@ function renderRel() {
         act: 'rel-asset',
         id: a.id,
         i: 'server',
-        tip: 'Открыть карточку актива',
+        tip: 'Открыть карточку устройства',
         v: 'gh',
         sz: 'xs'
     }) + B({
         act: 'rel-filter',
         id: a.id,
         i: 'filter',
-        tip: 'Показать службы актива',
+        tip: 'Показать службы устройства',
         v: 'gh',
         sz: 'xs'
     }) : '') + '</div>';

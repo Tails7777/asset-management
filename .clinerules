@@ -17,15 +17,27 @@
 - `css/components.css` — кнопки, формы, таблицы, модалки, тултипы, тосты, чипсы
 - `css/views.css` — графики, легенды, симулятор, feed, tree, toasts-специфика, @media
 - `js/icons.js` — P, ic()
-- `js/constants.js` — C, CH, ST, AU, SRC
+- `js/constants.js` — C, CH, ST, AU, SRC, SUBS/subOf (подтипы Device), LIFE (жизненный цикл)
 - `js/utils.js` — $, H, uid, lev, dl, cp, даты
 - `js/data/rules.js` — SECSVC..UNIX, RULES, CMPS
 - `js/data/seed.js` — BPS, OKS, ISS, NETS, DEVS, CRIT, SEV, AST, SWS, SID, mk, seedSvc
-- `js/state.js` — DSIM, DF/DAF/DNF/DDF, S, save/load (KEY = efros-am-ds21), геттеры A/SV/BP…
+- `js/schema/device-schema.js` — декларативная схема сущности Device (v1): DEVICE_SCHEMA_VERSION,
+  DEVICE_PROV/SECTIONS/TABS/FORM/FIELDS/COLLECTIONS, dField/dFields/dSections/dOpts/dDefVal
+- `js/schema/validators.js` — нормализация и проверки: vRx/vIp4/vIp6/vMac, dGet/dSet/dKv/dNorm
+  (astNorm — прежнее имя), dCheckField/dCheckMv, validateField/validateDevice, dFindDuplicates
+- `js/schema/render.js` — рендер-движок по схеме: DVIEW (форматы вывода), dSpecial, dEditSpec,
+  dCell/dForm (вкладки карточки), dRefRows, dModalField/dModalForm (модальное окно устройства)
+- `js/data/device-repository.js` — репозиторий устройств: DeviceView, DeviceRepo
+  (all/get/view/list/create/update/remove/validate/duplicates/serialize/migrate), ключ `efros-am-ds21`
+- `js/state.js` — DSIM, DF/DAF/DNF/DDF, S, save/load (KEY = efros-am-ds21), геттеры A/SV/BP…,
+  `schemaVersion` конверта и миграция записей при загрузке
 - `js/views/*.js` — рендер разделов (или `js/views.js`, если ещё не разделён)
 - `js/views/tablelist.js` — единый стандарт табличных списков (DS 4.10): TLC, tlState/tlVis/tlOrder, tlFilt/tlBar/tlViews/tlSearch/tlTags/tlFilterHTML, TL, colListHTML
 - `js/views/rel.js` — счётчик связей и якорный список (DS 4.8): RELK, cntBtn, renderRel/openRel/closeRel, `#rel` в index.html
 - `js/app.js` — точка входа / инициализация
+- `tools/` — служебные проверки без Node: `check_js.py` (баланс скобок/строк/регэкспов),
+  `smoke_gen.py` + `smoke_run.ps1` + `smoke_show.py` + `smoke.js` (смоук модели Device в headless Edge),
+  `dom_check.py` (проверка отрисовки index.html)
 
 ## Правила правок
 - Задачу формулировать точечно: файл + селектор/функция.
@@ -38,6 +50,11 @@
 - IP/MAC/UUID/хеши/порты/счётчики — JetBrains Mono (`.mono` / `var(--mono)`).
 - Табличные реестры — только через `TL(cfg)` + `tlBar(cfg)` из `js/views/tablelist.js`
   (DS 4.10): своя таблица без тулбара, чекбоксов, сортировки и выбора колонок запрещена.
+- Поля устройства (Device) добавлять только в `DEVICE_FIELDS` (`js/schema/device-schema.js`):
+  карточка (`dForm`/`dCell`), форма модального окна (`DEVICE_FORM`), инлайн-редактор (`EDF`),
+  валидация (`validateField`/`validateDevice`) и нормализация (`dNorm`) строятся из схемы.
+  Дублировать вёрстку полей устройства в `js/views/*` запрещено; запись устройств — только
+  через `DeviceRepo` (`js/data/device-repository.js`).
 - Радиусы: карточки 8px, кнопки 6px, чипсы 4px.
 - Не менять `localStorage`-ключ `efros-am-ds21` без явной просьбы.
 - После изменений проверять, что `index.html` открывается без ошибок в консоли (F12 → Console).
@@ -112,3 +129,13 @@
 - Если проблема обнаружена после merge в `main`: `git checkout main && git revert <hash>`
   (не использовать `reset --hard` на `main`).
 - Без Git: восстановить файлы из `_backups/<stamp>/`.
+
+## Экономия контекста
+- Одна задача = одна сессия. Не продолжать старые сессии после коммита.
+- В каждом промте явно указывать «Читай только … / НЕ читай …».
+- Новый код — в новый файл. Старые файлы трогать только точечно (интеграция).
+- Не читать целиком: Efros-AM-Concept.md, roadmap.md, _legacy/*.
+- Не прикладывать скриншоты повторно; один раз → текстовая спецификация
+  в context/summaries/*.md → дальше работать по тексту.
+- Если задача затрагивает >3 файлов или >300 строк — разбить на микро-задачи.
+- Использовать шаблоны из context/PROMPT_TEMPLATES.md.

@@ -83,5 +83,180 @@ const ST = {
                     collector: {
                         c: C.pur,
                         l: 'Коллектор'
+                    },
+                    snmp: {
+                        c: C.cyan,
+                        l: 'SNMP'
+                    },
+                    manual: {
+                        c: C.dim,
+                        l: 'Вручную'
                     }
                 };
+
+/* Разновидности устройств (сущность Device, общий раздел реестра):
+   классификация по практикам asset management — вычисления (сервер, ВМ,
+   гипервизор, рабочая станция), хранение, сетевое оборудование,
+   мобильные устройства, IoT и промышленные контроллеры.
+   Подпись, иконка, цвет — для бейджей и списков выбора подтипа */
+const SUBS = {
+    host: {
+        l: 'Хост',
+        i: 'server',
+        c: C.info
+    },
+    server: {
+        l: 'Сервер',
+        i: 'server',
+        c: C.ind
+    },
+    vm: {
+        l: 'Виртуальная машина',
+        i: 'grid',
+        c: C.ind
+    },
+    hypervisor: {
+        l: 'Гипервизор',
+        i: 'layers',
+        c: C.pur
+    },
+    storage: {
+        l: 'СХД',
+        i: 'db',
+        c: C.cyan
+    },
+    network_device: {
+        l: 'Сетевое оборудование',
+        i: 'rtr',
+        c: C.cyan
+    },
+    workstation: {
+        l: 'Рабочая станция',
+        i: 'win',
+        c: C.ok
+    },
+    mobile: {
+        l: 'Мобильное устройство',
+        i: 'term',
+        c: C.pur
+    },
+    iot: {
+        l: 'IoT-устройство',
+        i: 'plug',
+        c: C.yellow
+    },
+    ot_plc: {
+        l: 'Промышленный контроллер',
+        i: 'zap',
+        c: C.orange
+    }
+};
+/* Подтип устройства: явный a.sub, иначе вывод из имени узла и версии ОС (миграция прежних данных) */
+function subOf(a) {
+    if (a.sub && SUBS[a.sub])
+        return a.sub;
+    const s = String(a.host || '') + ' ' + String(a.osn || '');
+    if (/^ws-|Windows (10|11)/.test(s))
+        return 'workstation';
+    if (/^(vm|vdi|virt)-|virtual machine|виртуальн/i.test(s))
+        return 'vm';
+    if (/^(mob|phone|tablet)-|Android|iPadOS|iOS/i.test(s))
+        return 'mobile';
+    if (/^(iot|cam|sensor|printer)-/i.test(s))
+        return 'iot';
+    if (/ot\.local|plc/i.test(s))
+        return 'ot_plc';
+    if (/esxi|hypervisor/i.test(s))
+        return 'hypervisor';
+    if (/^san-|storage|СХД/i.test(s))
+        return 'storage';
+    if (/^(sw|rt|fw|gw)-/i.test(s))
+        return 'network_device';
+    return 'server'
+}
+const SUB = a => SUBS[subOf(a)] || SUBS.host;
+
+/* КЦД — конструктор определения критичности: три требования по четыре уровня */
+const KCDL = {
+    X: {
+        l: 'Не определено (X)'
+    },
+    L: {
+        l: 'Низкие (L)'
+    },
+    M: {
+        l: 'Средние (M)'
+    },
+    H: {
+        l: 'Высокие (H)'
+    }
+};
+const KCDA = [{
+    k: 'cr',
+    l: 'Требования к конфиденциальности (CR)',
+    t: 'Уровень требований по конфиденциальности информации, обрабатываемой устройством'
+}, {
+    k: 'ir',
+    l: 'Требования к целостности (IR)',
+    t: 'Уровень требований по целостности информации, обрабатываемой устройством'
+}, {
+    k: 'ar',
+    l: 'Требования к доступности (AR)',
+    t: 'Уровень требований по доступности сервиса, предоставляемого устройством'
+}];
+/* Повышение привилегий учётной записи сбора (PRIV занято списком УЗ в rules.js) */
+const PRIVL = {
+    none: {
+        l: 'Нет'
+    },
+    sudo: {
+        l: 'sudo'
+    },
+    su: {
+        l: 'su'
+    },
+    uac: {
+        l: 'UAC'
+    },
+    admin: {
+        l: 'Администратор'
+    }
+};
+/* Протоколы подключения автоинвентаризации и порты по умолчанию */
+const CONNP = {
+    ssh: {
+        l: 'SSH',
+        port: 22
+    },
+    snmp: {
+        l: 'SNMP',
+        port: 161
+    },
+    wmi: {
+        l: 'WMI (Windows)',
+        port: 135
+    }
+};
+/* Жизненный цикл устройства (lifecycle): стадия эксплуатации по практикам AM */
+const LIFE = {
+    planned: {
+        l: 'Планируется',
+        c: C.info
+    },
+    active: {
+        l: 'В эксплуатации',
+        c: C.ok
+    },
+    maintenance: {
+        l: 'Обслуживание',
+        c: C.warn
+    },
+    storage: {
+        l: 'На складе',
+        c: C.dim
+    },
+    retired: {
+        l: 'Выведено из эксплуатации',
+        c: C.bad
+    }
+};

@@ -1,9 +1,14 @@
-/* ===== Efros AM · views: активы =====
+/* ===== Efros AM · views: устройства =====
    Фильтр fAst, таблица узлов hostTbl, реестр pAssets и карточка pAsset. */
 
-/* Поля фильтров реестра активов (DS 4.10): поле → значения → предикат */
+/* Поля фильтров реестра устройств (DS 4.10): поле → значения → предикат */
 function astFields() {
     return [{
+        k: 'sub',
+        l: 'Тип устройства',
+        vals: () => Object.keys(SUBS).map(k => [k, SUBS[k].l]),
+        pred: (a, v) => subOf(a) === v
+    }, {
         k: 'os',
         l: 'Платформа',
         vals: () => [['linux', 'Linux'], ['windows', 'Windows']],
@@ -18,6 +23,31 @@ function astFields() {
         l: 'Покрытие EDR',
         vals: () => [['y', 'Агент активен'], ['n', 'Без EDR']],
         pred: (a, v) => v === 'y' ? !!a.edr : !a.edr
+    }, {
+        k: 'org',
+        l: 'Организация',
+        vals: () => S.orgs.filter(x => (x.t || 'org') === 'org').map(x => [x.id, x.n]),
+        pred: (a, v) => a.org === v
+    }, {
+        k: 'ou',
+        l: 'Подразделение-владелец',
+        vals: () => S.orgs.filter(x => x.t === 'unit').map(x => [x.id, x.n]),
+        pred: (a, v) => a.ou === v
+    }, {
+        k: 'grp',
+        l: 'Группа устройств',
+        vals: () => S.grps.map(g => [g.id, g.n]),
+        pred: (a, v) => (a.groups || []).includes(v)
+    }, {
+        k: 'tag',
+        l: 'Тег',
+        vals: () => uniq(S.assets.reduce( (acc, a) => acc.concat(a.tags || []), [])).map(t => [t, t]),
+        pred: (a, v) => (a.tags || []).includes(v)
+    }, {
+        k: 'col',
+        l: 'Узел сбора',
+        vals: () => COLS.map(c => [c.id, c.n]),
+        pred: (a, v) => a.col === v
     }, {
         k: 'net',
         l: 'Сеть',
@@ -56,7 +86,20 @@ function astFields() {
     }]
 }
 function fAst() {
-    return tlFilt('assets', S.assets, astFields(), (a, q) => a.host.toLowerCase().includes(q) || a.ip.includes(q) || a.own.toLowerCase().includes(q) || a.unit.toLowerCase().includes(q))
+    return tlFilt('assets', S.assets, astFields(), (a, q) => {
+        const o = ORG(a.org)
+          , u = ORG(a.ou)
+          , gs = (a.groups || []).map(g => GRP(g) ? GRP(g).n : '').join(' ');
+        return String(a.host).toLowerCase().includes(q)
+            || String(a.ip).includes(q)
+            || (a.ips || []).some(x => String(x && x.v || '').includes(q))
+            || String(a.own || '').toLowerCase().includes(q)
+            || String(a.unit || '').toLowerCase().includes(q)
+            || !!(o && String(o.n).toLowerCase().includes(q))
+            || !!(u && String(u.n).toLowerCase().includes(q))
+            || (a.tags || []).join(' ').toLowerCase().includes(q)
+            || gs.toLowerCase().includes(q)
+    })
 }
 function hostTbl(hs) {
     return tbl([{
@@ -87,14 +130,14 @@ function hostTbl(hs) {
             act: 'open-asset',
             id: h.id,
             i: 'eye',
-            tip: 'Открыть карточку актива',
+            tip: 'Открыть карточку устройства',
             v: 'gh',
             sz: 'sm'
         })])
     }
     ))
 }
-/* Строки реестра активов: счётчики служб/нарушений и сортировка S.tsort.assets */
+/* Строки реестра устройств: счётчики служб/нарушений и сортировка S.tsort.assets */
 function astRows() {
     const rs = fAst().map(a => ({
         id: a.id,
@@ -115,10 +158,20 @@ function astRows() {
             return a.host;
         if (k === 'ip')
             return a.ip;
+        if (k === 'sub')
+            return SUBS[subOf(a)].l;
         if (k === 'os')
             return a.os;
         if (k === 'crit')
             return Object.keys(CRIT).indexOf(a.crit);
+        if (k === 'ou')
+            return ORG(a.ou) ? ORG(a.ou).n : String(a.unit || '');
+        if (k === 'grp')
+            return (a.groups || []).length;
+        if (k === 'tags')
+            return (a.tags || []).join(',');
+        if (k === 'col')
+            return COLN(a.col) ? COLN(a.col).n : '';
         if (k === 'bp')
             return BP(a.bp) ? BP(a.bp).n : '';
         if (k === 'ok')
@@ -140,21 +193,24 @@ function astRows() {
     }
     )
 }
-/* Экспорт отфильтрованного реестра активов в CSV */
+/* Экспорт отфильтрованного реестра устройств в CSV */
 function assetCsv() {
     return {
         name: 'efros-assets.csv',
-        unit: 'активов',
-        head: ['host', 'ip', 'os', 'criticality', 'owner', 'unit', 'network', 'services', 'findings', 'bp', 'okii', 'is', 'edr', 'source', 'seen'],
+        unit: 'устройств',
+        head: ['host', 'subtype', 'ip', 'os', 'criticality', 'owner', 'organization', 'subdivision', 'groups', 'tags', 'collector', 'protocol', 'network', 'services', 'findings', 'bp', 'okii', 'is', 'edr', 'source', 'seen'],
         rows: () => astRows(),
         row: r => {
             const a = r.a
-              , n = NT(a.net);
-            return [a.host, a.ip, a.os, CRIT[a.crit].l, a.own, a.unit, n ? n.n : '', r.sv.length, r.f.length, BP(a.bp).n, OK(a.ok).n, IS(a.is).n, a.edr ? 'yes' : 'no', SRC[a.src].l, a.seen]
+              , n = NT(a.net)
+              , o = ORG(a.org)
+              , u = ORG(a.ou)
+              , c = COLN(a.col);
+            return [a.host, SUBS[subOf(a)].l, a.ip, a.os, CRIT[a.crit].l, a.own, o ? o.n : '', u ? u.n : a.unit, (a.groups || []).map(g => GRP(g) ? GRP(g).n : g).join('; '), (a.tags || []).join('; '), c ? c.n : '', (CONNP[a.conn.p] || {}).l || '', n ? n.n : '', r.sv.length, r.f.length, BP(a.bp).n, OK(a.ok).n, IS(a.is).n, a.edr ? 'yes' : 'no', SRC[a.src].l, a.seen]
         }
     }
 }
-/* Колонки реестра активов (DS 4.10, эталон asset.html): одна колонка — одна сущность */
+/* Колонки реестра устройств (DS 4.10, эталон asset.html): одна колонка — одна сущность */
 function assetCols() {
     return [{
         k: 'host',
@@ -171,17 +227,58 @@ function assetCols() {
         s: 'ip',
         cell: r => '<span class="mono">' + H(r.a.ip) + '</span>'
     }, {
+        k: 'sub',
+        l: 'Тип устройства',
+        w: 150,
+        s: 'sub',
+        cell: r => chip(SUB(r.a).c, SUB(r.a).l, SUB(r.a).i)
+    }, {
         k: 'os',
         l: 'ОС',
         w: 80,
         s: 'os',
-        cell: r => osb(r.a.os)
+        cell: r => osbOf(r.a)
     }, {
         k: 'crit',
         l: 'Критичность',
         w: 132,
         s: 'crit',
         cell: r => chip(CRIT[r.a.crit].c, CRIT[r.a.crit].l)
+    }, {
+        k: 'ou',
+        l: 'Подразделение-владелец',
+        w: 190,
+        s: 'ou',
+        cell: r => {
+            const u = ORG(r.a.ou);
+            return u ? tlClip(H(u.n), 180) : '<span class="dim">' + H(r.a.unit || '—') + '</span>'
+        }
+    }, {
+        k: 'grp',
+        l: 'Группы',
+        w: 170,
+        s: 'grp',
+        cell: r => {
+            const g = (r.a.groups || []).map(x => GRP(x) ? GRP(x).n : x);
+            return g.length ? chip(C.ind, g.length > 1 ? g.length + ' группы' : g[0]) : '<span class="dim">—</span>'
+        }
+    }, {
+        k: 'tags',
+        l: 'Теги',
+        w: 150,
+        off: true,
+        s: 'tags',
+        cell: r => (r.a.tags || []).length ? (r.a.tags || []).map(t => '<span class="pill">' + H(t) + '</span>').join(' ') : '<span class="dim">—</span>'
+    }, {
+        k: 'col',
+        l: 'Узел сбора',
+        w: 150,
+        off: true,
+        s: 'col',
+        cell: r => {
+            const c = COLN(r.a.col);
+            return c ? tlClip(H(c.n), 140) : '<span class="dim">—</span>'
+        }
     }, {
         k: 'bp',
         l: 'Бизнес-процессы',
@@ -242,21 +339,21 @@ function assetCols() {
             act: 'open-asset',
             id: r.a.id,
             i: 'eye',
-            tip: 'Открыть карточку актива',
+            tip: 'Открыть карточку устройства',
             v: 'gh',
             sz: 'sm'
         }) + B({
             act: 'edit-asset',
             id: r.a.id,
             i: 'edit',
-            tip: 'Редактировать актив',
+            tip: 'Редактировать устройство',
             v: 'gh',
             sz: 'sm'
         }) + B({
             act: 'del-asset',
             id: r.a.id,
             i: 'trash',
-            tip: 'Удалить актив',
+            tip: 'Удалить устройство',
             v: 'gh',
             sz: 'sm'
         }) + '</div>'
@@ -276,12 +373,12 @@ function pAssets() {
         create: {
             act: 'new-asset',
             i: 'plus',
-            tip: 'Создать актив',
+            tip: 'Создать устройство',
             key: 'N'
         }
     };
     TLC.assets = cfg;
-    const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('server', 20) + 'Активы</h1><p>Узел — точка сборки контекста: модель КИИ сверху, службы и ПО внутри, сеть и устройство снизу.</p></div><div class="sp"></div><div class="ibgrp">' + B({
+    const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('server', 20) + 'Устройства</h1><p>Узел — точка сборки контекста: модель КИИ сверху, службы и ПО внутри, сеть и устройство снизу.</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'vm',
         id: 'assets',
         i: 'grid',
@@ -298,7 +395,7 @@ function pAssets() {
     }) + '</div>' + (v === 'table' ? tlBar(cfg) : '<div class="ibgrp">' + B({
         act: 'new-asset',
         i: 'plus',
-        tip: 'Создать актив',
+        tip: 'Создать устройство',
         v: 'pri',
         key: 'N'
     }) + '</div>') + '</div>';
@@ -310,18 +407,18 @@ function pAssets() {
           , n = NT(a.net)
           , d = n ? devOfNet(n.id) : null
           , fr = r.h < 24 ? C.ok : r.h < 72 ? C.warn : C.bad;
-        return '<div class="pnl" style="margin:0"><div class="pnl-h" style="cursor:pointer" data-act="open-asset" data-id="' + a.id + '">' + osb(a.os) + '<h3 class="mono" style="font-size:13px">' + H(a.host) + '</h3><div class="sp"></div>' + chip(CRIT[a.crit].c, CRIT[a.crit].l) + '</div><div class="pnl-b">' + '<div style="display:flex;gap:15px;margin-bottom:11px;flex-wrap:wrap"><div><div class="kl">Службы</div><div style="font-size:20px;font-weight:700;color:' + CH.ind + '">' + r.sv.length + '</div></div><div><div class="kl">Запущено</div><div style="font-size:20px;font-weight:700;color:' + CH.ok + '">' + r.sv.filter(s => s.st === 'running').length + '</div></div><div><div class="kl">Нарушения</div><div style="font-size:20px;font-weight:700;color:' + (r.f.length ? CH.bad : CH.ok) + '">' + r.f.length + '</div></div><div style="flex:1"></div><div style="text-align:right"><div class="kl">Макс. риск</div>' + ring(Math.max.apply(null, r.sv.map(s => s.risk).concat([0])), 40) + '</div></div>' + desc([row('Адрес / ОС', '<span class="mono">' + H(a.ip) + '</span> · ' + H(a.osn)), row('Владелец', H(a.own) + ' <span class="dim">· ' + H(a.unit) + '</span>'), lf('Бизнес-процесс', [LK('bp', a.bp, BP(a.bp).n)]), lf('ОКИИ', [LK('ok', a.ok, OK(a.ok).n, 'КЗ ' + OK(a.ok).cat)]), lf('Информационная система', [LK('is', a.is, IS(a.is).n)]), lf('Сеть', [n ? LK('net', n.id, n.n, n.cidr) : null]), lf('Шлюз / устройство', [d ? LK('dev', d.id, d.n, d.role) : null]), row('Покрытие EDR', a.edr ? chip(C.ok, 'Агент активен', 'check') : chip(C.bad, 'Не покрыт', 'warn')), row('Актуальность', chip(fr, rel(a.seen) + ' назад', 'clock') + ' <span class="dim">' + H(SRC[a.src].l) + '</span>')]) + '<div class="ibgrp" style="margin-top:11px">' + B({
+        return '<div class="pnl" style="margin:0"><div class="pnl-h" style="cursor:pointer" data-act="open-asset" data-id="' + a.id + '">' + osbOf(a) + '<h3 class="mono" style="font-size:13px">' + H(a.host) + '</h3><div class="sp"></div>' + chip(CRIT[a.crit].c, CRIT[a.crit].l) + '</div><div class="pnl-b">' + '<div style="display:flex;gap:15px;margin-bottom:11px;flex-wrap:wrap"><div><div class="kl">Службы</div><div style="font-size:20px;font-weight:700;color:' + CH.ind + '">' + r.sv.length + '</div></div><div><div class="kl">Запущено</div><div style="font-size:20px;font-weight:700;color:' + CH.ok + '">' + r.sv.filter(s => s.st === 'running').length + '</div></div><div><div class="kl">Нарушения</div><div style="font-size:20px;font-weight:700;color:' + (r.f.length ? CH.bad : CH.ok) + '">' + r.f.length + '</div></div><div style="flex:1"></div><div style="text-align:right"><div class="kl">Макс. риск</div>' + ring(Math.max.apply(null, r.sv.map(s => s.risk).concat([0])), 40) + '</div></div>' + desc([row('Тип устройства', chip(SUB(a).c, SUB(a).l, SUB(a).i)), row('Адрес / ОС', '<span class="mono">' + H(a.ip) + '</span> · ' + H(a.osn)), row('Владелец', H(a.own) + ' <span class="dim">· ' + H(a.unit) + '</span>'), lf('Бизнес-процесс', [LK('bp', a.bp, BP(a.bp).n)]), lf('ОКИИ', [LK('ok', a.ok, OK(a.ok).n, 'КЗ ' + OK(a.ok).cat)]), lf('Информационная система', [LK('is', a.is, IS(a.is).n)]), lf('Сеть', [n ? LK('net', n.id, n.n, n.cidr) : null]), lf('Шлюз / устройство', [d ? LK('dev', d.id, d.n, d.role) : null]), row('Покрытие EDR', a.edr ? chip(C.ok, 'Агент активен', 'check') : chip(C.bad, 'Не покрыт', 'warn')), row('Актуальность', chip(fr, rel(a.seen) + ' назад', 'clock') + ' <span class="dim">' + H(SRC[a.src].l) + '</span>')]) + '<div class="ibgrp" style="margin-top:11px">' + B({
             act: 'open-asset',
             id: a.id,
             i: 'eye',
-            tip: 'Открыть карточку актива',
+            tip: 'Открыть карточку устройства',
             v: 'gh',
             sz: 'sm'
         }) + B({
             act: 'edit-asset',
             id: a.id,
             i: 'edit',
-            tip: 'Редактировать актив',
+            tip: 'Редактировать устройство',
             v: 'gh',
             sz: 'sm'
         }) + B({
@@ -342,68 +439,81 @@ function pAssets() {
             act: 'del-asset',
             id: a.id,
             i: 'trash',
-            tip: 'Удалить актив',
+            tip: 'Удалить устройство',
             v: 'gh',
             sz: 'sm'
         }) + '</div></div></div>'
     }
     ).join('') + '</div>'
 }
+/* Бейдж платформы: у сетевого оборудования платформа не применима — выводится «NOS» */
+const osbOf = a => subOf(a) === 'network_device' ? chip(C.cyan, 'NOS') : osb(a.os);
+/* Значение связи в карточке (DS 4.8): нет значений — «—», одно — ссылка, 2+ — счётчик .cntb */
+function relVal(kind, ids, o) {
+    const l = (ids || []).filter(Boolean)
+      , m = RELK[kind];
+    if (!l.length)
+        return '<span class="dim">—</span>';
+    if (l.length > 1)
+        return cntBtn(kind, l, o);
+    const x = m && m.get(l[0]);
+    return x ? LK(kind, l[0], m.nm(x), m.sub(x)) : '<span class="dim">—</span>'
+}
 function pAsset() {
     const a = A(S.pid);
     if (!a)
-        return '<div class="ph"><div>' + bc() + '<h1>Актив не найден</h1></div></div>';
-    const sv = S.svc.filter(s => s.a === a.id)
+        return '<div class="ph"><div>' + bc() + '<h1>Устройство не найдено</h1></div></div>';
+    const sub = subOf(a)
+      , SB = SUB(a)
+      , netDev = sub === 'network_device'
+      , sv = S.svc.filter(s => s.a === a.id)
       , sw = S.sw.filter(x => x.a === a.id)
       , f = openF().filter(x => x.a === a.id)
-      , chk = S.chk.filter(c => c.a === a.id);
+      , chk = S.chk.filter(c => c.a === a.id)
+      , vuln = sw.filter(w => w.cve)
+      , crit = vuln.filter(w => Number(w.cvss) >= 9)
+      , fail = chk.filter(c => c.res === 'fail');
     const ports = {};
     sv.forEach(s => s.ports.forEach(p => {
         (ports[p] = ports[p] || []).push(s)
     }
     ));
     const n = NT(a.net)
-      , d = n ? devOfNet(n.id) : null
-      , iface = d && n ? ifOf(d.id, n.id) : null
+      , d = netDev ? DV(a.dev) : (n ? devOfNet(n.id) : null)
+      , dnIds = d ? uniq(netsOfDev(d.id).map(x => x.id)) : []
+      , dh = dnIds.reduce( (acc, id) => acc.concat(hOfNet(id)), []).filter(x => x.id !== a.id)
       , h = (Date.now() - new Date(a.seen)) / 36e5;
-    const T = [{
-        k: 'services',
-        l: 'Службы ОС',
-        i: 'layers',
-        c: sv.length
-    }, {
-        k: 'ports',
-        l: 'Сетевые службы',
-        i: 'port',
-        c: Object.keys(ports).length
-    }, {
-        k: 'software',
-        l: 'ПО',
-        i: 'db',
-        c: sw.length
-    }, {
-        k: 'findings',
-        l: 'Нарушения',
-        i: 'shield',
-        c: f.length
-    }, {
-        k: 'compliance',
-        l: 'Комплаенс',
-        i: 'check'
-    }, {
-        k: 'network',
-        l: 'Сетевой контекст',
-        i: 'net'
-    }, {
-        k: 'kii',
-        l: 'Модель КИИ',
-        i: 'branch'
-    }];
-    const ov = desc([row('Имя узла', '<span class="mono">' + H(a.host) + '</span>'), row('IP-адрес', '<span class="mono">' + H(a.ip) + '</span>'), row('Платформа', osb(a.os) + ' ' + H(a.osn)), row('Критичность', chip(CRIT[a.crit].c, CRIT[a.crit].l)), row('Владелец', H(a.own) + ' · ' + H(a.unit)), lf('Бизнес-процесс', [LK('bp', a.bp, BP(a.bp).n)]), lf('ОКИИ', [LK('ok', a.ok, OK(a.ok).n, 'КЗ ' + OK(a.ok).cat)]), lf('Информационная система', [LK('is', a.is, IS(a.is).n)]), lf('Сеть', [n ? LK('net', n.id, n.n, n.cidr) : null]), lf('Шлюз / устройство', [d ? LK('dev', d.id, d.n, d.role) : null]), row('Покрытие EDR', a.edr ? chip(C.ok, 'Агент активен', 'check') : chip(C.bad, 'Не покрыт', 'warn')), row('Источник / актуальность', chip(SRC[a.src].c, SRC[a.src].l) + ' ' + chip(h < 24 ? C.ok : h < 72 ? C.warn : C.bad, rel(a.seen) + ' назад'))]) + '<div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px">' + [['Служб', sv.length, CH.ind], ['Запущено', sv.filter(s => s.st === 'running').length, CH.ok], ['Портов', Object.keys(ports).length, CH.cyan], ['Нарушений', f.length, f.length ? CH.bad : CH.ok]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>';
+    /* Вкладки карточки: состав, подписи и применимость по подтипу — из схемы устройства
+       (DEVICE_TABS); счётчики разделов считаются по связанным коллекциям */
+    const CNT = {
+        cfg: sw.length + Object.keys(ports).length,
+        net: d ? d.if.length : 0,
+        svc: sv.length,
+        vuln: vuln.length,
+        aud: fail.length
+    };
+    const T = DEVICE_TABS.filter(x => !x.sub || x.sub.indexOf(sub) > -1).map(x => CNT[x.k] != null ? Object.assign({}, x, {
+        c: CNT[x.k]
+    }) : Object.assign({}, x));
+    const tab = T.some(x => x.k === S.tab) ? S.tab : 'ov';
+    const org = ORG(a.org)
+      , ou = ORG(a.ou);
+    /* Общая информация: разделы, поля, форматы и инлайн-редактирование — по схеме
+       устройства (js/schema/device-schema.js + js/schema/render.js) */
+    const ov = dForm('ov', a)
+        + '<div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px">'
+        + [['Критических CVE', crit.length, crit.length ? CH.bad : CH.ok],
+           ['Провалено проверок', fail.length, fail.length ? CH.warn : CH.ok],
+           ['Служб запущено', sv.filter(s => s.st === 'running').length + ' / ' + sv.length, CH.ind],
+           ['Нарушений', f.length, f.length ? CH.bad : CH.ok]]
+            .map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('')
+        + '</div>';
+    const keys = Object.keys(ports).sort( (x, y) => x - y);
     let body;
-    if (S.tab === 'ports') {
-        const keys = Object.keys(ports).sort( (x, y) => x - y);
-        body = '<div class="al i">' + ic('port', 16) + '<div><b>Сетевая служба ≠ служба ОС</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой. Достоверность определяется источником сбора.</div></div>' + (keys.length ? tbl([{
+    if (tab === 'ov')
+        body = ov;
+    else if (tab === 'cfg')
+        body = '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>' + '<div class="sect">Сетевые порты</div>' + (keys.length ? tbl([{
             l: 'Порт',
             w: 84
         }, {
@@ -420,9 +530,7 @@ function pAsset() {
             const s = ports[p][0];
             return tr('open-svc', s.id, ['<span class="pill">' + p + '</span>', '<span class="mono">TCP</span>', LK('svc', s.id, s.n), '<span class="mono trunc">' + H(s.bin.split('/').pop().split('\\').pop()) + '</span>', chip(s.conf === 'confirmed' ? C.ok : C.warn, s.conf === 'confirmed' ? 'Подтверждено' : 'По баннеру')])
         }
-        )) : empty('Открытых портов нет'))
-    } else if (S.tab === 'software')
-        body = sw.length ? tbl([{
+        )) : empty('Открытых портов нет')) + '<div class="sect">Установленное ПО</div>' + (sw.length ? tbl([{
             l: 'Пакет'
         }, {
             l: 'Версия',
@@ -442,29 +550,34 @@ function pAsset() {
             const s = S.svc.find(z => z.sw === w.id);
             return tr(s ? 'open-svc' : '', s ? s.id : '', ['<span class="mono">' + H(w.n) + '</span>', '<span class="mono">' + H(w.v) + '</span>', H(w.vd), w.cve ? LK('cve', w.cve, w.cve) : '<span class="dim">—</span>', '<span class="mono">' + (w.cvss || '—') + '</span>', s ? LK('svc', s.id, s.n) : '<span class="dim">не запущено</span>'])
         }
-        )) : empty('ПО не сопоставлено');
-    else if (S.tab === 'findings')
-        body = findList(f);
-    else if (S.tab === 'compliance') {
-        const agg = CMPS.map(c => {
-            const all = chk.filter(z => z.cmp === c.id)
-              , bad = all.filter(z => z.res === 'fail').length;
-            return {
-                c: c,
-                t: all.length,
-                bad: bad
-            }
+        )) : empty('ПО не сопоставлено'));
+    else if (tab === 'net')
+        body = d ? '<div class="al i">' + ic('rtr', 16) + '<div><b>Сетевое оборудование устройства</b>Устройство привязано к оборудованию явно (поле «Сетевое оборудование»): интерфейсы и сети, которые оно обслуживает.</div></div>' + desc([row('Устройство', LK('dev', d.id, d.n, d.role)), row('Модель', H(d.v) + ' ' + H(d.m)), row('ОС / прошивка', '<span class="mono">' + H(d.os) + '</span>'), row('IP управления', '<span class="mono">' + H(d.ip) + '</span>'), row('Сегмент', H(d.seg)), row('Метод управления', '<span class="mono">' + H(d.mg.toUpperCase()) + '</span>'), row('Обслуживаемые сети', dnIds.length ? dnIds.map(x => LK('net', x, NT(x).n, NT(x).cidr)).join(' ') : '<span class="dim">—</span>')]) + '<div class="sect">Интерфейсы устройства</div>' + tbl([{
+            l: 'Интерфейс'
+        }, {
+            l: 'IP',
+            w: 112
+        }, {
+            l: 'CIDR',
+            w: 126
+        }, {
+            l: 'VLAN',
+            w: 62
+        }, {
+            l: 'Зона',
+            w: 110
+        }, {
+            l: 'Статус',
+            w: 84
+        }, {
+            l: 'Хостов',
+            w: 74
+        }], d.if.map(i => {
+            const x = NETS.find(z => z.cidr === i.cidr);
+            return tr(x ? 'open-net' : '', x ? x.id : '', ['<span class="mono">' + H(i.n) + '</span>', '<span class="mono">' + H(i.ip) + '</span>', '<span class="mono">' + H(i.cidr) + '</span>', '<span class="mono">' + i.vlan + '</span>', chip(zc(i.z), i.z), '<span class="st" style="background:' + (i.st === 'up' ? C.ok : C.bad) + '"></span>' + H(i.st), '<b class="mono" style="color:' + CH.cyan + '">' + (x ? hOfNet(x.id).length : 0) + '</b>'])
         }
-        ).filter(x => x.t);
-        body = agg.length ? agg.map(x => '<div class="rule ' + (x.bad ? 'hit' : 'ok') + '"><div class="rh"><span style="color:' + (x.bad ? C.bad : C.ok) + '">' + ic(x.bad ? 'xc' : 'check', 15) + '</span><b>' + H(x.c.n) + '</b><span class="mono" style="font-size:11px;color:var(--link)">' + x.c.id + '</span><div class="sp"></div>' + chip(x.bad ? C.bad : C.ok, x.bad ? x.bad + ' наруш.' : 'OK') + '</div><div style="font-size:11px;color:var(--label)">' + H(x.c.norm) + ' · проверено объектов: ' + x.t + '</div></div>').join('') : empty('Проверки не применимы')
-    } else if (S.tab === 'network')
-        body = '<div class="al i">' + ic('net', 16) + '<div><b>Сетевой контекст актива</b>Узел размещён в сети, которая маршрутизируется сетевым устройством.</div></div>' + desc([lf('Сеть', [n ? LK('net', n.id, n.n, n.cidr) : null]), lf('Шлюз / устройство', [d ? LK('dev', d.id, d.n, d.role) : null]), row('Интерфейс устройства', iface ? '<span class="mono">' + H(iface.n) + '</span> · <span class="mono">' + H(iface.ip) + '</span> <span class="st" style="background:' + (iface.st === 'up' ? C.ok : C.bad) + '"></span>' + H(iface.st) : '—'), row('Зона безопасности', n ? chip(zc(n.z), n.z) : '—'), row('IP узла', '<span class="mono">' + H(a.ip) + '</span>')]) + '<div class="sect">Другие узлы в этой сети</div>' + (n ? hostTbl(hOfNet(n.id).filter(x => x.id !== a.id)) : empty('Сеть не определена'));
-    else if (S.tab === 'kii') {
-        const b = BP(a.bp)
-          , o = OK(a.ok)
-          , i = IS(a.is);
-        body = '<div class="al i">' + ic('branch', 16) + '<div><b>Положение в модели КИИ</b>Иерархия связей от бизнес-процесса до сетевого устройства.</div></div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Активов в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
-    } else
+        )) + '<div class="sect">Другие устройства в обслуживаемых сетях</div>' + (dh.length ? hostTbl(dh) : empty('Устройство не обслуживает сети')) : empty('Устройство не привязано', 'Укажите сетевое оборудование в карточке устройства (кнопка «Редактировать»)');
+    else if (tab === 'svc')
         body = tbl([{
             l: 'Risk',
             w: 52
@@ -497,11 +610,58 @@ function pAsset() {
             })])
         }
         ));
-    return '<div class="ph"><div>' + bc() + '<h1>' + ic('server', 20) + '<span class="mono">' + H(a.host) + '</span></h1><p>' + H(a.ip) + ' · ' + H(a.osn) + ' · ' + H(a.own) + '</p></div><div class="sp"></div><div class="ibgrp">' + B({
+    else if (tab === 'vuln')
+        body = '<div class="al ' + (crit.length ? 'd' : 'i') + '">' + ic('bug', 16) + '<div><b>Уязвимость привязана к версии ПО, а не к открытому порту</b>CVE сопоставляется с установленным пакетом конкретной версии. Критических (CVSS ≥ 9.0): ' + crit.length + ' из ' + vuln.length + '.</div></div>' + (vuln.length ? tbl([{
+            l: 'Уязвимость',
+            w: 174
+        }, {
+            l: 'CVSS',
+            w: 74
+        }, {
+            l: 'EPSS',
+            w: 74
+        }, {
+            l: 'Пакет'
+        }, {
+            l: 'Версия',
+            w: 120
+        }, {
+            l: 'Служба'
+        }], vuln.slice().sort( (x, y) => y.cvss - x.cvss).map(w => {
+            const s = S.svc.find(z => z.sw === w.id);
+            return tr(s ? 'open-svc' : '', s ? s.id : '', [LK('cve', w.cve, w.cve), '<b class="mono" style="color:' + (w.cvss >= 9 ? C.bad : w.cvss >= 7 ? C.orange : C.yellow) + '">' + Number(w.cvss).toFixed(1) + '</b>', '<span class="mono">' + Number(w.epss).toFixed(2) + '</span>', '<span class="mono">' + H(w.n) + '</span>', '<span class="mono">' + H(w.v) + '</span>', s ? LK('svc', s.id, s.n) : '<span class="dim">не запущено</span>'])
+        }
+        )) : empty('Уязвимостей не найдено', 'Для установленного ПО CVE не сопоставлены'));
+    else if (tab === 'aud') {
+        const agg = CMPS.map(c => {
+            const all = chk.filter(z => z.cmp === c.id)
+              , bad = all.filter(z => z.res === 'fail').length;
+            return {
+                c: c,
+                t: all.length,
+                bad: bad
+            }
+        }
+        ).filter(x => x.t);
+        body = (agg.length ? agg.map(x => '<div class="rule ' + (x.bad ? 'hit' : 'ok') + '"><div class="rh"><span style="color:' + (x.bad ? C.bad : C.ok) + '">' + ic(x.bad ? 'xc' : 'check', 15) + '</span><b>' + H(x.c.n) + '</b><span class="mono" style="font-size:11px;color:var(--link)">' + x.c.id + '</span><div class="sp"></div>' + chip(x.bad ? C.bad : C.ok, x.bad ? x.bad + ' наруш.' : 'OK') + '</div><div style="font-size:11px;color:var(--label)">' + H(x.c.norm) + ' · проверено объектов: ' + x.t + '</div></div>').join('') : empty('Проверки не применимы')) + '<div class="sect">Нарушения по устройству</div>' + findList(f)
+    }
+    else {
+        const b = BP(a.bp)
+          , o = OK(a.ok)
+          , i = IS(a.is);
+        const dup = dFindDuplicates(a)
+          , dupIds = uniq(dup.reduce( (acc, x) => acc.concat(x.ids), []));
+        body = '<div class="al i">' + ic('link', 16) + '<div><b>Связи устройства</b>Модель КИИ, сетевой контекст, установленное ПО и результаты проверок. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc(dRefRows(a).concat([row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id))), row('Дубликаты в реестре', dupIds.length ? '<div class="lf">' + dupIds.map(x => {
+            const o2 = A(x);
+            return LK('asset', x, o2 ? o2.host : x, dup.filter(z => z.ids.indexOf(x) > -1).map(z => z.v).join(', '))
+        }
+        ).join('') + '</div>' : '<span class="dim">—</span>', dupIds.length ? 'совпадения по имени узла, адресам или инвентарному номеру' : '')])) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Устройств в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
+    }
+    return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + ' · ' + H(ou ? ou.n : a.own) + (org ? ' · ' + H(org.n) : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'edit-asset',
         id: a.id,
         i: 'edit',
-        tip: 'Редактировать актив',
+        tip: 'Редактировать устройство',
         v: 'gh',
         key: 'E'
     }) + B({
@@ -526,8 +686,8 @@ function pAsset() {
         act: 'del-asset',
         id: a.id,
         i: 'trash',
-        tip: 'Удалить актив',
+        tip: 'Удалить устройство',
         v: 'dgr',
         key: 'Del'
-    }) + '</div></div><div class="pnl"><div class="pnl-b">' + ov + '</div></div><div class="pnl"><div class="pnl-b">' + tabs(T, S.tab) + body + '</div></div>'
+    }) + '</div></div><div class="pnl"><div class="pnl-b">' + tabs(T, tab) + body + '</div></div>'
 }

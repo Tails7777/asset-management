@@ -23,6 +23,10 @@ const DSIM = {
                     v: 'ALL',
                     mg: 'ALL'
                 };
+                /* Нормализация записи устройства (dNorm) — js/schema/validators.js:
+                   значения по умолчанию, КЦД, мультизначные IP/MAC/DNS, сбор данных,
+                   жизненный цикл, атрибуты, версия схемы и происхождение записи.
+                   astNorm — прежнее имя нормализации, сохранено как обёртка над dNorm. */
                 let S = {
                     page: 'dash',
                     pid: null,
@@ -47,7 +51,13 @@ const DSIM = {
                     tl: {},
                     tsel: {},
                     tsort: {},
-                    assets: AST.map(x => ({
+                    assets: AST.map(x => astNorm({
+                        ...x
+                    })),
+                    orgs: ORGS.map(x => ({
+                        ...x
+                    })),
+                    grps: GRPS.map(x => ({
                         ...x
                     })),
                     svc: seedSvc(),
@@ -62,6 +72,9 @@ const DSIM = {
                     wl: {},
                     modal: null,
                     rel: null,
+                    ed: null,
+                    lastErrors: [],
+                    mvi: {},
                     nav: false,
                     sim: {
                         ...DSIM
@@ -86,11 +99,14 @@ const DSIM = {
                 function save() {
                     try {
                         localStorage.setItem(KEY, JSON.stringify({
+                            schemaVersion: DEVICE_SCHEMA_VERSION,
                             tasks: S.tasks,
                             acc: S.acc,
                             exc: S.exc,
                             wl: S.wl,
-                            assets: S.assets,
+                            assets: DeviceRepo.serialize(S.assets),
+                            orgs: S.orgs,
+                            grps: S.grps,
                             svc: S.svc,
                             tl: S.tl
                         }))
@@ -106,8 +122,14 @@ const DSIM = {
                                 S[k] = p[k]
                         }
                         );
-                        if (p.assets && p.assets.length)
-                            S.assets = p.assets;
+                        if (p.assets && p.assets.length) {
+                            /* миграция: подтип, происхождение записи, версия схемы, значения по умолчанию */
+                            S.assets = DeviceRepo.migrate(p).devices
+                        }
+                        if (p.orgs && p.orgs.length)
+                            S.orgs = p.orgs;
+                        if (p.grps && p.grps.length)
+                            S.grps = p.grps;
                         if (p.tl && typeof p.tl === 'object')
                             S.tl = p.tl;
                         /* миграция: прежние общие представления (объект фильтров) → теги списка services */
@@ -137,7 +159,21 @@ const DSIM = {
                   , OK = id => OKS.find(x => x.id === id)
                   , IS = id => ISS.find(x => x.id === id)
                   , NT = id => NETS.find(x => x.id === id)
-                  , DV = id => DEVS.find(x => x.id === id);
+                  , DV = id => DEVS.find(x => x.id === id)
+                  , ORG = id => S.orgs.find(x => x.id === id)
+                  , GRP = id => S.grps.find(x => x.id === id)
+                  , COLN = id => COLS.find(x => x.id === id);
+                const orgKids = id => S.orgs.filter(x => x.p === id)
+                  , orgPath = o => {
+                    const out = [];
+                    let c = o;
+                    while (c) {
+                        out.unshift(c.n);
+                        c = c.p ? ORG(c.p) : null
+                    }
+                    return out
+                }
+                  , hOfOrg = id => S.assets.filter(a => a.org === id || a.ou === id);
                 const openF = () => S.find.filter(f => !f.acc && !f.exc);
                 const isOfOk = o => ISS.filter(i => i.ok === o)
                   , okOfBp = b => OKS.filter(o => o.bp === b);

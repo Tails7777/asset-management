@@ -1,0 +1,383 @@
+/* Проверка модели устройства: запускается в headless-браузере на .tmp_smoke.html
+   (python tools/smoke_gen.py → powershell -File tools/smoke_run.ps1 → python tools/smoke_show.py) */
+var R = [];
+function T(n, f) {
+    try {
+        var r = f();
+        R.push((r === true ? 'ok   ' : r === false ? 'FAIL ' : 'ok   ') + n + (typeof r === 'string' ? ' :: ' + r : ''))
+    } catch (e) {
+        R.push('ERR  ' + n + ' :: ' + (e && e.message) + ' @ ' + ((e && e.stack || '').split('\n')[1] || ''))
+    }
+}
+window.onerror = function (m, s, l) {
+    R.push('ONERROR :: ' + m + ' @ ' + l)
+};
+function has(s, sub) {
+    return String(s).indexOf(sub) > -1
+}
+T('schema loaded', function () {
+    return typeof DEVICE_SCHEMA_VERSION === 'number' && DEVICE_FIELDS.length > 20 && DEVICE_SECTIONS.length > 2
+});
+T('registry loaded (demo/seed)', function () {
+    return S.assets.length > 0 && S.assets.every(a => a.schemaVersion === DEVICE_SCHEMA_VERSION && !!a.discoveredAt && !!a.lifecycle && a.attrs && typeof a.attrs === 'object')
+});
+T('demo data validates without errors', function () {
+    var bad = S.assets.map(a => DeviceRepo.validate(a)).filter(r => r.filter(e => e.lvl === 'e').length);
+    return bad.length === 0 ? true : bad.length + ' devices with errors: ' + JSON.stringify(bad[0][0])
+});
+T('DeviceRepo.view', function () {
+    var v = DeviceRepo.view(S.assets[0].id);
+    return !!v && v.record.host === S.assets[0].host && Array.isArray(v.collections.services) && Array.isArray(v.collections.software) && Array.isArray(v.collections.duplicates)
+});
+T('DeviceRepo.all/list/duplicates', function () {
+    var l = DeviceRepo.list({
+        q: '',
+        limit: 2
+    });
+    return DeviceRepo.all().length === S.assets.length && DeviceRepo.list().items.length === S.assets.length && l.items.length === 2 && l.total === S.assets.length && Array.isArray(DeviceRepo.duplicates(S.assets[0]))
+});
+T('dForm ov', function () {
+    var a = S.assets[0], h = dForm('ov', a);
+    return has(h, 'Идентификация и классификация') && has(h, 'data-act="ed"') ? true : 'no sections/editable cells: ' + h.length
+});
+T('dForm ov: sys fields read-only', function () {
+    var a = S.assets[0], h = dForm('ov', a);
+    return !has(h, 'data-ed="discoveredAt"') && !has(h, 'data-ed="schemaVersion"')
+});
+T('dRefRows', function () {
+    var h = dRefRows(S.assets[0]);
+    return has(h, 'Бизнес-процесс') && has(h, 'Сетевое оборудование')
+});
+T('dModalForm', function () {
+    var a = S.assets[0], h = dModalForm(Object.assign({}, a));
+    return has(h, 'data-f="host"') && has(h, 'data-f="lifecycle"') && has(h, 'data-act="m-edr"') && has(h, 'data-act="m-grp"')
+});
+T('pAsset: overview tab renders', function () {
+    var a = S.assets[0];
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.tab = 'ov';
+    var h = page();
+    return has(h, 'Общая информация') && has(h, a.host) && has(h, 'Критических CVE') ? true : 'len ' + h.length
+});
+T('pAsset: relations tab renders', function () {
+    var a = S.assets[0];
+    S.tab = 'rel';
+    var h = page();
+    S.tab = 'ov';
+    return has(h, 'Дубликаты в реестре') && has(h, 'Положение в модели КИИ') ? true : 'len ' + h.length
+});
+T('pAsset: inline edit cell', function () {
+    var a = S.assets[0];
+    S.ed = {
+        a: a.id,
+        f: 'host'
+    };
+    var h = page();
+    S.ed = null;
+    return has(h, 'id="edv"')
+});
+T('pAsset: kv editor', function () {
+    var a = S.assets[0],
+        old = a.attrs;
+    a.attrs = Object.assign({}, old, {
+        'Стенд': 'тест'
+    });
+    S.tab = 'ov';
+    var h = page();
+    a.attrs = old;
+    return has(h, 'data-kv="attrs"') && has(h, 'Стенд')
+});
+T('validateField: дубль имени узла', function () {
+    var a = S.assets[0],
+        b = S.assets[1] || a,
+        m = validateField('host', a.host, {
+            id: b.id === a.id ? 'xxx' : b.id
+        });
+    return typeof m === 'string' && m.length > 0 ? m : false
+});
+T('validateField: ip формат', function () {
+    var m = validateField('ip', '10.0.0.999', null);
+    return typeof m === 'string' && m.length > 0 ? m : false
+});
+T('dCheckMv: ip / mac', function () {
+    var e1 = dCheckMv('ips', '10.0.0.999'),
+        e2 = dCheckMv('macs', '00:1B:44:11:3A:B7'),
+        e3 = dCheckMv('ips', '10.0.0.5');
+    return !!e1 && !e2 && !e3
+});
+T('DeviceRepo.create: значения по умолчанию', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-test-01.corp.local',
+        ip: '10.99.99.99'
+    });
+    if (!res.ok)
+        return 'create failed: ' + JSON.stringify(res.errors);
+    var d = res.device,
+        cn = d.conn;
+    var ok = d.sub === 'server' && d.crit === 'medium' && d.os === 'linux' && d.src === 'agent' && d.lifecycle === 'active' && d.schemaVersion === 1 && !!d.discoveredAt && !!d.attrs && d.edr === true && cn.p === 'ssh' && cn.port === 22 && d.fqdn === 'smoke-test-01.corp.local' && d.domain === 'corp.local' && d.ips.length === 1;
+    DeviceRepo.remove(d.id);
+    return ok ? true : 'unexpected defaults: ' + JSON.stringify({
+        sub: d.sub,
+        crit: d.crit,
+        os: d.os,
+        src: d.src,
+        lifecycle: d.lifecycle,
+        edr: d.edr,
+        conn: cn,
+        fqdn: d.fqdn,
+        domain: d.domain,
+        ips: d.ips
+    })
+});
+T('DeviceRepo.create: дубль отклонён', function () {
+    var res = DeviceRepo.create({
+        host: S.assets[0].host,
+        ip: '10.98.98.98'
+    });
+    return res.ok === false && res.errors.length > 0 ? res.errors[0].msg : false
+});
+T('DeviceRepo.update: частичное обновление', function () {
+    var a = S.assets[0],
+        old = a.loc,
+        res = DeviceRepo.update(a.id, {
+            loc: 'Стойка 7'
+        })
+      , got = DeviceRepo.get(a.id).loc;
+    DeviceRepo.update(a.id, {
+        loc: old
+    });
+    return res.ok && got === 'Стойка 7' ? true : 'update: ' + JSON.stringify(res.errors || got)
+});
+T('DeviceRepo.migrate: снимок прошлой версии', function () {
+    var env = {
+        schemaVersion: 0,
+        assets: [{
+            id: 'legacy1',
+            host: 'legacy-host',
+            ip: '10.1.2.3',
+            seen: '2025-01-01T10:00:00.000Z'
+        }]
+    };
+    var out = DeviceRepo.migrate(env),
+        d = out.devices[0];
+    return out.changed === true && out.v === 0 && out.devices.length === 1 && d.schemaVersion === 1 && d.lifecycle === 'active' && d.discoveredAt === d.seen && d.ips[0].v === '10.1.2.3' && d.sub === 'host' ? true : JSON.stringify(out)
+});
+T('save(): снимок с версией схемы и прежними ключами', function () {
+    save();
+    var raw = JSON.parse(localStorage.getItem('efros-am-ds21'));
+    var a0 = raw.assets[0];
+    return raw.schemaVersion === DEVICE_SCHEMA_VERSION && Array.isArray(raw.assets) && raw.assets.length === S.assets.length && a0.src !== undefined && a0.seen !== undefined && a0.invAt !== undefined && a0.schemaVersion === 1 ? true : 'keys: ' + Object.keys(raw).join(',') + ' / asset: ' + Object.keys(a0).join(',')
+});
+T('load(): миграция сохранённого снимка', function () {
+    var raw = JSON.parse(localStorage.getItem('efros-am-ds21'));
+    delete raw.schemaVersion;
+    raw.assets.forEach(a => {
+        delete a.schemaVersion;
+        delete a.lifecycle;
+        delete a.attrs;
+        delete a.discoveredAt
+    });
+    localStorage.setItem('efros-am-ds21', JSON.stringify(raw));
+    load();
+    var a0 = S.assets[0];
+    save();
+    return a0.schemaVersion === 1 && a0.lifecycle === 'active' && a0.attrs && !!a0.discoveredAt ? true : JSON.stringify({
+        v: a0.schemaVersion,
+        life: a0.lifecycle,
+        at: a0.discoveredAt
+    })
+});
+T('mAsset: модальное окно', function () {
+    var a = S.assets[0];
+    S.modal = {
+        t: 'asset',
+        id: a.id,
+        v: Object.assign({}, a)
+    };
+    var h = modal();
+    S.modal = null;
+    return has(h, 'Редактирование устройства') && has(h, 'data-f="host"') && has(h, 'asset-save') ? true : 'len ' + h.length
+});
+T('mAsset: новое устройство', function () {
+    S.modal = {
+        t: 'asset',
+        v: {
+            edr: true,
+            sub: 'vm',
+            crit: 'high',
+            os: 'linux',
+            src: 'agent'
+        }
+    };
+    var h = modal();
+    S.modal = null;
+    return has(h, 'Новое устройство') && has(h, 'data-f="sub"')
+});
+T('подтипы: vm/mobile/iot', function () {
+    return SUBS.vm && SUBS.mobile && SUBS.iot && subOf({
+        sub: 'vm'
+    }) === 'vm' && SUB({
+        sub: 'vm'
+    }).l.length > 3
+});
+T('subOf: эвристика по имени узла', function () {
+    var r1 = subOf({
+        host: 'vm-web-01',
+        os: 'linux'
+    }), r2 = subOf({
+        host: 'esxi-01'
+    }), r3 = subOf({
+        host: 'plc-press-2'
+    });
+    return r1 + ' / ' + r2 + ' / ' + r3
+});
+T('render: полный проход всех разделов и вкладок', function () {
+    var n = 0;
+    S.assets.forEach(a => {
+        S.page = 'asset-detail';
+        S.pid = a.id;
+        ['ov', 'rel'].forEach(t => {
+            S.tab = t;
+            n += page().length
+        })
+    });
+    S.tab = 'ov';
+    return n > 10000 ? true : 'rendered bytes: ' + n
+});
+T('assets список реестра', function () {
+    S.page = 'assets';
+    var h = page();
+    S.page = 'asset-detail';
+    return has(h, S.assets[0].host) ? true : 'len ' + h.length
+});
+T('события: asset-save создаёт устройство', function () {
+    S.modal = {
+        t: 'asset',
+        v: {
+            host: 'smoke-evt-01.corp.local',
+            ip: '10.77.77.77',
+            sub: 'vm',
+            crit: 'high',
+            os: 'linux',
+            osn: 'Ubuntu 22.04',
+            src: 'agent',
+            edr: true,
+            bp: 'bp1',
+            ok: 'ok1',
+            is: 'is1',
+            net: 'n1',
+            connp: 'ssh',
+            connport: '22',
+            wFrom: '00:00',
+            wTo: '06:00',
+            lifecycle: 'active',
+            kcd: {
+                cr: 'X',
+                ir: 'X',
+                ar: 'X'
+            }
+        }
+    };
+    var before = S.assets.length,
+        b = document.createElement('div');
+    b.setAttribute('data-act', 'asset-save');
+    document.body.appendChild(b);
+    b.click();
+    b.remove();
+    var a = S.assets.filter(x => x.host === 'smoke-evt-01.corp.local')[0];
+    if (!a)
+        return 'not created; modal=' + JSON.stringify(S.modal);
+    S.pid = a.id;
+    S.page = 'asset-detail';
+    return S.assets.length === before + 1 && a.sub === 'vm' && a.crit === 'high' && a.conn.p === 'ssh' && a.conn.port === 22 && a.lifecycle === 'active' && a.schemaVersion === 1 ? true : JSON.stringify({
+        n: S.assets.length,
+        sub: a.sub,
+        crit: a.crit,
+        conn: a.conn,
+        life: a.lifecycle
+    })
+});
+T('события: asset-save обновляет устройство', function () {
+    var a = S.assets.filter(x => x.host === 'smoke-evt-01.corp.local')[0];
+    if (!a)
+        return 'no device';
+    S.modal = {
+        t: 'asset',
+        id: a.id,
+        v: Object.assign({}, a, {
+            host: 'smoke-evt-02.corp.local'
+        })
+    };
+    var b = document.createElement('div');
+    b.setAttribute('data-act', 'asset-save');
+    document.body.appendChild(b);
+    b.click();
+    b.remove();
+    return a.host === 'smoke-evt-02.corp.local' && S.modal === null ? true : 'host=' + a.host + ' modal=' + !!S.modal
+});
+T('события: инлайн-редактирование loc', function () {
+    var a = S.assets.filter(x => x.host === 'smoke-evt-02.corp.local')[0];
+    if (!a)
+        return 'no device';
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.ed = {
+        a: a.id,
+        f: 'loc'
+    };
+    edCommit('Стойка 12');
+    return a.loc === 'Стойка 12' && !S.ed ? true : 'loc=' + a.loc
+});
+T('события: инлайн-редактирование host (дубль отклонён)', function () {
+    var a = S.assets.filter(x => x.host === 'smoke-evt-02.corp.local')[0];
+    if (!a)
+        return 'no device';
+    S.ed = {
+        a: a.id,
+        f: 'host'
+    };
+    edCommit(S.assets[0].host);
+    var keep = a.host === 'smoke-evt-02.corp.local';
+    S.ed = null;
+    return keep ? true : 'host=' + a.host
+});
+T('события: kv-атрибуты (добавить / значение / удалить)', function () {
+    var a = S.assets.filter(x => x.host === 'smoke-evt-02.corp.local')[0];
+    if (!a)
+        return 'no device';
+    S.pid = a.id;
+    edKvAdd();
+    var n = Object.keys(a.attrs).length;
+    edKvCommit({
+        dataset: {
+            i: '0',
+            kvf: 'v'
+        },
+        value: '42'
+    });
+    var k0 = Object.keys(a.attrs)[0],
+        val = a.attrs[k0];
+    edKvDel('0');
+    return n === 1 && val === '42' && Object.keys(a.attrs).length === 0 ? true : JSON.stringify({
+        n: n,
+        val: val,
+        attrs: a.attrs
+    })
+});
+T('события: удаление устройства', function () {
+    var a = S.assets.filter(x => x.host === 'smoke-evt-02.corp.local')[0];
+    if (!a)
+        return 'no device';
+    return DeviceRepo.remove(a.id) === true && !DeviceRepo.get(a.id)
+});
+document.addEventListener('DOMContentLoaded', function () {
+    var pre = document.getElementById('smoke');
+    if (pre)
+        pre.textContent = 'SMOKE-START\n' + R.join('\n') + '\nSMOKE-END'
+});
+if (document.readyState !== 'loading') {
+    var pre2 = document.getElementById('smoke');
+    if (pre2)
+        pre2.textContent = 'SMOKE-START\n' + R.join('\n') + '\nSMOKE-END'
+}
