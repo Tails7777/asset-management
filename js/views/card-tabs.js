@@ -63,29 +63,11 @@ function ovTab(c) {
         + '</div>'
 }
 
-/* Вкладка «Конфигурация»: сетевые порты и установленное ПО */
+/* Вкладка «Конфигурация»: установленное ПО (порты — на вкладке svc с M4;
+   профиль сбора (секция collect) по blueprint §4.2 — отдельная микрозадача M15) */
 function cfgTab(c) {
-    const keys = c.keys
-      , ports = c.ports
-      , sw = c.sw;
-    return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>' + '<div class="sect">Сетевые порты</div>' + (keys.length ? tbl([{
-        l: 'Порт',
-        w: 84
-    }, {
-        l: 'Протокол',
-        w: 88
-    }, {
-        l: 'Предоставляется службой'
-    }, {
-        l: 'Бинарник'
-    }, {
-        l: 'Достоверность',
-        w: 136
-    }], keys.map(p => {
-        const s = ports[p][0];
-        return tr('open-svc', s.id, ['<span class="pill">' + p + '</span>', '<span class="mono">TCP</span>', LK('svc', s.id, s.n), '<span class="mono trunc">' + H(s.bin.split('/').pop().split('\\').pop()) + '</span>', chip(s.conf === 'confirmed' ? C.ok : C.warn, s.conf === 'confirmed' ? 'Подтверждено' : 'По баннеру')])
-    }
-    )) : empty('Открытых портов нет')) + '<div class="sect">Установленное ПО</div>' + (sw.length ? tbl([{
+    const sw = c.sw;
+    return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>' + '<div class="sect">Установленное ПО</div>' + (sw.length ? tbl([{
         l: 'Пакет'
     }, {
         l: 'Версия',
@@ -140,10 +122,30 @@ function netTab(c) {
     )) + '<div class="sect">Другие устройства в обслуживаемых сетях</div>' + (dh.length ? hostTbl(dh) : empty('Устройство не обслуживает сети')) : empty('Устройство не привязано', 'Укажите сетевое оборудование в карточке устройства (кнопка «Редактировать»)');
 }
 
-/* Вкладка «Службы и порты» */
+/* Вкладка «Службы и порты»: сетевые порты сверху, службы ОС ниже (blueprint §4.4) */
 function svcTab(c) {
-    const sv = c.sv;
-    return tbl([{
+    const sv = c.sv
+      , keys = c.keys
+      , ports = c.ports;
+    /* Протокол в данных не хранится (blueprint, Приложение Б1) — как в as-is, зашит TCP */
+    return '<div class="sect">Сетевые порты</div>' + (keys.length ? tbl([{
+        l: 'Порт',
+        w: 84
+    }, {
+        l: 'Протокол',
+        w: 88
+    }, {
+        l: 'Предоставляется службой'
+    }, {
+        l: 'Бинарник'
+    }, {
+        l: 'Достоверность',
+        w: 136
+    }], keys.map(p => {
+        const s = ports[p][0];
+        return tr('open-svc', s.id, ['<span class="pill">' + p + '</span>', '<span class="mono">TCP</span>', LK('svc', s.id, s.n), '<span class="mono trunc">' + H(s.bin.split('/').pop().split('\\').pop()) + '</span>', chip(s.conf === 'confirmed' ? C.ok : C.warn, s.conf === 'confirmed' ? 'Подтверждено' : 'По баннеру')])
+    }
+    )) : empty('Открытых портов нет')) + '<div class="sect">Службы ОС</div>' + (sv.length ? tbl([{
         l: 'Risk',
         w: 52
     }, {
@@ -174,7 +176,7 @@ function svcTab(c) {
             sz: 'sm'
         })])
     }
-    ));
+    )) : empty('Службы не обнаружены', 'Запустите сбор данных узла'));
 }
 
 /* Вкладка «Уязвимости и ПО» */
