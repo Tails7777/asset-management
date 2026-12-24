@@ -39,7 +39,8 @@ function deviceMigrate(p) {
             a.discoveredAt = a.seen || now();
             res.changed = true
         }
-        if (!a.lifecycle || !a.attrs || !a.schemaVersion)
+        /* attrs: канон — массив строк [{k, v, s}] (M7.1); legacy-объект {k: v} → миграция */
+        if (!a.lifecycle || !Array.isArray(a.attrs) || !a.schemaVersion)
             res.changed = true;
         a.schemaVersion = DEVICE_SCHEMA_VERSION;
         return dNorm(a)

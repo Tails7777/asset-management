@@ -171,9 +171,6 @@ document.addEventListener('click', e => {
     case 'ed-mv-del':
         edMvDel(id);
         break;
-    case 'ed-kv':
-        edKvSel(id);
-        break;
     case 'ed-kv-add':
         edKvAdd();
         break;
@@ -1077,6 +1074,10 @@ document.addEventListener('change', e => {
             edMvPick(el);
         else
             edMvCommit(el);
+        return
+    }
+    if (el.dataset.kvsrc) {
+        edKvSrc(el);
         return
     }
     if (el.dataset.kv) {

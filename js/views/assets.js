@@ -471,14 +471,14 @@ function pAsset() {
        Правила: net = интерфейсы привязанного оборудования; svc = службы + уникальные порты;
        vuln = число CVE; aud = проваленные проверки; dup = группы совпадений в реестре
        (dFindDuplicates считается один раз в cardCtx → c.dup, blueprint R7);
-       attrs = пары «ключ — значение». У ov / cfg / rel счётчика нет. */
+       attrs = пары «ключ — значение» (kvRows, js/views/card.js). У ov / cfg / rel счётчика нет. */
     const CNT = {
         net: c.d && c.d.if.length ? c.d.if.length : null,
         svc: c.sv.length + c.keys.length,
         vuln: c.vuln.length,
         aud: c.fail.length,
         dup: c.dup.length,
-        attrs: Object.keys(a.attrs || {}).length
+        attrs: kvRows(a).length
     };
     const T = DEVICE_TABS.filter(x => !x.sub || x.sub.indexOf(sub) > -1).map(x => CNT[x.k] != null ? Object.assign({}, x, {
         c: CNT[x.k]

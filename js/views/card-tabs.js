@@ -2,7 +2,7 @@
    cardCtx(a) — контекст связанных данных карточки (коллекции, сеть, оборудование, дубли);
    ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab / dupTab / attrsTab — тела вкладок
    (разметка перенесена из pAsset() без изменений, M2; dupTab — blueprint §4.8, M6;
-   attrsTab — blueprint §4.9, M7);
+   attrsTab — blueprint §4.9, M7/M7.1);
    cardTabs(T, tab, a, c) — диспетчер тела вкладки (ветка по умолчанию relTab — страховка).
    Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
    js/views/assets.js (relVal, hostTbl), js/views/services.js (findList). */
@@ -268,20 +268,23 @@ function dupTab(c) {
     }], dup.map(x => tr(x.ids.length === 1 ? 'open-asset' : '', x.ids.length === 1 ? x.ids[0] : '', [DUPK[x.kind] || x.kind, '<span class="mono">' + H(x.v) + '</span>', relVal('asset', x.ids)])))
 }
 
-/* Вкладка «Атрибуты» (blueprint §4.9; M7): секция «Атрибуты» = kvCell(a, dField('attrs')) —
-   существующий kv-редактор (data-kv="attrs", ed-kv-add / ed-kv-del / ed-kv / ed-kv-commit).
-   Пар нет → empty() по blueprint; .mv-e «Атрибуты не заданы» в этом месте отключено (f.noEmpty),
-   чтобы сообщение не дублировалось. Плоско, без поиска / копирования / группировки: в схеме нет
-   источника или категории пары (PROJECT_STATE §8). */
+/* Вкладка «Атрибуты» (blueprint §4.9; M7.1): одна секция «Атрибуты» + kvCell —
+   плоские строки «ключ · значение · источник · удалить» (js/views/card.js: kvt/kvRows,
+   a.attrs = [{k, v, s}], источник из ATTR_SRC). Заголовка поля внутри ячейки нет —
+   подпись даёт секция; левой колонки вкладок-ключей больше нет (M7.1).
+   Строк нет → empty() по blueprint + редактор с кнопкой «Добавить» (f.noEmpty убирает
+   .mv-e «Атрибуты не заданы», сообщение одно). Плоско, без поиска / копирования /
+   группировки (PROJECT_STATE §8). */
 function attrsTab(c) {
     const a = c.a
       , f = dField('attrs')
-      , n = Object.keys(a.attrs || {}).length;
-    if (!n)
-        return empty('Атрибутов нет', 'Добавьте пару: например, «Договор» — «№ 42-2026»') + kvCell(a, Object.assign({}, f, {
+      , n = kvRows(a).length
+      , kc = kvCell(a, Object.assign({}, f, {
             noEmpty: true
         }));
-    return kvCell(a, f)
+    if (!n)
+        return empty('Атрибутов нет', 'Добавьте пару: например, «Договор» — «№ 42-2026»') + kc;
+    return '<div class="sect">Атрибуты</div>' + kc
 }
 
 /* Диспетчер тела вкладки: c — контекст карточки (cardCtx), необязателен */

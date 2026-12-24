@@ -29,16 +29,28 @@ function dSet(a, k, v) {
     } else
         a[k] = v
 }
-/* Пары «ключ — значение» атрибутов: объект со строковыми значениями */
+/* Атрибуты устройства: массив строк [{k, v, s}] — как мультизначные поля ([{v, s}]).
+   s — источник из ATTR_SRC (js/constants.js), неизвестный/отсутствующий → 'manual'.
+   Legacy-формат {k: v} читается как s: 'manual'. Пустое/некорректное значение → [].
+   Повтор ключа отбрасывается (первая строка приоритетнее) */
 function dKv(v) {
-    const out = {};
-    if (v && typeof v === 'object' && !Array.isArray(v))
-        Object.keys(v).forEach(k => {
-            const kk = String(k).trim();
-            if (kk)
-                out[kk] = String(v[k] == null ? '' : v[k])
-        }
-        );
+    const out = []
+      , seen = Object.create(null);
+    const put = (k, val, s) => {
+        const kk = String(k == null ? '' : k).trim();
+        if (!kk || seen[kk])
+            return;
+        seen[kk] = 1;
+        out.push({
+            k: kk,
+            v: String(val == null ? '' : val),
+            s: ATTR_SRC[s] ? s : 'manual'
+        })
+    };
+    if (Array.isArray(v))
+        v.forEach(x => x && typeof x === 'object' ? put(x.k, x.v, x.s) : put(x, '', 'manual'));
+    else if (v && typeof v === 'object')
+        Object.keys(v).forEach(k => put(k, v[k], 'manual'));
     return out
 }
 

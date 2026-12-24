@@ -754,7 +754,7 @@ function dDefVal(f) {
     if (f.comp === 'mv')
         return [];
     if (f.comp === 'kv')
-        return {};
+        return [];
     return ''
 }
 /* Поля вкладки/раздела, применимые к подтипу (tab: null — только через o.all) */

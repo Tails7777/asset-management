@@ -111,44 +111,52 @@ function mvt(a, k, o) {
 /* Ячейка мультизначного поля */
 const mvCell = (a, k, o) => '<div class="fc"><div class="fc-h"><span class="fk"' + (o.tip ? ' data-tip="' + H(o.tip) + '"' : '') + '>' + H(o.l) + '</span></div>' + mvt(a, k, o) + '</div>';
 
-/* ===== Атрибуты устройства (kv-editor): пары «ключ — значение» =====
-   Вкладки ключей слева внутри ячейки, поля ключа и значения справа;
-   изменение значения сохраняется по blur/Enter, ключ переименовывается */
-const kvRows = a => Object.keys(a && a.attrs && typeof a.attrs === 'object' ? a.attrs : {}).map(k => ({
-    k: k,
-    v: a.attrs[k]
-}));
+/* ===== Атрибуты устройства (kv-editor): плоские строки «ключ — значение — источник» =====
+   Строки — массив a.attrs [{k, v, s}] (dKv, validators.js); legacy-объект {k: v}
+   читается как s: 'manual'. Источник — селект из ATTR_SRC (js/constants.js).
+   Значение сохраняется по blur/Enter, ключ переименовывается. M7.1: левой колонки
+   вкладок-ключей больше нет, все пары видны строками */
+const kvRows = a => {
+    const v = a && a.attrs;
+    if (Array.isArray(v))
+        return v.filter(x => x && typeof x === 'object').map(x => ({
+            k: String(x.k == null ? '' : x.k),
+            v: String(x.v == null ? '' : x.v),
+            s: ATTR_SRC[x.s] ? x.s : 'manual'
+        }));
+    if (v && typeof v === 'object')
+        return Object.keys(v).map(k => ({
+            k: k,
+            v: String(v[k] == null ? '' : v[k]),
+            s: 'manual'
+        }));
+    return []
+};
 function kvt(a, f) {
     const rows = kvRows(a)
       , n = rows.length
-      , i = clamp(S.mvi.attrs | 0, 0, Math.max(0, n - 1))
-      , cur = rows[i] || {
-            k: '',
-            v: ''
-        }
-      , tabs = rows.map((x, j) => '<button type="button" class="mv-b' + (j === i ? ' on' : '') + '" data-act="ed-kv" data-id="' + j + '" role="tab" aria-selected="' + (j === i) + '"><span>' + H(x.k || '—') + '</span></button>').join('')
-      , del = '<button type="button" class="ib gh sm" data-act="ed-kv-del" data-id="' + i + '" data-tip="Удалить атрибут" aria-label="Удалить атрибут">' + ic('x', 15) + '</button>'
-      , add = '<button type="button" class="mv-add" data-act="ed-kv-add">' + ic('plus', 12) + '<span>Добавить</span></button>'
-      , ctl = (n ? '<input class="inp" data-kv="attrs" data-i="' + i + '" data-kvf="k" value="' + H(cur.k) + '" placeholder="Ключ" aria-label="' + H(f.l) + ': ключ" autocomplete="off">'
-            + '<input class="inp" data-kv="attrs" data-i="' + i + '" data-kvf="v" value="' + H(cur.v) + '" placeholder="Значение" aria-label="' + H(f.l) + ': значение" autocomplete="off">' + del : '') + add;
-    /* f.noEmpty — не выводить .mv-e «Атрибуты не заданы» (вкладка attrs, M7: пустое состояние даёт empty()) */
-    return '<div class="mvt">' + (n ? '<div class="mv-t" role="tablist" aria-label="' + H(f.l) + '">' + tabs + '</div>' : '') + '<div class="mv-c">' + ctl + '</div></div>'
+      , opts = s => Object.keys(ATTR_SRC).map(x => opt(x, ATTR_SRC[x].l, s)).join('')
+      , row = (x, j) => '<div class="mv-c">' + '<input class="inp" data-kv="attrs" data-i="' + j + '" data-kvf="k" value="' + H(x.k) + '" placeholder="Ключ" aria-label="' + H(f.l) + ': ключ" autocomplete="off">'
+            + '<input class="inp" data-kv="attrs" data-i="' + j + '" data-kvf="v" value="' + H(x.v) + '" placeholder="Значение" aria-label="' + H(f.l) + ': значение" autocomplete="off">'
+            + '<select class="inp mv-src" data-kvsrc="attrs" data-i="' + j + '" aria-label="' + H(f.l) + ': источник">' + opts(x.s) + '</select>'
+            + '<button type="button" class="ib gh sm" data-act="ed-kv-del" data-id="' + j + '" data-tip="Удалить атрибут" aria-label="Удалить атрибут">' + ic('x', 15) + '</button>'
+            + '</div>'
+      , add = '<div><button type="button" class="mv-add" data-act="ed-kv-add">' + ic('plus', 12) + '<span>Добавить</span></button></div>';
+    /* f.noEmpty — не выводить .mv-e «Атрибуты не заданы» (вкладка attrs: пустое состояние даёт empty()) */
+    return '<div class="lf">' + rows.map(row).join('') + add + '</div>'
         + (n || f.noEmpty ? '' : '<div class="mv-e" style="margin-top:6px">Атрибуты не заданы</div>')
 }
-const kvCell = (a, f) => '<div class="fc full"><div class="fc-h"><span class="fk"' + (f.tip ? ' data-tip="' + H(f.tip) + '"' : '') + '>' + H(f.l) + '</span></div>' + kvt(a, f) + '</div>';
-/* Фокус на поле ключа/значения атрибута */
-function focusKv(kvf) {
-    const x = document.querySelector('input[data-kv="attrs"][data-kvf="' + (kvf || 'k') + '"]');
+/* Ячейка атрибутов: заголовок поля не выводится — секцию «Атрибуты» даёт вкладка (M7.1) */
+const kvCell = (a, f) => '<div class="fc full">' + kvt(a, f) + '</div>';
+/* Фокус на поле ключа/значения атрибута (i — номер строки, необязателен) */
+function focusKv(kvf, i) {
+    const x = document.querySelector('input[data-kv="attrs"]' + (i == null ? '' : '[data-i="' + (i | 0) + '"]') + '[data-kvf="' + (kvf || 'k') + '"]');
     if (!x)
         return;
     x.focus();
     try {
         x.select()
     } catch (e) {}
-}
-function edKvSel(i) {
-    S.mvi.attrs = parseInt(i, 10) || 0;
-    main()
 }
 function edKvAdd() {
     const a = A(S.pid);
@@ -159,32 +167,49 @@ function edKvAdd() {
     while (rows.some(x => x.k === k))
         k += '_';
     snap();
-    a.attrs = Object.assign({}, a.attrs, {
-        [k]: ''
+    rows.push({
+        k: k,
+        v: '',
+        s: 'manual'
     });
-    S.mvi.attrs = Object.keys(a.attrs).length - 1;
+    a.attrs = rows;
     save();
     main();
-    focusKv('k');
+    focusKv('k', rows.length - 1);
     toast('Атрибут добавлен', k, 's')
 }
 function edKvDel(i) {
     const a = A(S.pid)
       , rows = kvRows(a)
-      , row = rows[parseInt(i, 10) || 0];
+      , j = parseInt(i, 10) || 0
+      , row = rows[j];
     if (!a || !row)
         return;
     snap();
-    const o = Object.assign({}, a.attrs);
-    delete o[row.k];
-    a.attrs = o;
-    if ((S.mvi.attrs | 0) >= Object.keys(o).length)
-        S.mvi.attrs = Math.max(0, Object.keys(o).length - 1);
+    rows.splice(j, 1);
+    a.attrs = rows;
     save();
     main();
     toast('Удалено', 'Атрибут «' + row.k + '» удалён', 's')
 }
-/* Сохранение атрибута: переименование ключа, смена значения, защита от дублей */
+/* Смена источника атрибута: ATTR_SRC (js/constants.js), неизвестный → «Ручной ввод» */
+function edKvSrc(el) {
+    const a = A(S.pid);
+    if (!a)
+        return;
+    const rows = kvRows(a)
+      , i = parseInt(el.dataset.i, 10) || 0
+      , row = rows[i]
+      , s = ATTR_SRC[el.value] ? el.value : 'manual';
+    if (!row || row.s === s)
+        return;
+    snap();
+    row.s = s;
+    a.attrs = rows;
+    save();
+    main()
+}
+/* Сохранение атрибута: переименование ключа, смена значения, защита от дублей; источник сохраняется */
 function edKvCommit(el) {
     const a = A(S.pid);
     if (!a)
@@ -208,15 +233,12 @@ function edKvCommit(el) {
     if (nk === row.k && nv === row.v)
         return;
     snap();
-    const o = {};
-    rows.forEach((x, j) => {
-        const kk = j === i ? nk : x.k
-          , vv = j === i ? nv : x.v;
-        if (kk)
-            o[kk] = vv
-    }
-    );
-    a.attrs = o;
+    rows[i] = {
+        k: nk,
+        v: nv,
+        s: row.s
+    };
+    a.attrs = rows.filter(x => x.k);
     save();
     main();
     toast('Сохранено', 'Атрибуты устройства', 's')

@@ -79,14 +79,28 @@ T('pAsset: inline edit cell', function () {
 });
 T('pAsset: kv editor', function () {
     var a = S.assets[0],
-        old = a.attrs;
-    a.attrs = Object.assign({}, old, {
+        old = a.attrs,
+        h1, h2, leg;
+    /* M7.1: канон — массив [{k, v, s}], источник — селект data-kvsrc из ATTR_SRC */
+    a.attrs = [{
+        k: 'Стенд',
+        v: 'тест',
+        s: 'snmp'
+    }];
+    h1 = kvCell(a, dField('attrs'));
+    /* legacy-объект {k: v} читается как s: 'manual' */
+    a.attrs = {
         'Стенд': 'тест'
-    });
-    /* поле attrs живёт на вкладке attrs (M1): kv-ячейка проверяется по схеме */
-    var h = kvCell(a, dField('attrs'));
+    };
+    h2 = kvCell(a, dField('attrs'));
+    leg = kvRows(a);
     a.attrs = old;
-    return has(h, 'data-kv="attrs"') && has(h, 'Стенд')
+    /* поле attrs живёт на вкладке attrs (M1): kv-ячейка проверяется по схеме */
+    return has(h1, 'data-kv="attrs"') && has(h1, 'Стенд') && has(h1, 'data-kvsrc="attrs"') && has(h2, 'Стенд') && leg.length === 1 && leg[0].k === 'Стенд' && leg[0].v === 'тест' && leg[0].s === 'manual' && dKv(undefined).length === 0 && dKv({}).length === 0 && dKv([{
+        k: 'A',
+        v: 1,
+        s: 'нет такого'
+    }])[0].s === 'manual'
 });
 T('validateField: дубль имени узла', function () {
     var a = S.assets[0],
@@ -342,13 +356,13 @@ T('события: инлайн-редактирование host (дубль о
     S.ed = null;
     return keep ? true : 'host=' + a.host
 });
-T('события: kv-атрибуты (добавить / значение / удалить)', function () {
+T('события: kv-атрибуты (добавить / значение / источник / удалить)', function () {
     var a = S.assets.filter(x => x.host === 'smoke-evt-02.corp.local')[0];
     if (!a)
         return 'no device';
     S.pid = a.id;
     edKvAdd();
-    var n = Object.keys(a.attrs).length;
+    var n = Array.isArray(a.attrs) ? a.attrs.length : -1;
     edKvCommit({
         dataset: {
             i: '0',
@@ -356,13 +370,18 @@ T('события: kv-атрибуты (добавить / значение / у
         },
         value: '42'
     });
-    var k0 = Object.keys(a.attrs)[0],
-        val = a.attrs[k0];
+    edKvSrc({
+        dataset: {
+            i: '0'
+        },
+        value: 'snmp'
+    });
+    var r0 = a.attrs[0],
+        ok = n === 1 && r0.v === '42' && r0.s === 'snmp' && r0.k === 'Атрибут 1';
     edKvDel('0');
-    return n === 1 && val === '42' && Object.keys(a.attrs).length === 0 ? true : JSON.stringify({
+    return ok && a.attrs.length === 0 ? true : JSON.stringify({
         n: n,
-        val: val,
-        attrs: a.attrs
+        rows: a.attrs
     })
 });
 T('события: удаление устройства', function () {
