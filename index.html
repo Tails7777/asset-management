@@ -17,9 +17,14 @@
         <div id="lay"></div>
         <div id="rel"></div>
         <div class="toasts" id="toasts"></div>
+                <!-- Критичный порядок подключения модели Device:
+                     device-schema.js → validators.js → device-repository.js → render.js → state.js → views/* → app.js.
+                     js/ui/badges.js подключается после js/utils.js: osbOf читает chip/osb (js/views/ui.js) в момент вызова.
+                     Не менять порядок без проверки smoke (python tools/smoke_gen.py + powershell -File tools/smoke_run.ps1). -->
                 <script src="js/icons.js"></script>
         <script src="js/constants.js"></script>
         <script src="js/utils.js"></script>
+        <script src="js/ui/badges.js"></script>
         <script src="js/data/rules.js"></script>
         <script src="js/data/seed.js"></script>
         <script src="js/schema/device-schema.js"></script>
