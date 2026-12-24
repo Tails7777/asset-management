@@ -466,13 +466,19 @@ function pAsset() {
       , sub = c.sub
       , SB = SUB(a);
     /* Вкладки карточки: состав, подписи и применимость по подтипу — из схемы устройства
-       (DEVICE_TABS); счётчики разделов считаются по связанным коллекциям */
-    const CNT = {
-        cfg: c.sw.length + Object.keys(c.ports).length,
-        net: c.d ? c.d.if.length : 0,
-        svc: c.sv.length,
+       (DEVICE_TABS); счётчики вкладок — по blueprint §4, считаются в одном месте — здесь.
+       Счётчик выводится только при c != null (tabs в js/views/ui.js): у net 0 → скрыт.
+       Правила: net = интерфейсы привязанного оборудования; svc = службы + уникальные порты;
+       vuln = число CVE; aud = проваленные проверки; dup = группы совпадений в реестре;
+       attrs = пары «ключ — значение». У ov / cfg / rel счётчика нет. */
+    const dup = dFindDuplicates(a)
+      , CNT = {
+        net: c.d && c.d.if.length ? c.d.if.length : null,
+        svc: c.sv.length + c.keys.length,
         vuln: c.vuln.length,
-        aud: c.fail.length
+        aud: c.fail.length,
+        dup: dup.length,
+        attrs: Object.keys(a.attrs || {}).length
     };
     const T = DEVICE_TABS.filter(x => !x.sub || x.sub.indexOf(sub) > -1).map(x => CNT[x.k] != null ? Object.assign({}, x, {
         c: CNT[x.k]
