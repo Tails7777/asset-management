@@ -139,6 +139,29 @@ function delRec(m) {
         S.sel = []
     } else if (m.kind === 'task') {
         S.tasks = S.tasks.filter(x => x.id !== m.id)
+    } else if (m.kind === 'org') {
+        const o = ORG(m.id);
+        if (o)
+            S.orgs.forEach(x => {
+                if (x.p === m.id)
+                    x.p = o.p || null
+            }
+            );
+        S.assets.forEach(a => {
+            if (a.org === m.id)
+                a.org = null;
+            if (a.ou === m.id)
+                a.ou = null
+        }
+        );
+        S.orgs = S.orgs.filter(x => x.id !== m.id)
+    } else if (m.kind === 'grp') {
+        S.assets.forEach(a => {
+            if (a.groups)
+                a.groups = a.groups.filter(g => g !== m.id)
+        }
+        );
+        S.grps = S.grps.filter(x => x.id !== m.id)
     }
     calc();
     save();

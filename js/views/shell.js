@@ -52,6 +52,16 @@ function render() {
         l: 'Службы ОС',
         b: S.svc.length
     }, {
+        k: 'orgs',
+        i: 'org',
+        l: 'Организации',
+        b: S.orgs.length
+    }, {
+        k: 'grps',
+        i: 'grp',
+        l: 'Группы устройств',
+        b: S.grps.length
+    }, {
         g: 'Инвентаризация'
     }, {
         k: 'collection',
@@ -87,6 +97,8 @@ function render() {
         'dev-detail': ['Карточка устройства', 'Интерфейсы и сети'],
         services: ['Службы ОС', 'systemd и Windows SCM'],
         'svc-detail': ['Карточка службы', 'Конфигурация и нарушения'],
+        orgs: ['Организации', 'Иерархия владения устройствами'],
+        grps: ['Группы устройств', 'Логические объединения устройств'],
         collection: ['Сбор данных', 'Задания инвентаризации'],
         findings: ['Нарушения', 'Эвристики и комплаенс'],
         tasks: ['Задачи', 'Ремедиация и контроль']
@@ -189,7 +201,11 @@ function page() {
     case 'tasks':
         return pTasks();
     case 'collection':
-        return pColl()
+        return pColl();
+    case 'orgs':
+        return pOrgs();
+    case 'grps':
+        return pGrps()
     }
     return ''
 }

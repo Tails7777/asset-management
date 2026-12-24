@@ -1192,3 +1192,259 @@ table.tbl thead th .th {
                 color: var(--label);
                 font-size: 12px
             }
+
+/* ===== Карточка устройства: ячейки полей, конструктор КЦД, мультизначные вкладки (DS 4.11) ===== */
+.fgrid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(214px, 1fr));
+                gap: 8px
+            }
+
+.fc {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                min-width: 0;
+                padding: 9px 11px;
+                border: 1px solid var(--line);
+                border-radius: var(--r-btn);
+                background: var(--input);
+                transition: border-color var(--dur) ease-out
+            }
+
+.fc.full {
+                grid-column: 1 / -1
+            }
+
+.fc.clk:hover,
+.fc.clk:focus-within {
+                border-color: var(--line2)
+            }
+
+.fc.ed {
+                border-color: var(--accent-line)
+            }
+
+.fc-h {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                min-height: 14px
+            }
+
+.fk {
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: .02em;
+                color: var(--label)
+            }
+
+.fc .fe {
+                margin-left: auto;
+                display: flex;
+                color: var(--muted);
+                opacity: 0;
+                transition: opacity var(--dur) ease-out
+            }
+
+.fc.clk:hover .fe,
+.fc.clk:focus-within .fe {
+                opacity: .9
+            }
+
+.fv {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                min-width: 0;
+                font-size: 13px;
+                color: var(--txt);
+                word-break: break-word
+            }
+
+.fv.mono {
+                font-family: var(--mono);
+                font-size: 12.5px
+            }
+
+.fv.clk {
+                cursor: text
+            }
+
+.fv .inp {
+                width: 100%;
+                height: 30px;
+                font-size: 13px
+            }
+
+.fv textarea.inp {
+                height: auto;
+                min-height: 64px
+            }
+
+.fv .nonev {
+                color: var(--muted)
+            }
+
+.fc .sw {
+                margin: 0
+            }
+
+/* Конструктор КЦД: CR / IR / AR, уровни X-L-M-H */
+.kcd {
+                display: flex;
+                flex-direction: column;
+                gap: 8px
+            }
+
+.kcd-r {
+                display: flex;
+                flex-direction: column;
+                gap: 4px
+            }
+
+.kcd-l {
+                font-size: 11px;
+                font-weight: 700;
+                color: var(--label)
+            }
+
+.seg {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px
+            }
+
+.sg {
+                padding: 5px 9px;
+                border-radius: var(--r-chip);
+                border: 1px solid var(--line);
+                background: var(--surface2);
+                color: var(--txt2);
+                font-size: 11.5px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background var(--dur) ease-out, color var(--dur) ease-out, border-color var(--dur) ease-out
+            }
+
+.sg:hover {
+                color: var(--txt);
+                border-color: var(--line2)
+            }
+
+.sg.on {
+                background: var(--btn-soft);
+                border-color: var(--accent-line);
+                color: var(--indigo-hi)
+            }
+
+/* Мультизначные поля: вкладки значений слева, значение и источник справа */
+.mvt {
+                display: flex;
+                align-items: flex-start;
+                gap: 8px;
+                min-width: 0
+            }
+
+.mv-t {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                flex: none;
+                max-width: 48%;
+                max-height: 128px;
+                overflow: auto
+            }
+
+.mv-b {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1px;
+                max-width: 100%;
+                padding: 5px 8px;
+                border: 1px solid var(--line);
+                border-radius: var(--r-chip);
+                background: var(--surface2);
+                color: var(--txt2);
+                font: 600 11.5px/1.25 var(--mono);
+                text-align: left;
+                cursor: pointer;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                transition: background var(--dur) ease-out, color var(--dur) ease-out, border-color var(--dur) ease-out
+            }
+
+.mv-b:hover {
+                color: var(--txt);
+                border-color: var(--line2)
+            }
+
+.mv-b.on {
+                background: var(--btn-soft);
+                border-color: var(--accent-line);
+                color: var(--txt)
+            }
+
+.mv-b i {
+                font-style: normal;
+                font-family: var(--sans);
+                font-size: 11px;
+                font-weight: 600;
+                color: var(--label)
+            }
+
+.mv-b.on i {
+                color: var(--indigo-hi)
+            }
+
+.mv-c {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                flex: 1;
+                min-width: 0
+            }
+
+.mv-c .inp {
+                flex: 1 1 132px;
+                min-width: 0;
+                height: 30px;
+                font-family: var(--mono);
+                font-size: 12.5px
+            }
+
+.mv-c .mv-src {
+                flex: 0 1 118px;
+                font-family: var(--sans);
+                font-size: 11.5px
+            }
+
+.mv-add {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 5px 9px;
+                border: 1px dashed var(--line2);
+                border-radius: var(--r-chip);
+                background: none;
+                color: var(--txt2);
+                font-size: 11.5px;
+                font-weight: 600;
+                white-space: nowrap;
+                cursor: pointer;
+                transition: color var(--dur) ease-out, border-color var(--dur) ease-out
+            }
+
+.mv-add:hover {
+                color: var(--indigo-hi);
+                border-color: var(--accent-line)
+            }
+
+.mv-e {
+                font-size: 11.5px;
+                color: var(--muted)
+            }

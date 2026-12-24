@@ -734,5 +734,714 @@ let SID = 0;
                         s.seen = a.seen
                     }
                     );
+
+
+
+
                     return R
                 }
+
+/* ===== Справочники и расширение реестра устройств =====
+   ORGS — организации и подразделения: владелец устройства выбирает
+   подразделение из дочерних организаций (иерархия по p).
+   GRPS — группы устройств (связь многие-ко-многим).
+   COLS — узлы сбора для автоинвентаризации (SSH / SNMP / WMI).
+   ASTX — новые поля устройства: подразделение, группы, теги, КЦД,
+   системные настройки и параметры сбора данных. */
+const ORGS = [{
+    id: 'o1',
+    n: 'ПАО «Эфрос»',
+    p: null,
+    t: 'org',
+    d: 'Головная организация'
+}, {
+    id: 'o2',
+    n: 'Департамент ИТ',
+    p: 'o1',
+    t: 'org',
+    d: 'Централизованная ИТ-служба'
+}, {
+    id: 'u1',
+    n: 'Отдел БД',
+    p: 'o2',
+    t: 'unit',
+    d: 'СУБД и хранилища данных'
+}, {
+    id: 'u2',
+    n: 'Отдел приложений',
+    p: 'o2',
+    t: 'unit',
+    d: 'Прикладные системы'
+}, {
+    id: 'u3',
+    n: 'Отдел веб',
+    p: 'o2',
+    t: 'unit',
+    d: 'Веб-приложения и порталы'
+}, {
+    id: 'u4',
+    n: 'ИТ-инфраструктура',
+    p: 'o2',
+    t: 'unit',
+    d: 'Серверы, виртуализация, СХД'
+}, {
+    id: 'u5',
+    n: 'Администраторы AD',
+    p: 'o2',
+    t: 'unit',
+    d: 'Каталог и доменные службы'
+}, {
+    id: 'u6',
+    n: 'Администраторы PKI',
+    p: 'o2',
+    t: 'unit',
+    d: 'Удостоверяющий центр'
+}, {
+    id: 'u7',
+    n: 'Администраторы виртуализации',
+    p: 'o2',
+    t: 'unit',
+    d: 'Гипервизоры и кластеры'
+}, {
+    id: 'u8',
+    n: 'Администраторы СХД',
+    p: 'o2',
+    t: 'unit',
+    d: 'Системы хранения данных'
+}, {
+    id: 'u9',
+    n: 'Сетевая служба',
+    p: 'o2',
+    t: 'unit',
+    d: 'Сетевое оборудование'
+}, {
+    id: 'o3',
+    n: 'Финансовый блок',
+    p: 'o1',
+    t: 'org',
+    d: 'Бухгалтерия и расчёты'
+}, {
+    id: 'u10',
+    n: 'Бухгалтерия',
+    p: 'o3',
+    t: 'unit',
+    d: 'АРМ бухгалтеров и 1С'
+}, {
+    id: 'o4',
+    n: 'Производственный блок',
+    p: 'o1',
+    t: 'org',
+    d: 'Производство и АСУ ТП'
+}, {
+    id: 'u11',
+    n: 'Производство',
+    p: 'o4',
+    t: 'unit',
+    d: 'Производственные площадки'
+}, {
+    id: 'u12',
+    n: 'Служба АСУ ТП',
+    p: 'o4',
+    t: 'unit',
+    d: 'Технологические процессы'
+}];
+const GRPS = [{
+    id: 'g1',
+    n: 'Продуктивный контур',
+    d: 'Боевые системы, вывод в продуктив по согласованию'
+}, {
+    id: 'g2',
+    n: 'Linux-серверы',
+    d: ''
+}, {
+    id: 'g3',
+    n: 'Windows-серверы',
+    d: ''
+}, {
+    id: 'g4',
+    n: 'СУБД',
+    d: 'Серверы баз данных'
+}, {
+    id: 'g5',
+    n: 'Веб-приложения',
+    d: ''
+}, {
+    id: 'g6',
+    n: '1С и учётные системы',
+    d: ''
+}, {
+    id: 'g7',
+    n: 'Сетевое оборудование',
+    d: ''
+}, {
+    id: 'g8',
+    n: 'АРМ пользователей',
+    d: ''
+}, {
+    id: 'g9',
+    n: 'АСУ ТП',
+    d: 'Технологический сегмент'
+}, {
+    id: 'g10',
+    n: 'PCI DSS',
+    d: 'Область действия стандарта'
+}];
+const COLS = [{
+    id: 'c1',
+    n: 'Коллектор ЦОД-1',
+    ip: '10.10.1.200'
+}, {
+    id: 'c2',
+    n: 'Коллектор офис (агент)',
+    ip: '10.10.8.200'
+}, {
+    id: 'c3',
+    n: 'Коллектор OT-сегмент',
+    ip: '10.10.20.200'
+}];
+
+/* Новые поля устройства: подразделение-владелец, группы, теги, КЦД,
+   системные настройки (мультизначные IP/MAC/DNS с источником) и сбор данных
+   (узел сбора, протокол подключения SSH/SNMP/WMI, окно сканирования) */
+const ASTX = {
+    a1: {
+        org: 'o2',
+        ou: 'u1',
+        role: 'СУБД продуктивного контура',
+        desc: 'Основной узел PostgreSQL: заказы, биллинг, отчётность. Потоковая реплика в ЦОД-2.',
+        strategic: true,
+        internet: false,
+        invno: 'ИН-000101',
+        loc: 'ЦОД-1, стойка A-12',
+        room: '305',
+        contract: 'Д-114/2025',
+        suppEnd: '2027-06-30',
+        hostOwn: 'Иванов И.И.',
+        groups: ['g1', 'g2', 'g4'],
+        tags: ['prod', 'pci', 'db'],
+        kcd: {
+            cr: 'H',
+            ir: 'M',
+            ar: 'H'
+        },
+        ips: [{
+            v: '10.10.5.20',
+            s: 'agent'
+        }, {
+            v: '172.16.5.20',
+            s: 'collector'
+        }],
+        macs: [{
+            v: '00:50:56:8A:12:01',
+            s: 'agent'
+        }, {
+            v: '00:50:56:8A:12:02',
+            s: 'snmp'
+        }],
+        dns: [{
+            v: '10.10.1.5',
+            s: 'manual'
+        }, {
+            v: '10.10.5.5',
+            s: 'agent'
+        }],
+        account: 'svc-scan',
+        priv: 'sudo',
+        cport: 22,
+        agent: '2.4.1',
+        agentAt: '2026-02-11',
+        col: 'c1',
+        conn: {
+            p: 'ssh',
+            port: 22,
+            acc: 'svc-scan'
+        },
+        wFrom: '01:00',
+        wTo: '05:00'
+    },
+    a2: {
+        org: 'o2',
+        ou: 'u2',
+        role: 'Сервер приложений',
+        desc: 'Прикладные сервисы заказов и интеграция с 1С.',
+        strategic: true,
+        internet: false,
+        invno: 'ИН-000102',
+        loc: 'ЦОД-1, стойка A-13',
+        room: '305',
+        contract: 'Д-114/2025',
+        suppEnd: '2026-12-31',
+        hostOwn: 'Петров П.П.',
+        groups: ['g1', 'g2', 'g5'],
+        tags: ['prod', 'web'],
+        kcd: {
+            cr: 'M',
+            ir: 'H',
+            ar: 'H'
+        },
+        ips: [{
+            v: '10.10.5.21',
+            s: 'ssh'
+        }],
+        macs: [{
+            v: '00:50:56:8A:12:11',
+            s: 'ssh'
+        }],
+        dns: [{
+            v: '10.10.1.5',
+            s: 'manual'
+        }],
+        account: 'svc-inv',
+        priv: 'sudo',
+        cport: 22,
+        agent: '',
+        agentAt: '',
+        col: 'c1',
+        conn: {
+            p: 'ssh',
+            port: 22,
+            acc: 'svc-inv'
+        },
+        wFrom: '02:00',
+        wTo: '04:30'
+    },
+    a3: {
+        org: 'o2',
+        ou: 'u3',
+        role: 'Веб-сервер',
+        desc: 'Портал самообслуживания, опубликован в DMZ через обратный прокси.',
+        strategic: false,
+        internet: true,
+        invno: 'ИН-000103',
+        loc: 'ЦОД-1, стойка A-14',
+        room: '305',
+        contract: '',
+        suppEnd: '2026-09-30',
+        hostOwn: 'Сидоров С.С.',
+        groups: ['g1', 'g2', 'g5'],
+        tags: ['prod', 'web', 'legacy'],
+        kcd: {
+            cr: 'M',
+            ir: 'M',
+            ar: 'M'
+        },
+        ips: [{
+            v: '10.10.5.22',
+            s: 'ssh'
+        }],
+        macs: [{
+            v: '00:50:56:8A:12:22',
+            s: 'ssh'
+        }],
+        dns: [{
+            v: '10.10.1.5',
+            s: 'manual'
+        }, {
+            v: '10.10.5.5',
+            s: 'manual'
+        }],
+        account: 'svc-inv',
+        priv: 'sudo',
+        cport: 22,
+        agent: '',
+        agentAt: '',
+        col: 'c1',
+        conn: {
+            p: 'ssh',
+            port: 22,
+            acc: 'svc-inv'
+        },
+        wFrom: '03:00',
+        wTo: '05:00'
+    },
+    a4: {
+        org: 'o2',
+        ou: 'u4',
+        role: 'Контроллер домена',
+        desc: 'Основной контроллер домена corp.local, DNS и LDAP.',
+        strategic: true,
+        internet: false,
+        invno: 'ИН-000104',
+        loc: 'ЦОД-1, стойка B-01',
+        room: '305',
+        contract: 'Д-114/2025',
+        suppEnd: '2028-01-31',
+        hostOwn: 'Администраторы AD',
+        groups: ['g1', 'g3'],
+        tags: ['prod', 'ad'],
+        kcd: {
+            cr: 'H',
+            ir: 'H',
+            ar: 'H'
+        },
+        ips: [{
+            v: '10.10.1.10',
+            s: 'wmi'
+        }],
+        macs: [{
+            v: '00:1B:44:11:3A:B7',
+            s: 'wmi'
+        }],
+        dns: [{
+            v: '10.10.1.10',
+            s: 'manual'
+        }, {
+            v: '10.10.1.5',
+            s: 'manual'
+        }],
+        account: 'CORP\\svc-inv',
+        priv: 'admin',
+        cport: 135,
+        agent: '2.4.1',
+        agentAt: '2026-01-19',
+        col: 'c1',
+        conn: {
+            p: 'wmi',
+            port: 135,
+            acc: 'CORP\\svc-inv'
+        },
+        wFrom: '00:00',
+        wTo: '06:00'
+    },
+    a5: {
+        org: 'o2',
+        ou: 'u4',
+        role: 'Удостоверяющий центр',
+        desc: 'Выпуск сертификатов, CRL и OCSP для домена.',
+        strategic: true,
+        internet: false,
+        invno: 'ИН-000105',
+        loc: 'ЦОД-1, стойка B-02',
+        room: '305',
+        contract: 'Д-114/2025',
+        suppEnd: '2028-01-31',
+        hostOwn: 'Администраторы PKI',
+        groups: ['g1', 'g3'],
+        tags: ['prod', 'pki'],
+        kcd: {
+            cr: 'H',
+            ir: 'H',
+            ar: 'M'
+        },
+        ips: [{
+            v: '10.10.1.11',
+            s: 'winrm'
+        }],
+        macs: [{
+            v: '00:1B:44:11:3A:C4',
+            s: 'winrm'
+        }],
+        dns: [{
+            v: '10.10.1.10',
+            s: 'manual'
+        }],
+        account: 'CORP\\svc-inv',
+        priv: 'admin',
+        cport: 5985,
+        agent: '2.4.1',
+        agentAt: '2026-03-02',
+        col: 'c1',
+        conn: {
+            p: 'wmi',
+            port: 135,
+            acc: 'CORP\\svc-inv'
+        },
+        wFrom: '00:30',
+        wTo: '05:30'
+    },
+    a6: {
+        org: 'o3',
+        ou: 'u10',
+        role: 'АРМ бухгалтера',
+        desc: 'Рабочая станция бухгалтерии: 1С, клиент СЭД, банк-клиент.',
+        strategic: false,
+        internet: true,
+        invno: 'ИН-000206',
+        loc: 'Офис, 4 этаж',
+        room: '412',
+        contract: 'Д-090/2025',
+        suppEnd: '2026-11-30',
+        hostOwn: 'Кузнецова А.В.',
+        groups: ['g6', 'g8'],
+        tags: ['office'],
+        kcd: {
+            cr: 'M',
+            ir: 'M',
+            ar: 'L'
+        },
+        ips: [{
+            v: '10.10.8.42',
+            s: 'agent'
+        }],
+        macs: [{
+            v: 'D4:BE:D9:2C:77:10',
+            s: 'agent'
+        }],
+        dns: [{
+            v: '10.10.1.5',
+            s: 'manual'
+        }],
+        account: 'CORP\\a.kuznetsova',
+        priv: 'uac',
+        cport: 135,
+        agent: '2.4.1',
+        agentAt: '2026-04-08',
+        col: 'c2',
+        conn: {
+            p: 'wmi',
+            port: 135,
+            acc: 'CORP\\svc-inv'
+        },
+        wFrom: '09:00',
+        wTo: '19:00'
+    },
+    a7: {
+        org: 'o4',
+        ou: 'u11',
+        role: 'Приложение производственного учёта',
+        desc: 'Устаревший узел на Windows Server 2008 R2: обновление не поддерживается вендором.',
+        strategic: false,
+        internet: false,
+        invno: 'ИН-000107',
+        loc: 'ЦОД-1, стойка C-04',
+        room: '305',
+        contract: '',
+        suppEnd: '2024-12-31',
+        hostOwn: 'Николаев Д.А.',
+        groups: ['g1', 'g3'],
+        tags: ['legacy', 'prod'],
+        kcd: {
+            cr: 'M',
+            ir: 'H',
+            ar: 'M'
+        },
+        ips: [{
+            v: '10.10.9.15',
+            s: 'wmi'
+        }],
+        macs: [{
+            v: '00:25:90:3F:2E:15',
+            s: 'wmi'
+        }],
+        dns: [{
+            v: '10.10.1.5',
+            s: 'manual'
+        }],
+        account: 'CORP\\svc-legacy',
+        priv: 'admin',
+        cport: 135,
+        agent: '',
+        agentAt: '',
+        col: 'c1',
+        conn: {
+            p: 'wmi',
+            port: 135,
+            acc: 'CORP\\svc-legacy'
+        },
+        wFrom: '02:00',
+        wTo: '03:00'
+    },
+    a8: {
+        org: 'o4',
+        ou: 'u12',
+        role: 'Шлюз АСУ ТП',
+        desc: 'Шлюз технологического сегмента OT / Cell 3, изолирован от офисной сети.',
+        strategic: true,
+        internet: false,
+        invno: 'ИН-000108',
+        loc: 'Цех 3, шкаф Т-04',
+        room: '104',
+        contract: 'Д-201/2025',
+        suppEnd: '2029-03-31',
+        hostOwn: 'Служба АСУ ТП',
+        groups: ['g9'],
+        tags: ['ot', 'kii'],
+        kcd: {
+            cr: 'L',
+            ir: 'H',
+            ar: 'H'
+        },
+        ips: [{
+            v: '10.10.20.5',
+            s: 'collector'
+        }],
+        macs: [{
+            v: '00:0C:29:9A:0F:05',
+            s: 'collector'
+        }],
+        dns: [{
+            v: '10.10.20.1',
+            s: 'collector'
+        }],
+        account: '',
+        priv: '',
+        cport: 161,
+        agent: '',
+        agentAt: '',
+        col: 'c3',
+        conn: {
+            p: 'snmp',
+            port: 161,
+            acc: 'public'
+        },
+        wFrom: '00:00',
+        wTo: '04:00'
+    },
+    a9: {
+        org: 'o2',
+        ou: 'u4',
+        role: 'Гипервизор',
+        desc: 'Кластер ESXi: на узле продуктивные и тестовые виртуальные машины.',
+        strategic: true,
+        internet: false,
+        invno: 'ИН-000109',
+        loc: 'ЦОД-1, стойка B-07',
+        room: '305',
+        contract: 'Д-114/2025',
+        suppEnd: '2027-09-30',
+        hostOwn: 'Администраторы виртуализации',
+        groups: ['g1', 'g2'],
+        tags: ['prod', 'virt'],
+        kcd: {
+            cr: 'M',
+            ir: 'M',
+            ar: 'H'
+        },
+        ips: [{
+            v: '10.10.1.30',
+            s: 'ssh'
+        }, {
+            v: '10.10.1.40',
+            s: 'ssh'
+        }],
+        macs: [{
+            v: '00:50:56:9B:33:30',
+            s: 'ssh'
+        }],
+        dns: [{
+            v: '10.10.1.5',
+            s: 'manual'
+        }],
+        account: 'root',
+        priv: 'su',
+        cport: 22,
+        agent: '',
+        agentAt: '',
+        col: 'c1',
+        conn: {
+            p: 'ssh',
+            port: 22,
+            acc: 'root'
+        },
+        wFrom: '01:30',
+        wTo: '04:00'
+    },
+    a10: {
+        org: 'o2',
+        ou: 'u4',
+        role: 'Система хранения данных',
+        desc: 'СХД продуктивного контура: тома для СУБД и файловых сервисов.',
+        strategic: true,
+        internet: false,
+        invno: 'ИН-000110',
+        loc: 'ЦОД-1, стойка B-09',
+        room: '305',
+        contract: 'Д-114/2025',
+        suppEnd: '2028-06-30',
+        hostOwn: 'Администраторы СХД',
+        groups: ['g1', 'g2'],
+        tags: ['prod', 'storage'],
+        kcd: {
+            cr: 'M',
+            ir: 'H',
+            ar: 'H'
+        },
+        ips: [{
+            v: '10.10.1.31',
+            s: 'collector'
+        }],
+        macs: [{
+            v: '00:50:56:9B:33:31',
+            s: 'collector'
+        }],
+        dns: [{
+            v: '10.10.1.5',
+            s: 'manual'
+        }],
+        account: '',
+        priv: '',
+        cport: 161,
+        agent: '',
+        agentAt: '',
+        col: 'c1',
+        conn: {
+            p: 'snmp',
+            port: 161,
+            acc: 'ro-collect'
+        },
+        wFrom: '02:30',
+        wTo: '05:00'
+    },
+    a11: {
+        org: 'o2',
+        ou: 'u9',
+        role: 'Коммутатор доступа',
+        desc: 'Коммутатор уровня доступа офиса, VLAN 8/9.',
+        strategic: false,
+        internet: false,
+        invno: 'ИН-000111',
+        loc: 'Офис, серверная 1 этажа',
+        room: '112',
+        contract: 'Д-140/2025',
+        suppEnd: '2027-03-31',
+        hostOwn: 'Сетевая служба',
+        groups: ['g1', 'g7', 'g10'],
+        tags: ['prod', 'network', 'pci'],
+        kcd: {
+            cr: 'M',
+            ir: 'M',
+            ar: 'H'
+        },
+        ips: [{
+            v: '10.0.0.7',
+            s: 'ssh'
+        }, {
+            v: '10.10.8.2',
+            s: 'manual'
+        }],
+        macs: [{
+            v: '00:1A:2B:3C:4D:5E',
+            s: 'ssh'
+        }],
+        dns: [{
+            v: '10.10.1.5',
+            s: 'manual'
+        }],
+        account: 'netops',
+        priv: 'admin',
+        cport: 22,
+        agent: '',
+        agentAt: '',
+        col: 'c2',
+        conn: {
+            p: 'ssh',
+            port: 22,
+            acc: 'netops'
+        },
+        wFrom: '07:00',
+        wTo: '09:00'
+    }
+};
+Object.keys(ASTX).forEach(id => {
+    const a = AST.find(x => x.id === id);
+    if (a)
+        Object.assign(a, ASTX[id])
+}
+);
+/* Синхронизация подразделений: unit из иерархии организаций */
+AST.forEach(a => {
+    const u = ORGS.find(o => o.id === a.ou);
+    if (u)
+        a.unit = u.n
+}
+);

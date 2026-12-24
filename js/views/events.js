@@ -1,6 +1,15 @@
 /* ===== Efros AM · views: события =====
    Делегирование click/input/change/keydown и drag&drop представлений (dragV). */
 
+/* Уровень КЦД из модального окна устройства: свежий выбор (kcdcr) или ранее сохранённый */
+function kcdOf(v, k) {
+    const nw = v['kcd' + k];
+    if (KCDL[nw])
+        return nw;
+    const old = (v.kcd || {})[k];
+    return KCDL[old] ? old : 'X'
+}
+
 document.addEventListener('click', e => {
     if (S.rel && !e.target.closest('#rel') && !e.target.closest('.cntb'))
         closeRel();
@@ -143,6 +152,24 @@ document.addEventListener('click', e => {
     case 'tab':
         S.tab = id;
         main();
+        break;
+    case 'ed':
+        edStart(id);
+        break;
+    case 'ed-bool':
+        edBool(id);
+        break;
+    case 'ed-kcd':
+        edKcd(id);
+        break;
+    case 'ed-mv':
+        edMvSel(id);
+        break;
+    case 'ed-mv-add':
+        edMvAdd(id);
+        break;
+    case 'ed-mv-del':
+        edMvDel(id);
         break;
     case 'ft':
         S.ft = id;
@@ -308,6 +335,19 @@ document.addEventListener('click', e => {
         S.modal.v.app = !S.modal.v.app;
         t.classList.toggle('on');
         break;
+    case 'm-grp':
+        {
+            const v = S.modal.v
+              , arr = Array.isArray(v.groups) ? v.groups.slice() : []
+              , i = arr.indexOf(id);
+            if (i > -1)
+                arr.splice(i, 1);
+            else
+                arr.push(id);
+            v.groups = arr;
+            t.classList.toggle('on');
+            break
+        }
     case 'asset-save':
         {
             const v = S.modal.v
@@ -323,7 +363,10 @@ document.addEventListener('click', e => {
                 toast('Некорректный IP', 'Ожидается IPv4, например 10.10.5.30', 'w');
                 return
             }
-            const rec = {
+            const ou = ORG(v.ou)
+              , connp = CONNP[v.connp] ? v.connp : (v.conn && CONNP[v.conn.p] ? v.conn.p : 'ssh')
+              , cport = parseInt(v.connport != null ? v.connport : (v.conn ? v.conn.port : ''), 10)
+              , rec = {
                 host: host,
                 ip: ip,
                 os: v.os || 'linux',
@@ -333,7 +376,26 @@ document.addEventListener('click', e => {
                 crit: v.crit || 'medium',
                 src: v.src || 'agent',
                 own: v.own || 'Не назначен',
-                unit: v.unit || '—',
+                org: ORG(v.org) ? v.org : '',
+                ou: ou ? ou.id : '',
+                unit: ou ? ou.n : (v.unit || '—'),
+                groups: Array.isArray(v.groups) ? v.groups : [],
+                tags: (Array.isArray(v.tags) ? v.tags : String(v.tags == null ? '' : v.tags).split(',')).map(x => String(x).trim()).filter(Boolean),
+                kcd: {
+                    cr: kcdOf(v, 'cr'),
+                    ir: kcdOf(v, 'ir'),
+                    ar: kcdOf(v, 'ar')
+                },
+                col: COLN(v.col) ? v.col : '',
+                account: v.account || '',
+                priv: PRIVL[v.priv] ? v.priv : '',
+                conn: {
+                    p: connp,
+                    port: cport > 0 ? cport : CONNP[connp].port,
+                    acc: v.conn && v.conn.acc ? v.conn.acc : (v.account || '')
+                },
+                wFrom: v.wFrom || '00:00',
+                wTo: v.wTo || '06:00',
                 net: v.net || 'n1',
                 bp: v.bp || 'bp1',
                 ok: v.ok || 'ok1',
@@ -343,16 +405,16 @@ document.addEventListener('click', e => {
             snap();
             if (S.modal.id) {
                 Object.assign(A(S.modal.id), rec);
-                toast('Актив обновлён', host, 's', true)
+                toast('Устройство обновлено', host, 's', true)
             } else {
-                const a = Object.assign({
+                const a = astNorm(Object.assign({
                     id: uid('a'),
                     seen: now()
-                }, rec);
+                }, rec));
                 S.assets.push(a);
                 S.pid = a.id;
                 S.page = 'asset-detail';
-                toast('Актив создан', host, 's', true)
+                toast('Устройство создано', host, 's', true)
             }
             calc();
             save();
@@ -371,6 +433,161 @@ document.addEventListener('click', e => {
                 text: 'Актив «' + a.host + '» и все его службы (' + S.svc.filter(s => s.a === id).length + ') будут удалены.'
             };
             layers();
+            break
+        }
+    case 'new-org':
+        S.modal = {
+            t: 'org',
+            v: {
+                t: 'org',
+                p: id || ''
+            }
+        };
+        layers();
+        break;
+    case 'edit-org':
+        {
+            const o = ORG(id);
+            if (!o)
+                break;
+            S.modal = {
+                t: 'org',
+                id: id,
+                v: {
+                    ...o
+                }
+            };
+            layers();
+            break
+        }
+    case 'org-save':
+        {
+            const v = S.modal.v
+              , n = (v.n || '').trim();
+            if (!n) {
+                toast('Заполните наименование', '', 'w');
+                return
+            }
+            const rec = {
+                n: n,
+                t: v.t === 'unit' ? 'unit' : 'org',
+                p: ORG(v.p) ? v.p : null,
+                d: v.d || ''
+            };
+            snap();
+            if (S.modal.id) {
+                Object.assign(ORG(S.modal.id), rec);
+                toast('Запись обновлена', n, 's', true)
+            } else {
+                S.orgs.push(Object.assign({
+                    id: uid('o')
+                }, rec));
+                toast('Запись создана', n, 's', true)
+            }
+            save();
+            S.modal = null;
+            render();
+            break
+        }
+    case 'del-org':
+        {
+            const o = ORG(id);
+            if (!o)
+                break;
+            S.modal = {
+                t: 'del',
+                kind: 'org',
+                id: id,
+                title: 'Удаление организации',
+                text: 'Запись «' + o.n + '» будет удалена, подчинённые подразделения перейдут на уровень выше.'
+            };
+            layers();
+            break
+        }
+    case 'org-assets':
+        {
+            const st = tlState('assets');
+            st.q = '';
+            st.tags = [];
+            st.av = null;
+            tlAddTag('assets', (ORG(id) || {}).t === 'unit' ? 'ou' : 'org', id);
+            tlSet('assets', []);
+            go('assets');
+            break
+        }
+    case 'new-grp':
+        S.modal = {
+            t: 'grp',
+            v: {}
+        };
+        layers();
+        break;
+    case 'edit-grp':
+        {
+            const g = GRP(id);
+            if (!g)
+                break;
+            S.modal = {
+                t: 'grp',
+                id: id,
+                v: {
+                    ...g
+                }
+            };
+            layers();
+            break
+        }
+    case 'grp-save':
+        {
+            const v = S.modal.v
+              , n = (v.n || '').trim();
+            if (!n) {
+                toast('Заполните название группы', '', 'w');
+                return
+            }
+            const rec = {
+                n: n,
+                d: v.d || ''
+            };
+            snap();
+            if (S.modal.id) {
+                Object.assign(GRP(S.modal.id), rec);
+                toast('Группа обновлена', n, 's', true)
+            } else {
+                S.grps.push(Object.assign({
+                    id: uid('g')
+                }, rec));
+                toast('Группа создана', n, 's', true)
+            }
+            save();
+            S.modal = null;
+            render();
+            break
+        }
+    case 'del-grp':
+        {
+            const g = GRP(id);
+            if (!g)
+                break;
+            S.modal = {
+                t: 'del',
+                kind: 'grp',
+                id: id,
+                title: 'Удаление группы устройств',
+                text: 'Группа «' + g.n + '» будет удалена, устройства из неё — исключены (устройства не удаляются).'
+            };
+            layers();
+            break
+        }
+    case 'grp-assets':
+        {
+            const st = tlState('assets');
+            st.q = '';
+            st.tags = [];
+            st.av = null;
+            tlAddTag('assets', 'grp', id);
+            tlSet('assets', []);
+            go('assets');
             break
         }
     case 'new-svc':
@@ -830,6 +1047,19 @@ document.addEventListener('change', e => {
         S.modal.v[el.dataset.f] = el.value;
         return
     }
+    if (el.dataset.mv) {
+        if (el.dataset.src)
+            edMvSrc(el);
+        else if (el.tagName === 'SELECT')
+            edMvPick(el);
+        else
+            edMvCommit(el);
+        return
+    }
+    if (id === 'edv' && el.dataset.ed && S.ed) {
+        edCommit(el.value);
+        return
+    }
     if (el.dataset.colchk && S.modal && S.modal.t === 'cols') {
         const st = tlState(S.modal.list);
         st.cols[el.dataset.colchk] = el.checked;
@@ -893,6 +1123,10 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
         hideTip();
+        if (S.ed) {
+            edCancel();
+            return
+        }
         if (S.modal) {
             const back = S.modal.t === 'cols';
             if (back) {
@@ -926,6 +1160,16 @@ document.addEventListener('keydown', e => {
         const g = $('#gq');
         if (g)
             g.focus();
+        return
+    }
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.ed && S.ed && e.target.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        edCommit(e.target.value);
+        return
+    }
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.mv && e.target.tagName === 'INPUT') {
+        e.preventDefault();
+        edMvCommit(e.target);
         return
     }
     if (e.key === 'Enter' && e.target.id === 'vName') {
