@@ -38,7 +38,8 @@ function tbl(head, rows) {
         on: S.sort.k === h.s
     }) : '') + '</span></th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '">' + empty('Нет записей', 'Измените фильтры или создайте запись') + '</td></tr>') + '</tbody></table></div>'
 }
-const tr = (act, id, cells, sel) => '<tr class="' + (act ? 'cl' : '') + (sel ? ' sel' : '') + '"' + (act ? ' data-act="' + act + '" data-id="' + H(id) + '"' : '') + '>' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>';
+/* tr: at — дополнительные атрибуты строки (напр. data-i канонического индекса, M7.2) */
+const tr = (act, id, cells, sel, at) => '<tr class="' + (act ? 'cl' : '') + (sel ? ' sel' : '') + '"' + (act ? ' data-act="' + act + '" data-id="' + H(id) + '"' : '') + (at ? ' ' + at : '') + '>' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>';
 const tabs = (l, cur) => '<div class="tabs" role="tablist">' + l.map(t => '<button type="button" class="tab' + (cur === t.k ? ' on' : '') + '" data-act="tab" data-id="' + t.k + '" role="tab" aria-selected="' + (cur === t.k) + '">' + (t.i ? ic(t.i, 12) : '') + H(t.l) + (t.c != null ? '<u>' + t.c + '</u>' : '') + '</button>').join('') + '</div>';
 const empty = (t, h) => '<div class="empty">' + ic('radar', 26) + '<b>' + H(t) + '</b>' + (h ? '<div style="font-size:11px;margin-top:4px">' + H(h) + '</div>' : '') + '</div>';
 function ring(v, sz) {

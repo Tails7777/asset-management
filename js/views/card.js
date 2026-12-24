@@ -174,7 +174,11 @@ function edKvAdd() {
     });
     a.attrs = rows;
     save();
-    main();
+    /* M7.2: новая строка видна всегда — фильтр сбрасывается на «Все», строка открывается в правке */
+    S.atg = 'ALL';
+    S.ate = rows.length - 1;
+    if (!attrsRedraw())
+        main();
     focusKv('k', rows.length - 1);
     toast('Атрибут добавлен', k, 's')
 }
@@ -189,7 +193,10 @@ function edKvDel(i) {
     rows.splice(j, 1);
     a.attrs = rows;
     save();
-    main();
+    /* M7.2: индексы строк сместились — правка закрывается, перерисовывается вкладка attrs */
+    S.ate = null;
+    if (!attrsRedraw(true))
+        main();
     toast('Удалено', 'Атрибут «' + row.k + '» удалён', 's')
 }
 /* Смена источника атрибута: ATTR_SRC (js/constants.js), неизвестный → «Ручной ввод» */
@@ -207,7 +214,10 @@ function edKvSrc(el) {
     row.s = s;
     a.attrs = rows;
     save();
-    main()
+    /* M7.2: смена источника меняет группы и право правки — перерисовать вкладку attrs целиком */
+    S.ate = null;
+    if (!attrsRedraw(true))
+        main()
 }
 /* Сохранение атрибута: переименование ключа, смена значения, защита от дублей; источник сохраняется */
 function edKvCommit(el) {
@@ -238,9 +248,13 @@ function edKvCommit(el) {
         v: nv,
         s: row.s
     };
-    a.attrs = rows.filter(x => x.k);
+    const saved = rows.filter(x => x.k);
+    a.attrs = saved;
     save();
-    main();
+    /* M7.2: в таблице вкладки attrs значение уже в инпуте — main() не нужен (фокус остаётся);
+       полный рендер — только если поле вне #attR (модальное окно) или сместились индексы */
+    if (!(el.closest && el.closest('#attR')) || saved.length !== rows.length)
+        main();
     toast('Сохранено', 'Атрибуты устройства', 's')
 }
 

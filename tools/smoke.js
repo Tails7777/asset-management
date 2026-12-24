@@ -251,7 +251,7 @@ T('render: полный проход всех разделов и вкладок
     S.assets.forEach(a => {
         S.page = 'asset-detail';
         S.pid = a.id;
-        ['ov', 'rel'].forEach(t => {
+        ['ov', 'rel', 'attrs', 'svc', 'vuln', 'aud', 'net', 'cfg', 'dup'].forEach(t => {
             S.tab = t;
             n += page().length
         })

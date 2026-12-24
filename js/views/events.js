@@ -177,6 +177,38 @@ document.addEventListener('click', e => {
     case 'ed-kv-del':
         edKvDel(id);
         break;
+    /* Вкладка attrs (M7.2): фильтр по источнику, инлайн-правка строки, копирование пары */
+    case 'atg':
+        {
+            S.atg = id === 'ALL' || ATTR_SRC[id] ? id : 'ALL';
+            if (!attrsRedraw())
+                main();
+            const gb = document.querySelector('#attG .att-gb.on');
+            if (gb)
+                gb.focus();
+            break
+        }
+    case 'at-ed':
+        {
+            const j = parseInt(id, 10);
+            S.ate = isNaN(j) ? null : S.ate === j ? null : j;
+            if (!attrsRedraw())
+                main();
+            else if (S.ate != null)
+                focusKv('k', S.ate);
+            break
+        }
+    case 'cp-kv':
+        {
+            const a = A(S.pid)
+              , r = a ? kvRows(a)[parseInt(id, 10)] : null;
+            if (r) {
+                const txt = v === 'v' ? r.v : r.k;
+                cp(txt);
+                toast('Скопировано', (v === 'v' ? 'Значение: ' : 'Ключ: ') + txt, 's')
+            }
+            break
+        }
     case 'ft':
         S.ft = id;
         main();

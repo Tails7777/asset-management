@@ -513,6 +513,20 @@ input[type=range]::-moz-range-thumb {
                 .sim {
                     position: static
                 }
+
+                /* вкладка attrs (M7.2): две колонки схлопываются в одну (группы над таблицей) */
+                .att {
+                    grid-template-columns: 1fr
+                }
+
+                .att-g {
+                    flex-direction: row;
+                    flex-wrap: wrap
+                }
+
+                .att-gb {
+                    width: auto
+                }
             }
 
 @media(max-width: 560px) {

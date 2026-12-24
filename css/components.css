@@ -1448,3 +1448,101 @@ table.tbl thead th .th {
                 font-size: 11.5px;
                 color: var(--muted)
             }
+
+/* ===== Вкладка attrs (M7.2): группы источников слева + плотная таблица kv справа ===== */
+
+.att {
+                display: grid;
+                grid-template-columns: 186px minmax(0,1fr);
+                gap: 14px;
+                align-items: start
+            }
+
+.att-g {
+                display: flex;
+                flex-direction: column;
+                gap: 4px
+            }
+
+.att-gb {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                width: 100%;
+                padding: 6px 8px;
+                border: 1px solid var(--line-calm);
+                border-radius: var(--r-btn);
+                background: transparent;
+                color: var(--txt2);
+                font-size: 11.5px;
+                text-align: left;
+                cursor: pointer;
+                transition: color var(--dur) ease-out, border-color var(--dur) ease-out, background var(--dur) ease-out
+            }
+
+.att-gb span {
+                flex: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+.att-gb b {
+                font-size: 11px;
+                font-weight: 700;
+                color: var(--label)
+            }
+
+.att-gb:hover {
+                border-color: var(--line2);
+                color: var(--txt)
+            }
+
+.att-gb.on {
+                background: var(--btn-soft);
+                border-color: var(--accent-line);
+                color: var(--txt)
+            }
+
+.att-gb.on b {
+                color: var(--indigo-hi)
+            }
+
+.att-f {
+                display: flex;
+                justify-content: flex-end;
+                margin-bottom: 6px
+            }
+
+.att-b tbody td {
+                padding-top: 4px;
+                padding-bottom: 4px
+            }
+
+.att-a {
+                display: flex;
+                gap: 4px;
+                justify-content: flex-end
+            }
+
+.att-s {
+                font-size: 11px;
+                color: var(--label)
+            }
+
+.att-inp,
+.att-sel {
+                width: 100%;
+                height: 26px;
+                font-size: 12px
+            }
+
+.att-inp {
+                font-family: var(--mono)
+            }
+
+.att-sel {
+                font-family: var(--sans);
+                font-size: 11.5px
+            }

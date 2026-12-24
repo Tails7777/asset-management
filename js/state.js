@@ -73,6 +73,10 @@ const DSIM = {
                     modal: null,
                     rel: null,
                     ed: null,
+                    /* вкладка attrs (M7.2): группа-фильтр по источнику и строка в правке —
+                       состояние сессии, в localStorage не пишется */
+                    atg: 'ALL',
+                    ate: null,
                     lastErrors: [],
                     mvi: {},
                     nav: false,

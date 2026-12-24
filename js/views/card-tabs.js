@@ -2,7 +2,7 @@
    cardCtx(a) — контекст связанных данных карточки (коллекции, сеть, оборудование, дубли);
    ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab / dupTab / attrsTab — тела вкладок
    (разметка перенесена из pAsset() без изменений, M2; dupTab — blueprint §4.8, M6;
-   attrsTab — blueprint §4.9, M7/M7.1);
+   attrsTab — blueprint §4.9, M7/M7.1/M7.2);
    cardTabs(T, tab, a, c) — диспетчер тела вкладки (ветка по умолчанию relTab — страховка).
    Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
    js/views/assets.js (relVal, hostTbl), js/views/services.js (findList). */
@@ -268,23 +268,136 @@ function dupTab(c) {
     }], dup.map(x => tr(x.ids.length === 1 ? 'open-asset' : '', x.ids.length === 1 ? x.ids[0] : '', [DUPK[x.kind] || x.kind, '<span class="mono">' + H(x.v) + '</span>', relVal('asset', x.ids)])))
 }
 
-/* Вкладка «Атрибуты» (blueprint §4.9; M7.1): одна секция «Атрибуты» + kvCell —
-   плоские строки «ключ · значение · источник · удалить» (js/views/card.js: kvt/kvRows,
-   a.attrs = [{k, v, s}], источник из ATTR_SRC). Заголовка поля внутри ячейки нет —
-   подпись даёт секция; левой колонки вкладок-ключей больше нет (M7.1).
-   Строк нет → empty() по blueprint + редактор с кнопкой «Добавить» (f.noEmpty убирает
-   .mv-e «Атрибуты не заданы», сообщение одно). Плоско, без поиска / копирования /
-   группировки (PROJECT_STATE §8). */
+/* Вкладка «Атрибуты» (blueprint §4.9; M7.2 — образец runZero Attributes):
+   слева группы по источнику с количеством (S.atg — фильтр сессии, по умолчанию 'ALL'),
+   справа плотная таблица «Ключ — Значение — Источник — действия» (js/views/card.js: kvRows,
+   a.attrs = [{k, v, s}], источник из ATTR_SRC).
+   Правка/удаление адресуются каноническим data-i (индекс в kvRows(a)); фильтр и сортировка
+   по ключу применяются только на выводе. Строки источника 'manual' — правятся (at-ed) и
+   удаляются (ed-kv-del), внешние (ssh/snmp/agent/collector/scanner) — только копируются.
+   Полностью пустой a.attrs → empty() + «Добавить»; пустой отфильтрованный список →
+   empty() только в правой колонке, группы слева остаются. */
+function attrsView(a) {
+    const rows = kvRows(a)
+      , n = rows.length;
+    if (!n)
+        return {
+            n: 0,
+            g: 'ALL',
+            ed: null,
+            groups: '',
+            body: ''
+        };
+    const g = S.atg === 'ALL' || ATTR_SRC[S.atg] ? S.atg : 'ALL'
+      , cnt = s => rows.filter(x => x.s === s).length
+      , list = rows.map( (x, j) => ({
+            x: x,
+            j: j
+        })).filter(o => g === 'ALL' || o.x.s === g).sort( (p, q) => p.x.k.localeCompare(q.x.k, 'ru'))
+      , ed = S.ate != null && rows[S.ate] && (g === 'ALL' || rows[S.ate].s === g) ? +S.ate : null
+      , gb = (k, l, c) => '<button type="button" class="att-gb' + (g === k ? ' on' : '') + '" data-act="atg" data-id="' + k + '" role="tab" aria-selected="' + (g === k) + '"><span>' + H(l) + '</span><b class="mono">' + c + '</b></button>'
+      , groups = gb('ALL', 'Все', n) + Object.keys(ATTR_SRC).filter(k => cnt(k) || k === g).map(k => gb(k, ATTR_SRC[k].l, cnt(k))).join('')
+      , opts = s => Object.keys(ATTR_SRC).map(k => opt(k, ATTR_SRC[k].l, s)).join('')
+      , acts = o => B({
+            act: 'cp-kv',
+            id: o.j,
+            val: 'k',
+            i: 'copy',
+            tip: 'Копировать ключ',
+            v: 'gh',
+            sz: 'sm'
+        }) + B({
+            act: 'cp-kv',
+            id: o.j,
+            val: 'v',
+            i: 'copy',
+            tip: 'Копировать значение',
+            v: 'gh',
+            sz: 'sm'
+        }) + (o.x.s === 'manual' ? B({
+            act: 'at-ed',
+            id: o.j,
+            i: 'edit',
+            tip: 'Изменить атрибут',
+            v: 'gh',
+            sz: 'sm'
+        }) + B({
+            act: 'ed-kv-del',
+            id: o.j,
+            i: 'x',
+            tip: 'Удалить атрибут',
+            v: 'gh',
+            sz: 'sm'
+        }) : '')
+      , add = '<div class="att-f"><button type="button" class="mv-add" data-act="ed-kv-add">' + ic('plus', 12) + '<span>Добавить</span></button></div>'
+      , table = tbl([{
+            l: 'Ключ'
+        }, {
+            l: 'Значение'
+        }, {
+            l: 'Источник',
+            w: 116
+        }, {
+            l: '',
+            w: 132
+        }], list.map(o => tr('', '', ed === o.j ? ['<input class="inp att-inp" data-kv="attrs" data-i="' + o.j + '" data-kvf="k" value="' + H(o.x.k) + '" placeholder="Ключ" aria-label="Атрибут: ключ" autocomplete="off">', '<input class="inp att-inp" data-kv="attrs" data-i="' + o.j + '" data-kvf="v" value="' + H(o.x.v) + '" placeholder="Значение" aria-label="Атрибут: значение" autocomplete="off">', '<select class="inp att-sel" data-kvsrc="attrs" data-i="' + o.j + '" aria-label="Атрибут: источник">' + opts(o.x.s) + '</select>', '<div class="att-a">' + B({
+            act: 'at-ed',
+            id: o.j,
+            i: 'check',
+            tip: 'Готово',
+            v: 'gh',
+            sz: 'sm'
+        }) + B({
+            act: 'ed-kv-del',
+            id: o.j,
+            i: 'x',
+            tip: 'Удалить атрибут',
+            v: 'gh',
+            sz: 'sm'
+        }) + '</div>'] : ['<span class="mono">' + H(o.x.k) + '</span>', o.x.v ? '<span class="mono">' + H(o.x.v) + '</span>' : '<span class="dim">—</span>', '<span class="att-s">' + H(ATTR_SRC[o.x.s].l) + '</span>', '<div class="att-a">' + acts(o) + '</div>'], null, 'data-i="' + o.j + '"')))
+      , body = add + (list.length ? table : empty('Атрибутов источника нет', 'В источнике «' + ATTR_SRC[g].l + '» записей нет — выберите другую группу'));
+    return {
+        n: n,
+        g: g,
+        ed: ed,
+        groups: groups,
+        body: body
+    }
+}
+/* Перерисовка вкладки attrs без полного main(): all — пересобрать и группы
+   (счётчики изменились), иначе только правая колонка и .on у групп.
+   false — вкладка в DOM не отрисована или строк не осталось → вызывающий делает main(). */
+function attrsRedraw(all) {
+    const a = A(S.pid)
+      , r = document.getElementById('attR');
+    if (!a || !r)
+        return false;
+    const v = attrsView(a);
+    if (!v.n)
+        return false;
+    const b = document.getElementById('attG');
+    if (b) {
+        if (all)
+            b.innerHTML = v.groups;
+        else
+            b.querySelectorAll('.att-gb').forEach(x => {
+                const on = x.dataset.id === v.g;
+                x.classList.toggle('on', on);
+                x.setAttribute('aria-selected', on)
+            }
+            )
+    }
+    r.innerHTML = v.body;
+    S.atg = v.g;
+    S.ate = v.ed;
+    return true
+}
 function attrsTab(c) {
     const a = c.a
-      , f = dField('attrs')
-      , n = kvRows(a).length
-      , kc = kvCell(a, Object.assign({}, f, {
-            noEmpty: true
-        }));
-    if (!n)
-        return empty('Атрибутов нет', 'Добавьте пару: например, «Договор» — «№ 42-2026»') + kc;
-    return '<div class="sect">Атрибуты</div>' + kc
+      , v = attrsView(a);
+    if (!v.n)
+        return empty('Атрибутов нет', 'Добавьте пару: например, «Договор» — «№ 42-2026»') + '<div class="att-f"><button type="button" class="mv-add" data-act="ed-kv-add">' + ic('plus', 12) + '<span>Добавить</span></button></div>';
+    return '<div class="sect">Атрибуты</div><div class="att"><div class="att-g" id="attG" role="tablist" aria-label="Источники атрибутов">' + v.groups + '</div><div class="att-b" id="attR">' + v.body + '</div></div>'
 }
 
 /* Диспетчер тела вкладки: c — контекст карточки (cardCtx), необязателен */
