@@ -56,7 +56,7 @@ const RELK = {
         go: n => go('net-detail', n.id)
     },
     dev: {
-        l: 'Сетевые устройства',
+        l: 'Сетевое оборудование',
         get: id => DV(id),
         nm: d => d.n,
         sub: d => d.role + ' · ' + d.ip,
@@ -81,7 +81,7 @@ const RELK = {
         go: w => go('asset-detail', w.a)
     },
     asset: {
-        l: 'Активы',
+        l: 'Устройства',
         get: id => A(id),
         nm: a => a.host,
         sub: a => a.ip + ' · ' + a.osn,
@@ -97,10 +97,10 @@ const RELW = {
     ok: 'объекты КИИ',
     is: 'информационные системы',
     net: 'сети',
-    dev: 'сетевые устройства',
+    dev: 'сетевое оборудование',
     sw: 'ПО',
     cve: 'уязвимости',
-    asset: 'активы'
+    asset: 'устройства'
 };
 /* Ключ записи для навигации по строке панели: по умолчанию id, у CVE — значение CVE */
 const relKey = (m, x) => m.key ? m.key(x) : x.id;
@@ -115,7 +115,7 @@ const SEVP = {
 };
 
 /* Счётчик связи: есть значения — кнопка .cntb, иначе «0» цветом --label.
-   o: { color — тон текста по критичности, a — id актива для футера, sev — уровень нарушений } */
+   o: { color — тон текста по критичности, a — id устройства для футера, sev — уровень нарушений } */
 function cntBtn(kind, ids, o) {
     o = o || {};
     if (!ids || !ids.length)
@@ -175,14 +175,14 @@ function renderRel() {
         act: 'rel-asset',
         id: a.id,
         i: 'server',
-        tip: 'Открыть карточку актива',
+        tip: 'Открыть карточку устройства',
         v: 'gh',
         sz: 'xs'
     }) + B({
         act: 'rel-filter',
         id: a.id,
         i: 'filter',
-        tip: 'Показать службы актива',
+        tip: 'Показать службы устройства',
         v: 'gh',
         sz: 'xs'
     }) : '') + '</div>';

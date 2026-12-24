@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Efros AM · Реестр активов · DS v2.2</title>
+<title>Efros AM · Реестр устройств · DS v2.2</title>
 <style>
 :root{
 --bg:#0F111A;--surface:#141925;--surface2:#1E2536;--overlay:#1C2333;--input:#0B0D14;--scrim:rgba(8,11,16,.74);
@@ -342,7 +342,7 @@ relEl.innerHTML='<span class="arw"></span><div class="rel-h"><b>'+H(p.mode==='pi
 '<div class="rel-s"><i>'+ic('search',13)+'</i><input class="inp" id="relq" placeholder="Поиск по названию…" value="'+H(p.q)+'" autocomplete="off" aria-label="Поиск по списку"></div>'+
 '<div class="rel-l" id="relList">'+relListHTML()+'</div>'+
 '<div class="rel-f"><span class="c" id="relCount">'+(p.mode==='pick'?'Выбрано '+sel.length+' из '+total:'Всего '+total)+'</span>'+
-(p.mode==='pick'?B({act:'rel-close',i:'check',tip:'Готово',v:'pri',sz:'xs'}):(p.assetId?B({act:'rel-asset',id:p.assetId,i:'server',tip:'Открыть карточку актива',v:'gh',sz:'xs'}):'')+
+(p.mode==='pick'?B({act:'rel-close',i:'check',tip:'Готово',v:'pri',sz:'xs'}):(p.assetId?B({act:'rel-asset',id:p.assetId,i:'server',tip:'Открыть карточку устройства',v:'gh',sz:'xs'}):'')+
 (FLD(p.kind)?B({act:'rel-filter',kind:p.kind,id:p.ids.join(','),i:'filter',tip:'Фильтровать реестр по первой связи',v:'gh',sz:'xs'}):''))+'</div>';
 relEl.classList.add('on');a11y(relEl)}
 function openRel(o,trigger){S.rel={q:'',...o};renderRel();
@@ -398,7 +398,7 @@ case 'net':return relCell('net',a.nets);
 case 'svc':return cntBtn('svc',svcOf(a.id).map(s=>s.id));
 case 'fnd':{const fl=fndOf(a.id),ms=maxSev(fl);return cntBtn('fnd',fl.map(f=>f.id),ms?SEV[ms].c:null)}
 case 'seen':{const h=(Date.now()-new Date(a.seen))/36e5;return '<span style="font-size:11.5px;color:'+(h<24?CH.ok:h<72?CH.warn:CH.bad)+'">'+rel(a.seen)+'</span>'}
-case 'act':return '<div class="ibgrp">'+B({act:'open',id:a.id,i:'eye',tip:'Быстрый просмотр',v:'gh',sz:'sm'})+B({act:'edit',id:a.id,i:'edit',tip:'Редактировать актив',v:'gh',sz:'sm'})+B({act:'del',id:a.id,i:'trash',tip:'Удалить актив',v:'gh del',sz:'sm'})+'</div>';
+case 'act':return '<div class="ibgrp">'+B({act:'open',id:a.id,i:'eye',tip:'Быстрый просмотр',v:'gh',sz:'sm'})+B({act:'edit',id:a.id,i:'edit',tip:'Редактировать устройство',v:'gh',sz:'sm'})+B({act:'del',id:a.id,i:'trash',tip:'Удалить устройство',v:'gh del',sz:'sm'})+'</div>';
 }return ''}
 function tableHTML(){const rs=rows(),vis=visCols(),all=rs.length>0&&rs.every(r=>S.sel.includes(r.id));
 const minW=vis.reduce((s,c)=>s+c.min,0)+36;
@@ -416,11 +416,11 @@ function render(){
 document.documentElement.style.setProperty('--cy',S.density==='compact'?'7px':'10px');
 document.documentElement.style.setProperty('--cx',S.density==='compact'?'9px':'12px');
 const rs=rows();
-$('#app').innerHTML='<div class="bc">'+B({act:'noop',i:'back',tip:'Назад к обзору',v:'gh',sz:'xs'})+'<span class="lk" data-act="noop">Инфраструктура</span><span class="dim">/</span><span style="color:var(--txt)">Активы</span></div>'+
-'<div class="ph"><div><h1>Активы</h1><p>Единый реестр узлов. Колонка «Сети» содержит только сети: одна — ссылкой, несколько — счётчиком со списком под кнопкой. Шлюз виден в подстроке списка и в карточке сети.</p></div><div class="sp"></div>'+
+$('#app').innerHTML='<div class="bc">'+B({act:'noop',i:'back',tip:'Назад к обзору',v:'gh',sz:'xs'})+'<span class="lk" data-act="noop">Инфраструктура</span><span class="dim">/</span><span style="color:var(--txt)">Устройства</span></div>'+
+'<div class="ph"><div><h1>Устройства</h1><p>Единый реестр узлов. Колонка «Сети» содержит только сети: одна — ссылкой, несколько — счётчиком со списком под кнопкой. Шлюз виден в подстроке списка и в карточке сети.</p></div><div class="sp"></div>'+
 '<div class="ibgrp">'+B({act:'cols-open',i:'gear',tip:'Настроить колонки',v:'gh'})+B({act:'filter-open',i:'filter',tip:'Добавить фильтр',v:'gh',cnt:S.tags.length||0})+'</div>'+
 '<div class="ibgrp">'+B({act:'dens',val:'normal',i:'list',tip:'Обычная плотность',v:'gh',on:S.density==='normal'})+B({act:'dens',val:'compact',i:'cols',tip:'Компактная плотность',v:'gh',on:S.density==='compact'})+'</div>'+
-'<div class="ibgrp">'+B({act:'csv',i:'dl',tip:'Экспорт в CSV',v:'gh'})+B({act:'new',i:'plus',tip:'Создать актив',v:'pri'})+'</div></div>'+
+'<div class="ibgrp">'+B({act:'csv',i:'dl',tip:'Экспорт в CSV',v:'gh'})+B({act:'new',i:'plus',tip:'Создать устройство',v:'pri'})+'</div></div>'+
 '<div class="views"><span class="lbl">Представления</span>'+S.views.map(v=>'<span class="vc'+(S.av===v.id?' on':'')+'" draggable="true" data-view="'+H(v.id)+'"><span style="opacity:.5;display:flex">'+ic('drag',11)+'</span><span class="nm" data-act="view" data-id="'+H(v.id)+'">'+H(v.n)+'</span>'+B({act:'view-del',id:v.id,i:'x',tip:'Удалить представление',v:'gh del',sz:'xs'})+'</span>').join('')+
 (S.addingView?'<input class="inp" id="vName" style="width:196px;height:28px" placeholder="Название представления" aria-label="Название представления">':B({act:'view-add',i:'star',tip:'Сохранить текущее представление',v:'gh',sz:'sm'}))+'</div>'+
 '<div class="pnl"><div class="fb"><div class="srch"><i>'+ic('search',14)+'</i><input class="inp" id="q" placeholder="Поиск: хост, IP, владелец…" value="'+H(S.q)+'" aria-label="Быстрый поиск"></div><span class="dim mono" style="font-size:11px;margin-left:auto">'+rs.length+' / '+S.assets.length+'</span></div></div>'+
@@ -440,10 +440,10 @@ const pick=(label,field,kind)=>{const ids=a[field]||[];
 return fld(label,'<div class="rset">'+(ids.length?ids.map(id=>{const o=META[kind].get(id);return o?'<span class="rlk"><span class="t">'+H(o.n)+'</span>'+(ed?B({act:'pick-del',kind:kind,field:field,id:id,i:'x',tip:'Убрать связь',v:'gh del',sz:'xs'}):'')+'</span>':''}).join(''):'<span class="dim">не выбрано</span>')+
 (ed?B({act:'pick-open',kind:kind,field:field,i:'plus',tip:'Добавить связь · список с поиском',v:'gh',sz:'sm'}):'')+'</div>')};
 const sv=svcOf(a.id),fn=fndOf(a.id),ms=maxSev(fn);
-return '<div class="dw"><div class="dw-h">'+osb(a.os)+'<h2><span class="mono clip" style="max-width:270px">'+H(ed?(a.host||'Новый актив'):a.host)+'</span></h2>'+
+return '<div class="dw"><div class="dw-h">'+osb(a.os)+'<h2><span class="mono clip" style="max-width:270px">'+H(ed?(a.host||'Новое устройство'):a.host)+'</span></h2>'+
 (ed?chip(C.warn,'Редактирование'):chip(CRIT[a.crit].c,CRIT[a.crit].l))+'<div class="sp"></div>'+
-(ed?B({act:'cancel',i:'x',tip:'Отменить правки',v:'gh'})+B({act:'save-asset',i:'save',tip:'Сохранить актив',v:'pri'})
-:B({act:'edit',id:a.id,i:'edit',tip:'Редактировать актив',v:'gh'})+B({act:'del',id:a.id,i:'trash',tip:'Удалить актив',v:'gh del'})+B({act:'dclose',i:'x',tip:'Закрыть панель',v:'gh'}))+'</div>'+
+(ed?B({act:'cancel',i:'x',tip:'Отменить правки',v:'gh'})+B({act:'save-asset',i:'save',tip:'Сохранить устройство',v:'pri'})
+:B({act:'edit',id:a.id,i:'edit',tip:'Редактировать устройство',v:'gh'})+B({act:'del',id:a.id,i:'trash',tip:'Удалить устройство',v:'gh del'})+B({act:'dclose',i:'x',tip:'Закрыть панель',v:'gh'}))+'</div>'+
 '<div class="dw-b">'+(ed?'<div class="al w">'+ic('edit',15)+'<div><b>Правка на месте</b>Выбор ИС автоматически достраивает ОКИИ и бизнес-процессы. Списки множественных связей открываются под кнопкой и имеют поиск.</div></div>':'')+
 '<div class="desc">'+[
 fld('Имя узла',ed?inp('host',a.host,'srv-01.corp.local'):'<span class="mono">'+H(a.host)+'</span>'),
@@ -497,8 +497,8 @@ if(!/^(\d{1,3}\.){3}\d{1,3}$/.test((d.ip||'').trim())){toast('Некоррект
 if(!(d.nets||[]).length){toast('Выберите хотя бы одну сеть','','w');return}
 if(!(d.iss||[]).length){toast('Выберите хотя бы одну ИС','Связи ОКИИ и БП строятся от информационных систем','w');return}
 const prev=S.assets.map(a=>({...a,nets:a.nets.slice(),iss:a.iss.slice(),oks:a.oks.slice(),bps:a.bps.slice()}));
-if(d.id){Object.assign(A(d.id),d);S.undo={assets:prev};toast('Актив обновлён',d.host,'s',true)}
-else{const rec={...d,id:uid('a'),seen:now()};S.assets.push(rec);S.drawer={id:rec.id};S.undo={assets:prev};toast('Актив создан',rec.host,'s',true)}
+if(d.id){Object.assign(A(d.id),d);S.undo={assets:prev};toast('Устройство обновлено',d.host,'s',true)}
+else{const rec={...d,id:uid('a'),seen:now()};S.assets.push(rec);S.drawer={id:rec.id};S.undo={assets:prev};toast('Устройство создано',rec.host,'s',true)}
 S.edit=false;S.draft=null;closeRel();save();render()}
 function delAssets(ids){const prev=S.assets.map(a=>({...a,nets:a.nets.slice(),iss:a.iss.slice(),oks:a.oks.slice(),bps:a.bps.slice()}));
 S.undo={assets:prev};S.assets=S.assets.filter(a=>!ids.includes(a.id));S.sel=[];S.modal=null;
@@ -519,7 +519,7 @@ const act=t.dataset.act,id=t.dataset.id,val=t.dataset.val,kind=t.dataset.kind,fi
 if(act!=='sel'&&act!=='sel-all')e.stopPropagation();
 if(!['rel','pick-open','rel-pick'].includes(act))setTimeout(hideTip,0);
 switch(act){
-case 'noop':toast('Навигация','В прототипе доступен реестр активов','s');break;
+case 'noop':toast('Навигация','В прототипе доступен реестр устройств','s');break;
 case 'open':openDrawer(id,false);break;
 case 'edit':openDrawer(id,true);break;
 case 'new':newAsset();break;
@@ -527,8 +527,8 @@ case 'dclose':S.drawer=null;S.edit=false;S.draft=null;closeRel();renderLayers();
 case 'cancel':S.edit=false;S.draft=null;closeRel();renderLayers();toast('Правки отменены','','s');break;
 case 'save-asset':saveAsset();break;
 case 'rel-asset':openDrawer(id,false);break;
-case 'del':{const a=A(id);S.modal={t:'del',ids:[id],title:'Удаление актива',text:'Актив «'+a.host+'» будет удалён из реестра.'};renderLayers();break}
-case 'b-del':S.modal={t:'del',ids:S.sel.slice(),title:'Массовое удаление',text:'Будет удалено активов: '+S.sel.length+'.'};renderLayers();break;
+case 'del':{const a=A(id);S.modal={t:'del',ids:[id],title:'Удаление устройства',text:'Устройство «'+a.host+'» будет удалён из реестра.'};renderLayers();break}
+case 'b-del':S.modal={t:'del',ids:S.sel.slice(),title:'Массовое удаление',text:'Будет удалено устройств: '+S.sel.length+'.'};renderLayers();break;
 case 'del-ok':delAssets(S.modal.ids);break;
 case 'mclose':S.modal=null;renderLayers();break;
 case 'b-edr':{const prev=S.assets.map(a=>({...a,nets:a.nets.slice(),iss:a.iss.slice(),oks:a.oks.slice(),bps:a.bps.slice()}));S.assets.forEach(a=>{if(S.sel.includes(a.id))a.edr=true});S.undo={assets:prev};toast('EDR отмечен','Обновлено записей: '+S.sel.length,'s',true);S.sel=[];save();refresh();break}
@@ -564,7 +564,7 @@ if(f==='iss'){const d=derive(arr);S.draft.oks=d.oks;S.draft.bps=d.bps}
 renderLayers();const l=$('#relList');if(l){l.innerHTML=relListHTML();a11y(l)}const c=$('#relCount');if(c)c.textContent='Выбрано '+arr.length+' из '+META[S.rel.kind].arr.length;break}
 case 'csv':{const r=rows(),head=['host','ip','os','criticality','owner','unit','networks','services','findings','bp','okii','is','edr','source','seen'];
 const lines=[head.join(',')].concat(r.map(a=>[a.host,a.ip,a.os,CRIT[a.crit].l,a.own,a.unit,a.nets.map(x=>NT(x).n).join('|'),svcOf(a.id).length,fndOf(a.id).length,a.bps.map(x=>BP(x).n).join('|'),a.oks.map(x=>OK(x).n).join('|'),a.iss.map(x=>IS(x).n).join('|'),a.edr?'yes':'no',SRC[a.src].l,a.seen].map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(',')));
-dl('efros-assets.csv','\uFEFF'+lines.join('\n'),'text/csv;charset=utf-8');toast('Выгружено',r.length+' активов в CSV','s');break}
+dl('efros-assets.csv','\uFEFF'+lines.join('\n'),'text/csv;charset=utf-8');toast('Выгружено',r.length+' устройств в CSV','s');break}
 case 'undo':{if(S.undo){if(S.undo.assets)S.assets=S.undo.assets;S.undo=null;save();render();toast('Восстановлено','Состояние возвращено','s')}const p=t.closest('.toast');if(p)p.remove();break}
 case 'tclose':{const x=document.getElementById(id);if(x)x.remove();break}}});
 document.addEventListener('input',e=>{const el=e.target;

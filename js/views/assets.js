@@ -1,7 +1,7 @@
-/* ===== Efros AM · views: активы =====
+/* ===== Efros AM · views: устройства =====
    Фильтр fAst, таблица узлов hostTbl, реестр pAssets и карточка pAsset. */
 
-/* Поля фильтров реестра активов (DS 4.10): поле → значения → предикат */
+/* Поля фильтров реестра устройств (DS 4.10): поле → значения → предикат */
 function astFields() {
     return [{
         k: 'sub',
@@ -130,14 +130,14 @@ function hostTbl(hs) {
             act: 'open-asset',
             id: h.id,
             i: 'eye',
-            tip: 'Открыть карточку актива',
+            tip: 'Открыть карточку устройства',
             v: 'gh',
             sz: 'sm'
         })])
     }
     ))
 }
-/* Строки реестра активов: счётчики служб/нарушений и сортировка S.tsort.assets */
+/* Строки реестра устройств: счётчики служб/нарушений и сортировка S.tsort.assets */
 function astRows() {
     const rs = fAst().map(a => ({
         id: a.id,
@@ -193,7 +193,7 @@ function astRows() {
     }
     )
 }
-/* Экспорт отфильтрованного реестра активов в CSV */
+/* Экспорт отфильтрованного реестра устройств в CSV */
 function assetCsv() {
     return {
         name: 'efros-assets.csv',
@@ -210,7 +210,7 @@ function assetCsv() {
         }
     }
 }
-/* Колонки реестра активов (DS 4.10, эталон asset.html): одна колонка — одна сущность */
+/* Колонки реестра устройств (DS 4.10, эталон asset.html): одна колонка — одна сущность */
 function assetCols() {
     return [{
         k: 'host',
@@ -339,21 +339,21 @@ function assetCols() {
             act: 'open-asset',
             id: r.a.id,
             i: 'eye',
-            tip: 'Открыть карточку актива',
+            tip: 'Открыть карточку устройства',
             v: 'gh',
             sz: 'sm'
         }) + B({
             act: 'edit-asset',
             id: r.a.id,
             i: 'edit',
-            tip: 'Редактировать актив',
+            tip: 'Редактировать устройство',
             v: 'gh',
             sz: 'sm'
         }) + B({
             act: 'del-asset',
             id: r.a.id,
             i: 'trash',
-            tip: 'Удалить актив',
+            tip: 'Удалить устройство',
             v: 'gh',
             sz: 'sm'
         }) + '</div>'
@@ -373,12 +373,12 @@ function pAssets() {
         create: {
             act: 'new-asset',
             i: 'plus',
-            tip: 'Создать актив',
+            tip: 'Создать устройство',
             key: 'N'
         }
     };
     TLC.assets = cfg;
-    const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('server', 20) + 'Активы</h1><p>Узел — точка сборки контекста: модель КИИ сверху, службы и ПО внутри, сеть и устройство снизу.</p></div><div class="sp"></div><div class="ibgrp">' + B({
+    const head = '<div class="ph"><div>' + bc() + '<h1>' + ic('server', 20) + 'Устройства</h1><p>Узел — точка сборки контекста: модель КИИ сверху, службы и ПО внутри, сеть и устройство снизу.</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'vm',
         id: 'assets',
         i: 'grid',
@@ -395,7 +395,7 @@ function pAssets() {
     }) + '</div>' + (v === 'table' ? tlBar(cfg) : '<div class="ibgrp">' + B({
         act: 'new-asset',
         i: 'plus',
-        tip: 'Создать актив',
+        tip: 'Создать устройство',
         v: 'pri',
         key: 'N'
     }) + '</div>') + '</div>';
@@ -411,14 +411,14 @@ function pAssets() {
             act: 'open-asset',
             id: a.id,
             i: 'eye',
-            tip: 'Открыть карточку актива',
+            tip: 'Открыть карточку устройства',
             v: 'gh',
             sz: 'sm'
         }) + B({
             act: 'edit-asset',
             id: a.id,
             i: 'edit',
-            tip: 'Редактировать актив',
+            tip: 'Редактировать устройство',
             v: 'gh',
             sz: 'sm'
         }) + B({
@@ -439,14 +439,14 @@ function pAssets() {
             act: 'del-asset',
             id: a.id,
             i: 'trash',
-            tip: 'Удалить актив',
+            tip: 'Удалить устройство',
             v: 'gh',
             sz: 'sm'
         }) + '</div></div></div>'
     }
     ).join('') + '</div>'
 }
-/* Бейдж платформы: у сетевого устройства платформа не применима — выводится «NOS» */
+/* Бейдж платформы: у сетевого оборудования платформа не применима — выводится «NOS» */
 const osbOf = a => subOf(a) === 'network_device' ? chip(C.cyan, 'NOS') : osb(a.os);
 /* Значение связи в карточке (DS 4.8): нет значений — «—», одно — ссылка, 2+ — счётчик .cntb */
 function relVal(kind, ids, o) {
@@ -462,7 +462,7 @@ function relVal(kind, ids, o) {
 function pAsset() {
     const a = A(S.pid);
     if (!a)
-        return '<div class="ph"><div>' + bc() + '<h1>Актив не найден</h1></div></div>';
+        return '<div class="ph"><div>' + bc() + '<h1>Устройство не найдено</h1></div></div>';
     const sub = subOf(a)
       , SB = SUB(a)
       , netDev = sub === 'network_device'
@@ -577,7 +577,7 @@ function pAsset() {
             l: 'Роль устройства',
             v: H(a.role || '')
         }),
-        boolCell(a, 'strategic', 'Стратегический актив', 'Устройство критично для достижения целей организации'),
+        boolCell(a, 'strategic', 'Стратегическое устройство', 'Устройство критично для достижения целей организации'),
         boolCell(a, 'internet', 'Доступ из интернета', 'Устройство опубликовано во внешнем периметре'),
         fcell(a, {
             k: 'desc',
@@ -764,7 +764,7 @@ function pAsset() {
         }
         )) : empty('ПО не сопоставлено'));
     else if (tab === 'net')
-        body = d ? '<div class="al i">' + ic('rtr', 16) + '<div><b>Сетевое устройство актива</b>Актив привязан к устройству явно (поле «Сетевое устройство»): интерфейсы и сети, которые оно обслуживает.</div></div>' + desc([row('Устройство', LK('dev', d.id, d.n, d.role)), row('Модель', H(d.v) + ' ' + H(d.m)), row('ОС / прошивка', '<span class="mono">' + H(d.os) + '</span>'), row('IP управления', '<span class="mono">' + H(d.ip) + '</span>'), row('Сегмент', H(d.seg)), row('Метод управления', '<span class="mono">' + H(d.mg.toUpperCase()) + '</span>'), row('Обслуживаемые сети', dnIds.length ? dnIds.map(x => LK('net', x, NT(x).n, NT(x).cidr)).join(' ') : '<span class="dim">—</span>')]) + '<div class="sect">Интерфейсы устройства</div>' + tbl([{
+        body = d ? '<div class="al i">' + ic('rtr', 16) + '<div><b>Сетевое оборудование устройства</b>Устройство привязано к оборудованию явно (поле «Сетевое оборудование»): интерфейсы и сети, которые оно обслуживает.</div></div>' + desc([row('Устройство', LK('dev', d.id, d.n, d.role)), row('Модель', H(d.v) + ' ' + H(d.m)), row('ОС / прошивка', '<span class="mono">' + H(d.os) + '</span>'), row('IP управления', '<span class="mono">' + H(d.ip) + '</span>'), row('Сегмент', H(d.seg)), row('Метод управления', '<span class="mono">' + H(d.mg.toUpperCase()) + '</span>'), row('Обслуживаемые сети', dnIds.length ? dnIds.map(x => LK('net', x, NT(x).n, NT(x).cidr)).join(' ') : '<span class="dim">—</span>')]) + '<div class="sect">Интерфейсы устройства</div>' + tbl([{
             l: 'Интерфейс'
         }, {
             l: 'IP',
@@ -788,7 +788,7 @@ function pAsset() {
             const x = NETS.find(z => z.cidr === i.cidr);
             return tr(x ? 'open-net' : '', x ? x.id : '', ['<span class="mono">' + H(i.n) + '</span>', '<span class="mono">' + H(i.ip) + '</span>', '<span class="mono">' + H(i.cidr) + '</span>', '<span class="mono">' + i.vlan + '</span>', chip(zc(i.z), i.z), '<span class="st" style="background:' + (i.st === 'up' ? C.ok : C.bad) + '"></span>' + H(i.st), '<b class="mono" style="color:' + CH.cyan + '">' + (x ? hOfNet(x.id).length : 0) + '</b>'])
         }
-        )) + '<div class="sect">Другие активы в обслуживаемых сетях</div>' + (dh.length ? hostTbl(dh) : empty('Устройство не обслуживает сети')) : empty('Устройство не привязано', 'Укажите сетевое устройство в карточке актива (кнопка «Редактировать»)');
+        )) + '<div class="sect">Другие устройства в обслуживаемых сетях</div>' + (dh.length ? hostTbl(dh) : empty('Устройство не обслуживает сети')) : empty('Устройство не привязано', 'Укажите сетевое оборудование в карточке устройства (кнопка «Редактировать»)');
     else if (tab === 'svc')
         body = tbl([{
             l: 'Risk',
@@ -855,19 +855,19 @@ function pAsset() {
             }
         }
         ).filter(x => x.t);
-        body = (agg.length ? agg.map(x => '<div class="rule ' + (x.bad ? 'hit' : 'ok') + '"><div class="rh"><span style="color:' + (x.bad ? C.bad : C.ok) + '">' + ic(x.bad ? 'xc' : 'check', 15) + '</span><b>' + H(x.c.n) + '</b><span class="mono" style="font-size:11px;color:var(--link)">' + x.c.id + '</span><div class="sp"></div>' + chip(x.bad ? C.bad : C.ok, x.bad ? x.bad + ' наруш.' : 'OK') + '</div><div style="font-size:11px;color:var(--label)">' + H(x.c.norm) + ' · проверено объектов: ' + x.t + '</div></div>').join('') : empty('Проверки не применимы')) + '<div class="sect">Нарушения по активу</div>' + findList(f)
+        body = (agg.length ? agg.map(x => '<div class="rule ' + (x.bad ? 'hit' : 'ok') + '"><div class="rh"><span style="color:' + (x.bad ? C.bad : C.ok) + '">' + ic(x.bad ? 'xc' : 'check', 15) + '</span><b>' + H(x.c.n) + '</b><span class="mono" style="font-size:11px;color:var(--link)">' + x.c.id + '</span><div class="sp"></div>' + chip(x.bad ? C.bad : C.ok, x.bad ? x.bad + ' наруш.' : 'OK') + '</div><div style="font-size:11px;color:var(--label)">' + H(x.c.norm) + ' · проверено объектов: ' + x.t + '</div></div>').join('') : empty('Проверки не применимы')) + '<div class="sect">Нарушения по устройству</div>' + findList(f)
     }
     else {
         const b = BP(a.bp)
           , o = OK(a.ok)
           , i = IS(a.is);
-        body = '<div class="al i">' + ic('link', 16) + '<div><b>Связи актива</b>Модель КИИ, сетевой контекст, установленное ПО и результаты проверок. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc([row('Бизнес-процесс', relVal('bp', [a.bp])), row('Объект КИИ', relVal('ok', [a.ok])), row('Информационная система', relVal('is', [a.is])), row('Сеть', relVal('net', [a.net])), row('Сетевое устройство', relVal('dev', [netDev ? a.dev : (d ? d.id : null)])), row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id)))]) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Активов в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
+        body = '<div class="al i">' + ic('link', 16) + '<div><b>Связи устройства</b>Модель КИИ, сетевой контекст, установленное ПО и результаты проверок. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc([row('Бизнес-процесс', relVal('bp', [a.bp])), row('Объект КИИ', relVal('ok', [a.ok])), row('Информационная система', relVal('is', [a.is])), row('Сеть', relVal('net', [a.net])), row('Сетевое оборудование', relVal('dev', [netDev ? a.dev : (d ? d.id : null)])), row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id)))]) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Устройств в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
     }
     return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + ' · ' + H(ou ? ou.n : a.own) + (org ? ' · ' + H(org.n) : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'edit-asset',
         id: a.id,
         i: 'edit',
-        tip: 'Редактировать актив',
+        tip: 'Редактировать устройство',
         v: 'gh',
         key: 'E'
     }) + B({
@@ -892,7 +892,7 @@ function pAsset() {
         act: 'del-asset',
         id: a.id,
         i: 'trash',
-        tip: 'Удалить актив',
+        tip: 'Удалить устройство',
         v: 'dgr',
         key: 'Del'
     }) + '</div></div><div class="pnl"><div class="pnl-b">' + tabs(T, tab) + body + '</div></div>'

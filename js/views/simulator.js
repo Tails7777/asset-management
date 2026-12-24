@@ -35,7 +35,7 @@ function pColl() {
         return '<div class="job">' + (j.st === 'running' ? '<div class="scan"></div>' : '') + '<div style="display:flex;align-items:center;gap:9px;margin-bottom:8px;flex-wrap:wrap"><span style="color:' + col + '">' + ic(j.st === 'running' ? 'refresh' : 'radar', 14) + '</span><b class="mono" style="font-size:12px">' + H(j.id) + '</b>' + chip(j.st === 'running' ? C.info : j.st === 'done' ? C.ok : j.st === 'partial' ? C.warn : C.bad, j.st === 'running' ? 'Выполняется' : j.st === 'done' ? 'Завершено' : j.st === 'partial' ? 'Частично' : 'Сбой') + chip(SRC[j.tr].c, SRC[j.tr].l) + '<span class="dim">' + j.hosts + ' узлов · ' + H(j.os) + '</span><div class="sp"></div><span class="mono" style="font-size:12px;color:' + col + '">' + Math.round(j.p) + '%</span></div><div class="prog"><i style="width:' + j.p + '%;background:' + col + '"></i></div><div class="dim" style="display:flex;gap:13px;margin-top:7px;font-size:11px;flex-wrap:wrap"><span>' + H(j.phase) + '</span><span>Задержка: ' + j.delay + ' мс</span><span>Параллельно: ' + j.par + '</span><span>Таймаут: ' + j.tmo + ' с</span>' + (j.delta ? '<span style="color:var(--ok)">delta-сбор</span>' : '') + (j.found ? '<span style="color:var(--ok)">+' + j.found + ' служб</span>' : '') + (j.failed ? '<span style="color:var(--bad)">' + j.failed + ' узлов не отвечают</span>' : '') + '</div></div>'
     }
     ).join('') : '<div class="pnl"><div class="pnl-b">' + empty('Заданий нет', 'Настройте параметры справа и запустите инвентаризацию') + '</div></div>') + '<div class="pnl"><div class="pnl-h">' + ic('server', 14) + '<h3>Актуальность данных по узлам</h3></div><div class="pnl-b t">' + tbl([{
-        l: 'Актив'
+        l: 'Устройство'
     }, {
         l: 'Транспорт',
         w: 122

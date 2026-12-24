@@ -34,7 +34,7 @@ function render() {
     }, {
         k: 'assets',
         i: 'server',
-        l: 'Активы',
+        l: 'Устройства',
         b: S.assets.length
     }, {
         k: 'networks',
@@ -44,7 +44,7 @@ function render() {
     }, {
         k: 'netdevices',
         i: 'rtr',
-        l: 'Сетевые устройства',
+        l: 'Сетевое оборудование',
         b: DEVS.length
     }, {
         k: 'services',
@@ -82,18 +82,18 @@ function render() {
         b: nt
     }];
     const T = {
-        dash: ['Обзор защищённости', 'Активы, КИИ, конфигурации и комплаенс'],
+        dash: ['Обзор защищённости', 'Устройства, КИИ, конфигурации и комплаенс'],
         'bp-list': ['Бизнес-процессы', 'Корневые процессы модели КИИ'],
-        'bp-detail': ['Бизнес-процесс', 'ОКИИ, ИС и активы процесса'],
+        'bp-detail': ['Бизнес-процесс', 'ОКИИ, ИС и устройства процесса'],
         'ok-list': ['Объекты КИИ', 'Категории значимости и обоснование'],
         'ok-detail': ['Объект КИИ', 'Состав и размещения'],
-        'is-list': ['Информационные системы', 'Логический слой над активами'],
-        'is-detail': ['Информационная система', 'Активы и нарушения'],
-        assets: ['Активы', 'Единый реестр узлов'],
-        'asset-detail': ['Карточка актива', 'Сводка, службы, связи'],
+        'is-list': ['Информационные системы', 'Логический слой над устройствами'],
+        'is-detail': ['Информационная система', 'Устройства и нарушения'],
+        assets: ['Устройства', 'Единый реестр узлов'],
+        'asset-detail': ['Карточка устройства', 'Сводка, службы, связи'],
         networks: ['Сети', 'Сегменты и зоны безопасности'],
         'net-detail': ['Карточка сети', 'Хосты и шлюз'],
-        netdevices: ['Сетевые устройства', 'Точки контроля сегментов'],
+        netdevices: ['Сетевое оборудование', 'Точки контроля сегментов'],
         'dev-detail': ['Карточка устройства', 'Интерфейсы и сети'],
         services: ['Службы ОС', 'systemd и Windows SCM'],
         'svc-detail': ['Карточка службы', 'Конфигурация и нарушения'],
@@ -116,7 +116,7 @@ function render() {
         tip: 'Назад к списку',
         v: 'gh',
         sz: 'sm'
-    }) : '') + '<div class="mark">' + ic('shield', 16) + '</div><div><div class="ht">' + H(t[0]) + '</div><div class="hs">' + H(t[1]) + '</div></div><div class="sp"></div><div class="gs"><i>' + ic('search', 14) + '</i><input id="gq" placeholder="Поиск: актив, служба, CVE…" value="' + H(S.gq) + '" autocomplete="off" aria-label="Глобальный поиск"/>' + (S.res && S.gq ? search() : '') + '</div><div class="live"><span class="dot' + (run ? '' : ' off') + '"></span>' + (run ? run + ' задание' : 'Канал активен') + '</div><div class="ibgrp">' + B({
+    }) : '') + '<div class="mark">' + ic('shield', 16) + '</div><div><div class="ht">' + H(t[0]) + '</div><div class="hs">' + H(t[1]) + '</div></div><div class="sp"></div><div class="gs"><i>' + ic('search', 14) + '</i><input id="gq" placeholder="Поиск: устройство, служба, CVE…" value="' + H(S.gq) + '" autocomplete="off" aria-label="Глобальный поиск"/>' + (S.res && S.gq ? search() : '') + '</div><div class="live"><span class="dot' + (run ? '' : ' off') + '"></span>' + (run ? run + ' задание' : 'Канал активен') + '</div><div class="ibgrp">' + B({
         act: 'notif',
         i: 'bell',
         tip: 'Лента событий' + (S.ev.length - S.seen > 0 ? ' (' + Math.min(99, S.ev.length - S.seen) + ' новых)' : ''),
@@ -128,7 +128,7 @@ function render() {
         tip: 'Экспорт снимка JSON',
         v: 'gh',
         sz: 'sm'
-    }) + '</div></header><div class="body"><aside class="side' + (S.nav ? ' open' : '') + '"><div class="brand"><div class="mark">' + ic('shield', 16) + '</div><div><b>Efros AM</b><span>DS v2.1</span></div></div><nav class="nav" aria-label="Основная навигация">' + nav.map(n => n.g ? '<div class="ng">' + H(n.g) + '</div>' : '<div class="ni' + (S.page === n.k ? ' on' : '') + '" data-act="page" data-id="' + n.k + '" role="button" tabindex="0"><i>' + ic(n.i, 15) + '</i><span>' + H(n.l) + '</span>' + (n.b ? '<em>' + n.b + '</em>' : '') + '</div>').join('') + '</nav><div class="sf"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="dot"></span>SSoT · реестр активов</div><div class="mono" style="font-size:11px">БП → ОКИИ → ИС → Актив → Сеть</div></div></aside>' + (S.nav ? '<div class="scrim" data-act="nav" style="z-index:70"></div>' : '') + '<main class="main"><div class="page" id="page">' + page() + '</div></main></div></div>';
+    }) + '</div></header><div class="body"><aside class="side' + (S.nav ? ' open' : '') + '"><div class="brand"><div class="mark">' + ic('shield', 16) + '</div><div><b>Efros AM</b><span>DS v2.1</span></div></div><nav class="nav" aria-label="Основная навигация">' + nav.map(n => n.g ? '<div class="ng">' + H(n.g) + '</div>' : '<div class="ni' + (S.page === n.k ? ' on' : '') + '" data-act="page" data-id="' + n.k + '" role="button" tabindex="0"><i>' + ic(n.i, 15) + '</i><span>' + H(n.l) + '</span>' + (n.b ? '<em>' + n.b + '</em>' : '') + '</div>').join('') + '</nav><div class="sf"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="dot"></span>SSoT · реестр устройств</div><div class="mono" style="font-size:11px">БП → ОКИИ → ИС → Устройство → Сеть</div></div></aside>' + (S.nav ? '<div class="scrim" data-act="nav" style="z-index:70"></div>' : '') + '<main class="main"><div class="page" id="page">' + page() + '</div></main></div></div>';
     layers();
     a11y($('#app'))
 }
@@ -157,7 +157,7 @@ function search() {
     if (o.length)
         h += '<b>Объекты КИИ</b>' + o.map(x => '<a data-act="open-ok" data-id="' + x.id + '">' + ic('shield', 13) + H(x.n) + '</a>').join('');
     if (a.length)
-        h += '<b>Активы</b>' + a.map(x => '<a data-act="open-asset" data-id="' + x.id + '">' + ic('server', 13) + '<span class="mono">' + H(x.host) + '</span><span class="dim mono" style="margin-left:auto;font-size:11px">' + H(x.ip) + '</span></a>').join('');
+        h += '<b>Устройства</b>' + a.map(x => '<a data-act="open-asset" data-id="' + x.id + '">' + ic('server', 13) + '<span class="mono">' + H(x.host) + '</span><span class="dim mono" style="margin-left:auto;font-size:11px">' + H(x.ip) + '</span></a>').join('');
     if (s.length)
         h += '<b>Службы</b>' + s.map(x => '<a data-act="open-svc" data-id="' + x.id + '">' + ic(x.os === 'linux' ? 'term' : 'win', 13) + '<span class="mono">' + H(x.n) + '</span></a>').join('');
     if (w.length)

@@ -20,7 +20,7 @@ function pBps() {
             tip: 'Открыть карточку процесса',
             v: 'gh',
             sz: 'sm'
-        }) + '</div><div class="pnl-b">' + desc([row('Описание', H(b.d)), row('Владелец', H(b.o)), lf('ОКИИ', ok.map(o => LK('ok', o.id, o.n, 'КЗ ' + o.cat))), lf('Информационные системы', is.map(i => LK('is', i.id, i.n))), lf('Сети', nets.map(n => LK('net', n.id, n.n, n.cidr))), lf('Сетевые устройства', devs.map(d => LK('dev', d.id, d.n, d.role))), row('Активов / нарушений', '<b style="color:' + CH.cyan + '">' + hs.length + '</b> · <b style="color:' + (f.length ? CH.bad : CH.ok) + '">' + f.length + '</b>')]) + '</div></div>'
+        }) + '</div><div class="pnl-b">' + desc([row('Описание', H(b.d)), row('Владелец', H(b.o)), lf('ОКИИ', ok.map(o => LK('ok', o.id, o.n, 'КЗ ' + o.cat))), lf('Информационные системы', is.map(i => LK('is', i.id, i.n))), lf('Сети', nets.map(n => LK('net', n.id, n.n, n.cidr))), lf('Сетевое оборудование', devs.map(d => LK('dev', d.id, d.n, d.role))), row('Устройств / нарушений', '<b style="color:' + CH.cyan + '">' + hs.length + '</b> · <b style="color:' + (f.length ? CH.bad : CH.ok) + '">' + f.length + '</b>')]) + '</div></div>'
     }
     ).join('') + '</div>'
 }
@@ -50,7 +50,7 @@ function pBp() {
         c: is.length
     }, {
         k: 'hosts',
-        l: 'Активы',
+        l: 'Устройства',
         i: 'server',
         c: hs.length
     }, {
@@ -59,7 +59,7 @@ function pBp() {
         i: 'bug',
         c: f.length
     }];
-    const ov = desc([row('Процесс', '<b>' + H(b.n) + '</b>'), row('Описание', H(b.d)), row('Владелец', H(b.o)), row('Критичность', chip(CRIT[b.c].c, CRIT[b.c].l)), lf('ОКИИ', ok.map(o => LK('ok', o.id, o.n, 'КЗ ' + o.cat))), lf('Информационные системы', is.map(i => LK('is', i.id, i.n))), lf('Сети', nets.map(n => LK('net', n.id, n.n, n.cidr))), lf('Сетевые устройства', devs.map(d => LK('dev', d.id, d.n, d.role))), row('Активов / нарушений', hs.length + ' / ' + f.length)]);
+    const ov = desc([row('Процесс', '<b>' + H(b.n) + '</b>'), row('Описание', H(b.d)), row('Владелец', H(b.o)), row('Критичность', chip(CRIT[b.c].c, CRIT[b.c].l)), lf('ОКИИ', ok.map(o => LK('ok', o.id, o.n, 'КЗ ' + o.cat))), lf('Информационные системы', is.map(i => LK('is', i.id, i.n))), lf('Сети', nets.map(n => LK('net', n.id, n.n, n.cidr))), lf('Сетевое оборудование', devs.map(d => LK('dev', d.id, d.n, d.role))), row('Устройств / нарушений', hs.length + ' / ' + f.length)]);
     let body;
     if (S.tab === 'is')
         body = tbl([{
@@ -69,7 +69,7 @@ function pBp() {
         }, {
             l: 'Описание'
         }, {
-            l: 'Активов',
+            l: 'Устройств',
             w: 90
         }], is.map(i => tr('open-is', i.id, [LK('is', i.id, i.n), LK('ok', i.ok, OK(i.ok).n), H(i.d), '<b class="mono" style="color:' + CH.cyan + '">' + hOfIs(i.id).length + '</b>'])));
     else if (S.tab === 'hosts')
@@ -79,7 +79,7 @@ function pBp() {
     else
         body = '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(330px,1fr))">' + ok.map(o => {
             const y = hOfOk(o.id);
-            return '<div class="pnl" style="margin:0"><div class="pnl-h" style="cursor:pointer" data-act="open-ok" data-id="' + o.id + '"><span style="color:var(--purple)">' + ic('shield', 14) + '</span><h3>' + H(o.n) + '</h3><div class="sp"></div>' + chip(C.bad, 'КЗ ' + o.cat) + '</div><div class="pnl-b">' + desc([row('Обоснование КЗ', H(o.j)), lf('ИС', isOfOk(o.id).map(i => LK('is', i.id, i.n))), lf('Сети', uniq(y.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), row('Активов / нарушений', y.length + ' / ' + fOf(y).length)]) + '</div></div>'
+            return '<div class="pnl" style="margin:0"><div class="pnl-h" style="cursor:pointer" data-act="open-ok" data-id="' + o.id + '"><span style="color:var(--purple)">' + ic('shield', 14) + '</span><h3>' + H(o.n) + '</h3><div class="sp"></div>' + chip(C.bad, 'КЗ ' + o.cat) + '</div><div class="pnl-b">' + desc([row('Обоснование КЗ', H(o.j)), lf('ИС', isOfOk(o.id).map(i => LK('is', i.id, i.n))), lf('Сети', uniq(y.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), row('Устройств / нарушений', y.length + ' / ' + fOf(y).length)]) + '</div></div>'
         }
         ).join('') + '</div>';
     return '<div class="ph"><div>' + bc() + '<h1>' + ic('bp', 20) + H(b.n) + '</h1><p>' + H(b.d) + ' · ' + H(b.o) + '</p></div></div><div class="pnl"><div class="pnl-b">' + ov + '</div></div><div class="pnl"><div class="pnl-b">' + tabs(T, S.tab) + body + '</div></div>'
@@ -95,7 +95,7 @@ function pOks() {
             tip: 'Открыть карточку ОКИИ',
             v: 'gh',
             sz: 'sm'
-        }) + '</div><div class="pnl-b">' + desc([lf('Бизнес-процесс', [LK('bp', o.bp, BP(o.bp).n)]), row('Обоснование категории', H(o.j)), lf('Информационные системы', isOfOk(o.id).map(i => LK('is', i.id, i.n))), lf('Сети', uniq(hs.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), row('Активов / нарушений', '<b style="color:' + CH.cyan + '">' + hs.length + '</b> · <b style="color:' + (f.length ? CH.bad : CH.ok) + '">' + f.length + '</b>')]) + '</div></div>'
+        }) + '</div><div class="pnl-b">' + desc([lf('Бизнес-процесс', [LK('bp', o.bp, BP(o.bp).n)]), row('Обоснование категории', H(o.j)), lf('Информационные системы', isOfOk(o.id).map(i => LK('is', i.id, i.n))), lf('Сети', uniq(hs.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), row('Устройств / нарушений', '<b style="color:' + CH.cyan + '">' + hs.length + '</b> · <b style="color:' + (f.length ? CH.bad : CH.ok) + '">' + f.length + '</b>')]) + '</div></div>'
     }
     ).join('') + '</div>'
 }
@@ -108,7 +108,7 @@ function pOk() {
       , f = fOf(hs);
     const T = [{
         k: 'hosts',
-        l: 'Активы',
+        l: 'Устройства',
         i: 'server',
         c: hs.length
     }, {
@@ -122,19 +122,19 @@ function pOk() {
         i: 'bug',
         c: f.length
     }];
-    const ov = desc([row('Объект', '<b>' + H(o.n) + '</b>'), row('Категория значимости', chip(C.bad, 'КЗ ' + o.cat)), lf('Бизнес-процесс', [LK('bp', o.bp, BP(o.bp).n)]), row('Описание', H(o.d)), row('Обоснование КЗ', H(o.j)), lf('Информационные системы', is.map(i => LK('is', i.id, i.n))), lf('Сети', uniq(hs.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), row('Активов / нарушений', hs.length + ' / ' + f.length)]);
+    const ov = desc([row('Объект', '<b>' + H(o.n) + '</b>'), row('Категория значимости', chip(C.bad, 'КЗ ' + o.cat)), lf('Бизнес-процесс', [LK('bp', o.bp, BP(o.bp).n)]), row('Описание', H(o.d)), row('Обоснование КЗ', H(o.j)), lf('Информационные системы', is.map(i => LK('is', i.id, i.n))), lf('Сети', uniq(hs.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), row('Устройств / нарушений', hs.length + ' / ' + f.length)]);
     const body = S.tab === 'is' ? tbl([{
         l: 'ИС'
     }, {
         l: 'Описание'
     }, {
-        l: 'Активов',
+        l: 'Устройств',
         w: 90
     }], is.map(i => tr('open-is', i.id, [LK('is', i.id, i.n), H(i.d), '<b class="mono" style="color:' + CH.cyan + '">' + hOfIs(i.id).length + '</b>']))) : S.tab === 'findings' ? findList(f) : hostTbl(hs);
     return '<div class="ph"><div>' + bc() + '<h1>' + ic('shield', 20) + H(o.n) + '</h1><p>' + H(o.d) + '</p></div></div><div class="pnl"><div class="pnl-b">' + ov + '<div class="al ' + (o.cat === '1' ? 'd' : 'w') + '" style="margin:12px 0 0">' + ic('shield', 16) + '<div><b>Категория ' + o.cat + '</b>' + H(o.j) + '</div></div></div></div><div class="pnl"><div class="pnl-b">' + tabs(T, S.tab) + body + '</div></div>'
 }
 function pIss() {
-    return '<div class="ph"><div>' + bc() + '<h1>' + ic('is', 20) + 'Информационные системы</h1><p>Логический слой между ОКИИ и активами. Каждая ИС развёрнута на одном или нескольких узлах.</p></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(370px,1fr))">' + ISS.map(i => {
+    return '<div class="ph"><div>' + bc() + '<h1>' + ic('is', 20) + 'Информационные системы</h1><p>Логический слой между ОКИИ и устройствами. Каждая ИС развёрнута на одном или нескольких узлах.</p></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(370px,1fr))">' + ISS.map(i => {
         const o = OK(i.ok)
           , hs = hOfIs(i.id)
           , f = fOf(hs);
@@ -145,7 +145,7 @@ function pIss() {
             tip: 'Открыть карточку ИС',
             v: 'gh',
             sz: 'sm'
-        }) + '</div><div class="pnl-b">' + desc([row('Описание', H(i.d)), lf('ОКИИ', [LK('ok', i.ok, o.n, 'КЗ ' + o.cat)]), lf('Бизнес-процесс', [LK('bp', o.bp, BP(o.bp).n)]), lf('Сети', uniq(hs.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), row('Активов / нарушений', '<b style="color:' + CH.cyan + '">' + hs.length + '</b> · <b style="color:' + (f.length ? CH.bad : CH.ok) + '">' + f.length + '</b>')]) + '</div></div>'
+        }) + '</div><div class="pnl-b">' + desc([row('Описание', H(i.d)), lf('ОКИИ', [LK('ok', i.ok, o.n, 'КЗ ' + o.cat)]), lf('Бизнес-процесс', [LK('bp', o.bp, BP(o.bp).n)]), lf('Сети', uniq(hs.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), row('Устройств / нарушений', '<b style="color:' + CH.cyan + '">' + hs.length + '</b> · <b style="color:' + (f.length ? CH.bad : CH.ok) + '">' + f.length + '</b>')]) + '</div></div>'
     }
     ).join('') + '</div>'
 }
@@ -158,7 +158,7 @@ function pIs() {
       , f = fOf(hs);
     const T = [{
         k: 'hosts',
-        l: 'Активы',
+        l: 'Устройства',
         i: 'server',
         c: hs.length
     }, {
@@ -167,10 +167,10 @@ function pIs() {
         i: 'bug',
         c: f.length
     }];
-    const ov = desc([row('Система', '<b>' + H(i.n) + '</b>'), row('Описание', H(i.d)), lf('ОКИИ', [LK('ok', i.ok, o.n, 'КЗ ' + o.cat)]), lf('Бизнес-процесс', [LK('bp', o.bp, BP(o.bp).n)]), lf('Сети', uniq(hs.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), lf('Сетевые устройства', uniq(hs.map(h => {
+    const ov = desc([row('Система', '<b>' + H(i.n) + '</b>'), row('Описание', H(i.d)), lf('ОКИИ', [LK('ok', i.ok, o.n, 'КЗ ' + o.cat)]), lf('Бизнес-процесс', [LK('bp', o.bp, BP(o.bp).n)]), lf('Сети', uniq(hs.map(h => h.net)).map(NT).map(n => LK('net', n.id, n.n, n.cidr))), lf('Сетевое оборудование', uniq(hs.map(h => {
         const n = NT(h.net);
         return n ? n.gw : null
     }
-    )).map(DV).map(d => LK('dev', d.id, d.n, d.role))), row('Активов / нарушений', hs.length + ' / ' + f.length)]);
+    )).map(DV).map(d => LK('dev', d.id, d.n, d.role))), row('Устройств / нарушений', hs.length + ' / ' + f.length)]);
     return '<div class="ph"><div>' + bc() + '<h1>' + ic('is', 20) + H(i.n) + '</h1><p>' + H(i.d) + '</p></div></div><div class="pnl"><div class="pnl-b">' + ov + '</div></div><div class="pnl"><div class="pnl-b">' + tabs(T, S.tab) + (S.tab === 'findings' ? findList(f) : hostTbl(hs)) + '</div></div>'
 }

@@ -35,7 +35,7 @@ function pFind() {
         }, {
             l: 'Требование'
         }, {
-            l: 'Актив / служба',
+            l: 'Устройство / служба',
             w: 170
         }, {
             l: 'Результат',
@@ -63,7 +63,7 @@ function pFind() {
     }
     ).filter(x => x.all.length);
     return fHead() + '<div class="al i">' + ic('zap', 16) + '<div><b>Эвристики работают на собранных атрибутах</b>Каждое нарушение вычисляется из конфигурации службы. Принятие риска и whitelist меняют вердикт немедленно.</div></div>' + (g.length ? g.map(x => '<div class="pnl"><div class="pnl-h"><span style="color:' + SEV[x.r.sev].c + '">' + ic('warn', 14) + '</span><h3>' + H(x.r.n) + '</h3><span class="mono" style="font-size:11px;color:var(--label)">' + x.r.id + '</span>' + x.r.mit.map(m => chip(C.pur, m)).join('') + '<div class="sp"></div>' + chip(SEV[x.r.sev].c, SEV[x.r.sev].l) + chip(x.open.length ? C.bad : C.ok, x.open.length + ' открытых') + '</div><div class="pnl-b t">' + tbl([{
-        l: 'Актив',
+        l: 'Устройство',
         w: 170
     }, {
         l: 'Служба',
@@ -129,7 +129,7 @@ function pTasks() {
     }, {
         l: 'Нарушение'
     }, {
-        l: 'Актив / служба',
+        l: 'Устройство / служба',
         w: 176
     }, {
         l: 'Ответственный',

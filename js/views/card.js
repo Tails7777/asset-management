@@ -193,7 +193,7 @@ function fcell(a, o) {
         + (editing ? fEdit(a, o.k) : val) + '</div></div>'
 }
 const fgrid = arr => '<div class="fgrid">' + arr.filter(Boolean).join('') + '</div>';
-/* Ячейка-переключатель (стратегический актив, интернет, EDR) */
+/* Ячейка-переключатель (стратегическое устройство, интернет, EDR) */
 const boolCell = (a, k, l, tip) => '<div class="fc"><div class="fc-h"><span class="fk"' + (tip ? ' data-tip="' + H(tip) + '"' : '') + '>' + H(l) + '</span></div>'
     + '<div class="fv"><button type="button" class="sw' + (a[k] ? ' on' : '') + '" data-act="ed-bool" data-id="' + k + '" aria-pressed="' + !!a[k] + '">'
     + '<span class="swt"></span><span>' + (a[k] ? 'Да' : 'Нет') + '</span></button></div></div>';

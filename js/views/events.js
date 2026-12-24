@@ -429,8 +429,8 @@ document.addEventListener('click', e => {
                 t: 'del',
                 kind: 'asset',
                 id: id,
-                title: 'Удаление актива',
-                text: 'Актив «' + a.host + '» и все его службы (' + S.svc.filter(s => s.a === id).length + ') будут удалены.'
+                title: 'Удаление устройства',
+                text: 'Устройство «' + a.host + '» и все его службы (' + S.svc.filter(s => s.a === id).length + ') будут удалены.'
             };
             layers();
             break
