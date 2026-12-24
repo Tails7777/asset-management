@@ -1,6 +1,6 @@
 # Efros AM — состояние проекта и точка продолжения (Handoff)
 
-> Обновлено после выполнения микрозадачи **M1** (коммит `bdc3ec5`).
+> Обновлено после выполнения микрозадачи **M2** (каркас вкладок; см. §4, п. 7–8).
 > Используй этот файл в начале новой сессии Cline/чата, чтобы продолжить работу без чтения длинной истории.
 
 ---
@@ -22,7 +22,7 @@
   - `data/`: `seed.js`, `rules.js`, `device-repository.js` (`DeviceRepo`)
   - `schema/`: `device-schema.js` (`DEVICE_FIELDS`, `DEVICE_TABS`, `DEVICE_SECTIONS`, `DEVICE_SCHEMA_VERSION`), `validators.js` (`dNorm`, `validate`), `render.js`
   - `ui/`: `badges.js` (`osbOf`), `primitives.js` (если используется)
-  - `views/`: `assets.js`, `card.js`, `modals.js`, `events.js`, `shell.js`, `ui.js`, `services.js`, `compliance.js`, `tablelist.js`, `asset-card/*` (в процессе M2+)
+  - `views/`: `assets.js`, `card.js`, `card-tabs.js` (тела вкладок карточки, M2), `modals.js`, `events.js`, `shell.js`, `ui.js`, `services.js`, `compliance.js`, `tablelist.js`, `asset-card/*` (в процессе M2+)
   - `state.js`, `app.js`
 - `tools/`: `check_js.py`, `smoke_gen.py`, `smoke_run.ps1`, `smoke_show.py`, `smoke.js`, `dom_check.py`
 - `context/`:
@@ -77,23 +77,40 @@
    - поле `attrs` перенесено на `tab: 'attrs'`;
    - в `tools/smoke.js` 1 проверка обновлена на `kvCell(a, dField('attrs'))`.
    - **Проверки:** `check_js.py` → `bad: 0`; `smoke_show.py` → **34 ok, 0 FAIL/ERR/ONERROR**.
+7. **Docs: правило handoff** (коммит `5b0575d`, запушен в `origin/dev`):
+   - в `.clinerules` и `context/WORKFLOW.md` закреплено точечное обновление `PROJECT_STATE.md`
+     после каждой микрозадачи (§4 журнал, §5, §6, §9).
+8. **M2 — каркас вкладок** (коммит M2 в `dev`; hash — `git log -1 --format=%h -- js/views/card-tabs.js`):
+   - `js/views/card-tabs.js` (новый): `cardCtx(a)` + тела вкладок `ovTab / cfgTab / netTab /
+     svcTab / vulnTab / audTab / relTab` + диспетчер `cardTabs(T, tab, a, c)`;
+   - `pAsset()` в `js/views/assets.js`: остались шапка, `CNT` / `T` / `tab`, `tabs(T, tab)`;
+     тело вкладки берётся из `cardTabs(T, tab, a, c)` (контекст считается один раз);
+   - `index.html`: `<script src="js/views/card-tabs.js">` подключён сразу после `js/views/card.js`;
+   - разметка не менялась: снапшот HTML карточки (11 устройств × 9 вкладок = 99 блоков,
+     2 978 683 байта) до/после — **побайтово идентичен**;
+   - **Проверки:** `check_js.py` → `bad: 0`; smoke → **34 ok, 0 FAIL/ERR/ONERROR**;
+     `dom_check.py` → `console errors: False`.
 
 ---
 
-## 5. Текущее промежуточное состояние после M1 (важно!)
-- Вкладки в схеме уже 9, но тела новых/изменённых вкладок в UI ещё не реализованы:
-  - поля секции `collect` и `attrs` временно не выводятся (тела `cfg`/`attrs` — в M2/M4/M7);
-  - вкладки `dup` и `attrs` до M6/M7 попадают в `else`-ветку рендера «Связи» — это ожидаемо;
-  - счётчики `cfg` и `svc` будут уточнены в M3/M4;
-  - 9 вкладок в узкой панели — проверить перенос строки при визуальной проверке.
+## 5. Текущее промежуточное состояние после M2 (важно!)
+- Тела вкладок вынесены из `pAsset()` в `js/views/card-tabs.js` (разметка не менялась):
+  - `cardCtx(a)` — связанные коллекции / сеть / оборудование; используется и счётчиками вкладок в `pAsset()`;
+  - `ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab` + диспетчер `cardTabs(T, tab, a, c)`;
+    дальше тела вкладок правятся только в `js/views/card-tabs.js`.
+- Что ещё НЕ реализовано (ожидаемо до M4–M7):
+  - поля секции `collect` и `attrs` временно не выводятся (тела `cfg` / `attrs` — в M4/M7);
+  - вкладки `dup` и `attrs` рендерятся телом `relTab` (ветка по умолчанию в `cardTabs`) — это ожидаемо;
+  - счётчики `cfg` и `svc` будут уточнены в M3/M4.
 - **Визуально проверить:** открыть `index.html`, F12 Console (0 ошибок), переключить вкладки, убедиться, что старые разделы (активы, сети, службы, комплаенс, симулятор) работают, `efros-am-ds21` не сломан.
 
 ---
 
 ## 6. Что дальше: микрозадачи M1–M14 (по blueprint)
 Ближайшие шаги (каждая — новая сессия Cline, ветка `dev`, читать ТОЛЬКО нужный раздел §4/§9 blueprint):
-- **M2 (следующая):** вынести тела вкладок в `js/views/card-tabs.js` без изменения разметки (чистый рефакторинг; smoke должен остаться 34 ok).
-- **M3:** счётчики на вкладках/шапке.
+- **M2 (выполнено):** тела вкладок вынесены в `js/views/card-tabs.js` (чистый рефакторинг,
+  снапшот HTML побайтово совпал, smoke 34 ok).
+- **M3 (следующая):** счётчики на вкладках/шапке.
 - **M4:** вкладка `cfg` (перенесённые 14 полей `collect` + системные/технические параметры).
 - **M5:** вкладка `net` (интерфейсы, маршруты, порты, ARP).
 - **M6:** `svc` / `vuln` / `aud` (службы и порты, уязвимости/ПО, аудит).
@@ -111,3 +128,38 @@ python tools/check_js.py
 python tools/smoke_gen.py
 powershell -File tools/smoke_run.ps1
 python tools/smoke_show.py
+```
+
+---
+
+## 8. Тех-долг и риски
+- Параметр `T` в `cardTabs(T, tab, a, c)` пока не используется — оставлен под M3 (счётчики/порядок вкладок).
+- `relVal` и `hostTbl` остаются в `js/views/assets.js`, `findList` — в `js/views/services.js`;
+  `card-tabs.js` вызывает их по имени, поэтому порядок `<script>` в `index.html` менять нельзя без smoke.
+- Вкладки `dup` / `attrs` до M6/M7 рендерят тело `relTab` (ветка по умолчанию) — при добавлении
+  `dupTab` / `attrsTab` заменить ветку по умолчанию на явные проверки.
+- Инлайн-стили `style="grid-template-columns:…"` в `ovTab` / `relTab` — вынос в `css/views.css` (M10).
+- `pAsset()` передаёт готовый `cardCtx(a)` в `cardTabs`, поэтому коллекции считаются один раз
+  на рендер; новые тела вкладок должны брать данные только из контекста.
+
+---
+
+## 9. Шаблон промта для следующей задачи (M3)
+
+    Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
+    Сначала план (до 80 слов), затем код после моего «ОК».
+
+    Контекст: M2 выполнен. Текущее состояние — context/summaries/PROJECT_STATE.md.
+    Задача: M3 по blueprint — счётчики вкладок/шапки по §4 (в одном месте).
+
+    Читай только:
+    - context/summaries/asset-card-blueprint.md — ТОЛЬКО §4 (подписи и счётчики вкладок) и §9 (строка M3);
+    - js/views/card-tabs.js (cardCtx и тела вкладок);
+    - js/views/assets.js → только функция pAsset().
+    НЕ читай: весь blueprint, js/data/*, css/*, Concept, roadmap, _legacy/*.
+
+    Сделай M3: счётчики вкладок в одном месте (CNT по §4), разметку без нужды не менять.
+    Проверка: check_js.py + smoke (34 ok, 0 FAIL/ERR/ONERROR) + сверка чисел вручную на 3 устройствах.
+    Коммит в dev + push + отчёт с hash и откатом. main не трогать.
+
+    После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §9).

@@ -1,0 +1,261 @@
+/* ===== Efros AM · views: тела вкладок карточки актива =====
+   cardCtx(a) — контекст связанных данных карточки (коллекции, сеть, оборудование);
+   ovTab / cfgTab / netTab / svcTab / vulnTab / audTab / relTab — тела вкладок
+   (разметка перенесена из pAsset() без изменений, M2);
+   cardTabs(T, tab, a, c) — диспетчер тела вкладки.
+   Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
+   js/views/assets.js (relVal, hostTbl), js/views/services.js (findList). */
+
+/* Контекст карточки: считается один раз на рендер
+   (счётчики вкладок в pAsset + тела вкладок в cardTabs) */
+function cardCtx(a) {
+    const sub = subOf(a)
+      , netDev = sub === 'network_device'
+      , sv = S.svc.filter(s => s.a === a.id)
+      , sw = S.sw.filter(x => x.a === a.id)
+      , f = openF().filter(x => x.a === a.id)
+      , chk = S.chk.filter(c => c.a === a.id)
+      , vuln = sw.filter(w => w.cve)
+      , crit = vuln.filter(w => Number(w.cvss) >= 9)
+      , fail = chk.filter(c => c.res === 'fail');
+    const ports = {};
+    sv.forEach(s => s.ports.forEach(p => {
+        (ports[p] = ports[p] || []).push(s)
+    }
+    ));
+    const n = NT(a.net)
+      , d = netDev ? DV(a.dev) : (n ? devOfNet(n.id) : null)
+      , dnIds = d ? uniq(netsOfDev(d.id).map(x => x.id)) : []
+      , dh = dnIds.reduce( (acc, id) => acc.concat(hOfNet(id)), []).filter(x => x.id !== a.id);
+    return {
+        a: a,
+        sub: sub,
+        sv: sv,
+        sw: sw,
+        f: f,
+        chk: chk,
+        vuln: vuln,
+        crit: crit,
+        fail: fail,
+        ports: ports,
+        keys: Object.keys(ports).sort( (x, y) => x - y),
+        n: n,
+        d: d,
+        dnIds: dnIds,
+        dh: dh
+    }
+}
+
+/* Вкладка «Общая информация»: поля по схеме устройства + плитки KPI */
+function ovTab(c) {
+    const a = c.a
+      , crit = c.crit
+      , fail = c.fail
+      , sv = c.sv
+      , f = c.f;
+    return dForm('ov', a)
+        + '<div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px">'
+        + [['Критических CVE', crit.length, crit.length ? CH.bad : CH.ok],
+           ['Провалено проверок', fail.length, fail.length ? CH.warn : CH.ok],
+           ['Служб запущено', sv.filter(s => s.st === 'running').length + ' / ' + sv.length, CH.ind],
+           ['Нарушений', f.length, f.length ? CH.bad : CH.ok]]
+            .map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('')
+        + '</div>'
+}
+
+/* Вкладка «Конфигурация»: сетевые порты и установленное ПО */
+function cfgTab(c) {
+    const keys = c.keys
+      , ports = c.ports
+      , sw = c.sw;
+    return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>' + '<div class="sect">Сетевые порты</div>' + (keys.length ? tbl([{
+        l: 'Порт',
+        w: 84
+    }, {
+        l: 'Протокол',
+        w: 88
+    }, {
+        l: 'Предоставляется службой'
+    }, {
+        l: 'Бинарник'
+    }, {
+        l: 'Достоверность',
+        w: 136
+    }], keys.map(p => {
+        const s = ports[p][0];
+        return tr('open-svc', s.id, ['<span class="pill">' + p + '</span>', '<span class="mono">TCP</span>', LK('svc', s.id, s.n), '<span class="mono trunc">' + H(s.bin.split('/').pop().split('\\').pop()) + '</span>', chip(s.conf === 'confirmed' ? C.ok : C.warn, s.conf === 'confirmed' ? 'Подтверждено' : 'По баннеру')])
+    }
+    )) : empty('Открытых портов нет')) + '<div class="sect">Установленное ПО</div>' + (sw.length ? tbl([{
+        l: 'Пакет'
+    }, {
+        l: 'Версия',
+        w: 110
+    }, {
+        l: 'Издатель',
+        w: 140
+    }, {
+        l: 'CVE',
+        w: 170
+    }, {
+        l: 'CVSS',
+        w: 70
+    }, {
+        l: 'Служба'
+    }], sw.map(w => {
+        const s = S.svc.find(z => z.sw === w.id);
+        return tr(s ? 'open-svc' : '', s ? s.id : '', ['<span class="mono">' + H(w.n) + '</span>', '<span class="mono">' + H(w.v) + '</span>', H(w.vd), w.cve ? LK('cve', w.cve, w.cve) : '<span class="dim">—</span>', '<span class="mono">' + (w.cvss || '—') + '</span>', s ? LK('svc', s.id, s.n) : '<span class="dim">не запущено</span>'])
+    }
+    )) : empty('ПО не сопоставлено'));
+}
+
+/* Вкладка «Сеть»: сетевое оборудование, интерфейсы, обслуживаемые сети */
+function netTab(c) {
+    const d = c.d
+      , dnIds = c.dnIds
+      , dh = c.dh;
+    return d ? '<div class="al i">' + ic('rtr', 16) + '<div><b>Сетевое оборудование устройства</b>Устройство привязано к оборудованию явно (поле «Сетевое оборудование»): интерфейсы и сети, которые оно обслуживает.</div></div>' + desc([row('Устройство', LK('dev', d.id, d.n, d.role)), row('Модель', H(d.v) + ' ' + H(d.m)), row('ОС / прошивка', '<span class="mono">' + H(d.os) + '</span>'), row('IP управления', '<span class="mono">' + H(d.ip) + '</span>'), row('Сегмент', H(d.seg)), row('Метод управления', '<span class="mono">' + H(d.mg.toUpperCase()) + '</span>'), row('Обслуживаемые сети', dnIds.length ? dnIds.map(x => LK('net', x, NT(x).n, NT(x).cidr)).join(' ') : '<span class="dim">—</span>')]) + '<div class="sect">Интерфейсы устройства</div>' + tbl([{
+        l: 'Интерфейс'
+    }, {
+        l: 'IP',
+        w: 112
+    }, {
+        l: 'CIDR',
+        w: 126
+    }, {
+        l: 'VLAN',
+        w: 62
+    }, {
+        l: 'Зона',
+        w: 110
+    }, {
+        l: 'Статус',
+        w: 84
+    }, {
+        l: 'Хостов',
+        w: 74
+    }], d.if.map(i => {
+        const x = NETS.find(z => z.cidr === i.cidr);
+        return tr(x ? 'open-net' : '', x ? x.id : '', ['<span class="mono">' + H(i.n) + '</span>', '<span class="mono">' + H(i.ip) + '</span>', '<span class="mono">' + H(i.cidr) + '</span>', '<span class="mono">' + i.vlan + '</span>', chip(zc(i.z), i.z), '<span class="st" style="background:' + (i.st === 'up' ? C.ok : C.bad) + '"></span>' + H(i.st), '<b class="mono" style="color:' + CH.cyan + '">' + (x ? hOfNet(x.id).length : 0) + '</b>'])
+    }
+    )) + '<div class="sect">Другие устройства в обслуживаемых сетях</div>' + (dh.length ? hostTbl(dh) : empty('Устройство не обслуживает сети')) : empty('Устройство не привязано', 'Укажите сетевое оборудование в карточке устройства (кнопка «Редактировать»)');
+}
+
+/* Вкладка «Службы и порты» */
+function svcTab(c) {
+    const sv = c.sv;
+    return tbl([{
+        l: 'Risk',
+        w: 52
+    }, {
+        l: 'Служба'
+    }, {
+        l: 'Состояние',
+        w: 104
+    }, {
+        l: 'Автозапуск',
+        w: 108
+    }, {
+        l: 'УЗ',
+        w: 130
+    }, {
+        l: 'Наруш.',
+        w: 76
+    }, {
+        l: '',
+        w: 40
+    }], sv.slice().sort( (x, y) => y.risk - x.risk).map(s => {
+        const hh = s.hits.filter(z => !z.acc && !z.exc);
+        return tr('open-svc', s.id, [ring(s.risk, 32), '<div class="tn mono">' + H(s.n) + '</div><div class="ts">' + H(s.d) + '</div>', chip((ST[s.st] || {}).c || C.dim, (ST[s.st] || {}).l || s.st || '—'), chip((AU[s.au] || {}).c || C.dim, (AU[s.au] || {}).l || s.au || '—'), '<span class="mono" style="font-size:11.5px">' + H(s.ac) + '</span>', hh.length ? chip((SEV[hh[0].sev] || {}).c || C.dim, String(hh.length)) : '<span class="dim">0</span>', B({
+            act: 'open-svc',
+            id: s.id,
+            i: 'eye',
+            tip: 'Открыть карточку службы',
+            v: 'gh',
+            sz: 'sm'
+        })])
+    }
+    ));
+}
+
+/* Вкладка «Уязвимости и ПО» */
+function vulnTab(c) {
+    const vuln = c.vuln
+      , crit = c.crit;
+    return '<div class="al ' + (crit.length ? 'd' : 'i') + '">' + ic('bug', 16) + '<div><b>Уязвимость привязана к версии ПО, а не к открытому порту</b>CVE сопоставляется с установленным пакетом конкретной версии. Критических (CVSS ≥ 9.0): ' + crit.length + ' из ' + vuln.length + '.</div></div>' + (vuln.length ? tbl([{
+        l: 'Уязвимость',
+        w: 174
+    }, {
+        l: 'CVSS',
+        w: 74
+    }, {
+        l: 'EPSS',
+        w: 74
+    }, {
+        l: 'Пакет'
+    }, {
+        l: 'Версия',
+        w: 120
+    }, {
+        l: 'Служба'
+    }], vuln.slice().sort( (x, y) => y.cvss - x.cvss).map(w => {
+        const s = S.svc.find(z => z.sw === w.id);
+        return tr(s ? 'open-svc' : '', s ? s.id : '', [LK('cve', w.cve, w.cve), '<b class="mono" style="color:' + (w.cvss >= 9 ? C.bad : w.cvss >= 7 ? C.orange : C.yellow) + '">' + Number(w.cvss).toFixed(1) + '</b>', '<span class="mono">' + Number(w.epss).toFixed(2) + '</span>', '<span class="mono">' + H(w.n) + '</span>', '<span class="mono">' + H(w.v) + '</span>', s ? LK('svc', s.id, s.n) : '<span class="dim">не запущено</span>'])
+    }
+    )) : empty('Уязвимостей не найдено', 'Для установленного ПО CVE не сопоставлены'));
+}
+
+/* Вкладка «Аудит соответствия»: параметр назван x — внутри CMPS.map используется имя c */
+function audTab(x) {
+    const chk = x.chk
+      , f = x.f;
+    const agg = CMPS.map(c => {
+        const all = chk.filter(z => z.cmp === c.id)
+          , bad = all.filter(z => z.res === 'fail').length;
+        return {
+            c: c,
+            t: all.length,
+            bad: bad
+        }
+    }
+    ).filter(x => x.t);
+    return (agg.length ? agg.map(x => '<div class="rule ' + (x.bad ? 'hit' : 'ok') + '"><div class="rh"><span style="color:' + (x.bad ? C.bad : C.ok) + '">' + ic(x.bad ? 'xc' : 'check', 15) + '</span><b>' + H(x.c.n) + '</b><span class="mono" style="font-size:11px;color:var(--link)">' + x.c.id + '</span><div class="sp"></div>' + chip(x.bad ? C.bad : C.ok, x.bad ? x.bad + ' наруш.' : 'OK') + '</div><div style="font-size:11px;color:var(--label)">' + H(x.c.norm) + ' · проверено объектов: ' + x.t + '</div></div>').join('') : empty('Проверки не применимы')) + '<div class="sect">Нарушения по устройству</div>' + findList(f)
+}
+
+/* Вкладка «Связи»: до M6/M7 так же рендерятся вкладки dup и attrs (как было до M2) */
+function relTab(c) {
+    const a = c.a
+      , sw = c.sw
+      , vuln = c.vuln
+      , f = c.f
+      , sv = c.sv
+      , n = c.n
+      , d = c.d;
+    const b = BP(a.bp)
+      , o = OK(a.ok)
+      , i = IS(a.is);
+    const dup = dFindDuplicates(a)
+      , dupIds = uniq(dup.reduce( (acc, x) => acc.concat(x.ids), []));
+    return '<div class="al i">' + ic('link', 16) + '<div><b>Связи устройства</b>Модель КИИ, сетевой контекст, установленное ПО и результаты проверок. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc(dRefRows(a).concat([row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id))), row('Дубликаты в реестре', dupIds.length ? '<div class="lf">' + dupIds.map(x => {
+        const o2 = A(x);
+        return LK('asset', x, o2 ? o2.host : x, dup.filter(z => z.ids.indexOf(x) > -1).map(z => z.v).join(', '))
+    }
+    ).join('') + '</div>' : '<span class="dim">—</span>', dupIds.length ? 'совпадения по имени узла, адресам или инвентарному номеру' : '')])) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Устройств в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
+}
+
+/* Диспетчер тела вкладки: c — контекст карточки (cardCtx), необязателен */
+function cardTabs(T, tab, a, c) {
+    const x = c || cardCtx(a);
+    if (tab === 'ov')
+        return ovTab(x);
+    if (tab === 'cfg')
+        return cfgTab(x);
+    if (tab === 'net')
+        return netTab(x);
+    if (tab === 'svc')
+        return svcTab(x);
+    if (tab === 'vuln')
+        return vulnTab(x);
+    if (tab === 'aud')
+        return audTab(x);
+    return relTab(x)
+}
