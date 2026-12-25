@@ -151,6 +151,126 @@ function astNorm(a) {
     return dNorm(a)
 }
 
+/* ===== Read-only политика поля устройства (M11/M11.1) =====
+   Единый источник правды для формы, карточки, валидации и репозитория.
+   Источник значения поля: у списков [{v, s}] — по элементам, у одиночных — src записи.
+   Системные и производные (sys/ro) — только просмотр всегда; поля сбора (auto)
+   редактируемы, если пусты или источник «вручную», иначе — «Изменить вручную». */
+const DRO_SYS = 'Системное поле · только просмотр'
+  , DRO_AUTO = 'Заполнено автоматически: '
+  , isSysField = f => !!(f && (f.sys || f.ro))
+  , dRoBlank = v => v === undefined || v === null || v === '' || v === '—' || v === '–' || v === '-';
+function dModalSrcOf(f, v) {
+    const val = dGet(v || {}, f.k);
+    if (Array.isArray(val) && val.length && val.every(x => x && typeof x === 'object' && x.s !== undefined))
+        return val.every(x => x.s === 'manual') ? 'manual' : (val.filter(x => x.s !== 'manual')[0] || {}).s;
+    return (v || {}).src || 'manual'
+}
+/* Причина read-only рендера/правки поля: '' — поле редактируемо */
+function dRoReason(f, v, edit) {
+    if (!f)
+        return '';
+    if (f.sys || f.ro)
+        return DRO_SYS;
+    if (!edit || !f.auto || f.comp === 'switch' || f.comp === 'kcd' || f.comp === 'mv' || f.comp === 'kv')
+        return '';
+    const val = dGet(v || {}, f.k);
+    if (val === undefined || val === null || val === '' || (Array.isArray(val) && !val.length))
+        return '';
+    const s = dModalSrcOf(f, v);
+    if (!s || s === 'manual')
+        return '';
+    return DRO_AUTO + ((SRC[s] || {}).l || s)
+}
+/* Единый хелпер доступности поля для правки (форма, карточка, валидация, репозиторий) */
+function isEditableField(f, v, edit) {
+    return !dRoReason(f, v, edit)
+}
+/* Тултип read-only поля: для полей сбора — с подсказкой о ручной разблокировке */
+function dRoTip(f, v, edit) {
+    const why = dRoReason(f, v, edit);
+    return why && !isSysField(f) ? why + ' · Изменить вручную' : why
+}
+/* Нормализация значения для сравнения «изменилось ли»: пустые и прочерк — пусто */
+function dCmpVal(v) {
+    if (dRoBlank(v))
+        return '';
+    if (Array.isArray(v))
+        return JSON.stringify(v.map(x => x && typeof x === 'object' ? String(x.v == null ? '' : x.v) : String(x)));
+    if (typeof v === 'object')
+        return JSON.stringify(v);
+    return String(v).trim()
+}
+function dSameVal(x, y) {
+    return dCmpVal(x) === dCmpVal(y)
+}
+/* Удаление ключа записи (в т.ч. вложенного conn.p) из копии */
+function dPathDrop(o, k) {
+    const p = String(k).split('.');
+    if (p.length < 2) {
+        delete o[k];
+        return
+    }
+    if (!o[p[0]] || typeof o[p[0]] !== 'object')
+        return;
+    const cp = Object.assign({}, o[p[0]]);
+    delete cp[p[1]];
+    o[p[0]] = cp
+}
+/* Гард записи read-only полей (M11.1): изменения системных и auto-полей относительно
+   текущей записи игнорируются (значение остаётся как в prev); по каждому — предупреждение
+   {k, lvl: 'w', ro: 1, msg}. Пустые значения и «—» изменением не считаются (в т.ч. очистка).
+   Ручной ввод в auto-поле (было пусто или источник «вручную») переводит src записи в 'manual'.
+   Возвращает {clean — запись без запрещённых изменений, warn — предупреждения} */
+function dRoGuard(prev, rec) {
+    const clean = Object.assign({}, rec)
+      , warn = []
+      , view = prev || {};
+    let manual = false;
+    if (!rec)
+        return {
+            clean: clean,
+            warn: warn
+        };
+    DEVICE_FIELDS.forEach(f => {
+        if (!f.comp || f.comp === 'kcd' || f.comp === 'kv')
+            return;
+        const p = String(f.k).split('.')
+          , has = p.length > 1 ? !!(rec[p[0]] && typeof rec[p[0]] === 'object' && p[1] in rec[p[0]]) : Object.prototype.hasOwnProperty.call(rec, f.k);
+        if (!has)
+            return;
+        const nv = dGet(rec, f.k)
+          , ov = dGet(view, f.k);
+        if (dSameVal(nv, ov))
+            return;
+        const why = dRoReason(f, view, true);
+        if (why) {
+            /* read-only: правка и очистка игнорируются; предупреждение — только по значению */
+            dPathDrop(clean, f.k);
+            if (!dRoBlank(nv))
+                warn.push({
+                    k: f.k,
+                    lvl: 'w',
+                    ro: 1,
+                    msg: f.l + ' — ' + why + ' · изменение проигнорировано'
+                });
+            return
+        }
+        /* ручной ввод в auto-поле — источник записи становится «вручную» */
+        if (f.auto && f.comp !== 'mv' && !dRoBlank(nv))
+            manual = true
+    }
+    );
+    /* источник «вручную» ставится, если вызывающий не передал иной src явно */
+    const rsrc = dGet(rec, 'src');
+    if (manual && (rsrc === undefined || rsrc === null || rsrc === '' || rsrc === view.src))
+        clean.src = 'manual';
+    return {
+        clean: clean,
+        warn: warn
+    }
+}
+
 /* Проверка одного значения поля по схеме: '' — значение корректно, иначе текст ошибки */
 function dCheckField(k, v, rec) {
     const f = dField(k);
@@ -297,6 +417,9 @@ function validateDevice(rec, o) {
             lvl: 'w',
             msg: 'Подразделение «' + ouO.n + '» не входит в организацию «' + orgO.n + '»'
         });
+    /* M11.1: изменения read-only полей относительно текущей записи (o.prev) — предупреждения */
+    if (o.prev)
+        dRoGuard(o.prev, rec).warn.forEach(w => out.push(w));
     return out
 }
 

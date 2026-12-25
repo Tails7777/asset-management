@@ -93,7 +93,8 @@ function dEditSpec(k) {
 /* Ячейка поля карточки по описанию схемы */
 function dCell(a, f) {
     const sp = dSpecial[f.comp]
-      , vw = DVIEW[f.view] || DVIEW.text;
+      , vw = DVIEW[f.view] || DVIEW.text
+      , why = dRoReason(f, a, true);
     if (sp)
         return sp(a, f);
     return fcell(a, {
@@ -103,7 +104,9 @@ function dCell(a, f) {
         tip: f.tip,
         mono: f.mono,
         full: f.full,
-        ro: f.ro || f.sys
+        ro: !!why,
+        roWhy: why,
+        roSys: isSysField(f)
     })
 }
 /* Форма вкладки карточки: разделы схемы с ячейками полей */
@@ -143,37 +146,9 @@ function dModalValue(f, v) {
         return '';
     return dDefVal(f)
 }
-/* --- Read-only политика формы (M10.1/M11) ---
-   Источник значения поля: у списков [{v, s}] — по элементам, у одиночных — src записи */
-function dModalSrcOf(f, v) {
-    const val = dGet(v || {}, f.k);
-    if (Array.isArray(val) && val.length && val.every(x => x && typeof x === 'object' && x.s !== undefined))
-        return val.every(x => x.s === 'manual') ? 'manual' : (val.filter(x => x.s !== 'manual')[0] || {}).s;
-    return (v || {}).src || 'manual'
-}
-/* Причина read-only рендера поля формы: '' — поле редактируемо.
-   Системные и производные (sys/ro) — всегда; поля сбора (auto) в режиме правки —
-   если заполнены и источник не «вручную»; пустые — под ручной ввод.
-   Управляющие элементы (switch / kcd / mv / kv) редактируемы. */
-function dRoReason(f, v, edit) {
-    if (!f)
-        return '';
-    if (f.sys || f.ro)
-        return 'Заполнено автоматически: система';
-    if (!edit || !f.auto || f.comp === 'switch' || f.comp === 'kcd' || f.comp === 'mv' || f.comp === 'kv')
-        return '';
-    const val = dGet(v || {}, f.k);
-    if (val === undefined || val === null || val === '' || (Array.isArray(val) && !val.length))
-        return '';
-    const s = dModalSrcOf(f, v);
-    if (!s || s === 'manual')
-        return '';
-    return 'Заполнено автоматически: ' + ((SRC[s] || {}).l || s)
-}
-/* Единый хелпер доступности поля для правки (используется формой, с M11.1 — проверками) */
-function isEditableField(f, v, edit) {
-    return !dRoReason(f, v, edit)
-}
+/* --- Read-only политика формы (M10.1/M11/M11.1) ---
+   Причина read-only, доступность правки, тултип и гард записи — в js/schema/validators.js:
+   dModalSrcOf / dRoReason / isEditableField / dRoTip / dRoGuard (единый источник правды) */
 /* Текст значения read-only поля формы */
 function dRoText(f, v) {
     const cur = dModalValue(f, v);
@@ -194,12 +169,23 @@ function dRoText(f, v) {
     return String(cur)
 }
 /* Read-only поле формы: значение видно и копируется (не disabled), подпись и тултип
-   с источником «Заполнено автоматически: <источник>» */
+   с источником. Для полей сбора (M11.1) — кнопка «Изменить вручную» (подтверждение →
+   src записи «вручную»); системные/производные — только просмотр, без кнопки */
 function dModalRO(f, v, why) {
     const txt = dRoText(f, v)
-      , cap = why.indexOf('система') > -1 ? 'система' : 'авто: ' + why.replace('Заполнено автоматически: ', '')
-      , mono = f.mono || f.k === 'ip' || f.k === 'fqdn';
-    return '<div><label class="fl">' + H(f.l) + '</label><div class="mo-ro" data-tip="' + H(why) + '">' + '<span class="mo-v' + (mono ? ' mono' : '') + '">' + (txt ? H(txt) : '<span class="dim">—</span>') + '</span>' + '<span class="mo-s">' + H(cap) + '</span></div></div>'
+      , sys = isSysField(f)
+      , tip = dRoTip(f, v, true)
+      , cap = sys ? 'система' : 'авто: ' + why.replace(DRO_AUTO, '')
+      , mono = f.mono || f.k === 'ip' || f.k === 'fqdn'
+      , btn = sys ? '' : B({
+            act: 'ro-m',
+            id: f.k,
+            i: 'edit',
+            tip: tip,
+            v: 'gh',
+            sz: 'sm'
+        });
+    return '<div><label class="fl">' + H(f.l) + '</label><div class="mo-ro" data-tip="' + H(tip) + '">' + '<span class="mo-v' + (mono ? ' mono' : '') + '">' + (txt ? H(txt) : '<span class="dim">—</span>') + '</span>' + '<span class="mo-s">' + H(cap) + '</span>' + btn + '</div></div>'
 }
 /* Список значений мультизначного поля (IP/MAC/DNS) в форме: только чтение,
    правка набора — в карточке узла; подпись — источник значений */

@@ -423,6 +423,8 @@ T('события: asset-save обновляет устройство', function
         t: 'asset',
         id: a.id,
         v: Object.assign({}, a, {
+            /* M11.1: смена auto-поля host разрешена при источнике «вручную» */
+            src: 'manual',
             host: 'smoke-evt-02.corp.local'
         })
     };
@@ -538,6 +540,89 @@ T('M11: read-only по источнику + создание без вкладо
     var hc = modal();
     S.modal = null;
     return ro && !has(hc, 'data-act="mtab"') && has(hc, 'data-f="host"') && has(hc, 'mform') ? true : 'ro=' + ro + ' createHost=' + has(hc, 'data-f="host"') + ' createTabs=' + has(hc, 'data-act="mtab"')
+});
+/* M11.1: read-only политика в репозитории, валидаторе и карточке */
+T('M11.1: read-only поле не меняется через DeviceRepo.update', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-ro-01.corp.local',
+        ip: '10.97.97.1',
+        osn: 'Ubuntu 22.04 LTS',
+        src: 'agent'
+    });
+    if (!res.ok)
+        return 'create failed: ' + JSON.stringify(res.errors);
+    var d = res.device
+      , hc = dForm('cfg', d) + dForm('ov', d)
+      , ui = has(hc, 'data-act="ro-m"') && has(hc, 'Заполнено автоматически: Агент · Изменить вручную') && has(hc, 'Системное поле · только просмотр') && !has(hc, 'data-act="ed" data-id="host"')
+      , u = DeviceRepo.update(d.id, {
+            host: 'smoke-ro-hacked.corp.local',
+            invAt: '2020-01-01T00:00:00.000Z'
+        })
+      , w = (u.errors || []).filter(x => x.lvl === 'w' && x.ro && x.k === 'host').length
+      , vs = DeviceRepo.validate(Object.assign({}, d, {
+            host: 'smoke-ro-hacked.corp.local'
+        }), {
+            prev: d
+        });
+    DeviceRepo.remove(d.id);
+    var ok = ui && u.ok && d.host === 'smoke-ro-01.corp.local' && d.invAt !== '2020-01-01T00:00:00.000Z' && w === 1 && vs.some(x => x.lvl === 'w' && x.ro && x.k === 'host');
+    return ok ? true : JSON.stringify({
+        ui: ui,
+        ok: u.ok,
+        host: d.host,
+        invAt: d.invAt,
+        w: w,
+        errs: u.errors,
+        vs: vs
+    })
+});
+T('M11.1: ручной ввод → src «вручную», затем поле правится', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-ro-02.corp.local',
+        ip: '10.97.97.2',
+        src: 'agent'
+    });
+    if (!res.ok)
+        return 'create failed: ' + JSON.stringify(res.errors);
+    var d = res.device
+      , e0 = !isEditableField(dField('host'), d, true) && isEditableField(dField('osn'), d, true);
+    /* форма правки: auto-поле host — read-only с кнопкой «Изменить вручную» */
+    S.modal = {
+        t: 'asset',
+        id: d.id,
+        v: Object.assign({}, d),
+        tab: 'ov'
+    };
+    var hm = modal();
+    /* карточка: «Изменить вручную» из ячейки открывает подтверждение */
+    S.modal = null;
+    var h1 = dForm('ov', d)
+      , e1 = has(h1, 'data-act="ro-m" data-id="host"');
+    S.pid = d.id;
+    roUnlock('host');
+    var m0 = !!S.modal && S.modal.t === 'rounlock' && has(modal(), 'data-act="ro-unlock-ok"') && has(hm, 'data-act="ro-m" data-id="host"') && has(hm, 'Заполнено автоматически: Агент · Изменить вручную');
+    S.modal = null;
+    /* ручной ввод в пустое auto-поле (osn) → src «вручную» → host тоже правится */
+    var u1 = DeviceRepo.update(d.id, {
+        osn: 'Ubuntu 24.04 LTS'
+    })
+      , s1 = u1.ok && d.src === 'manual' && d.osn === 'Ubuntu 24.04 LTS'
+      , u2 = DeviceRepo.update(d.id, {
+            host: 'smoke-ro-02a.corp.local'
+        })
+      , h2 = dForm('ov', d);
+    DeviceRepo.remove(d.id);
+    var ok = e0 && e1 && m0 && s1 && u2.ok && d.host === 'smoke-ro-02a.corp.local' && has(h2, 'data-act="ed" data-id="host"');
+    return ok ? true : JSON.stringify({
+        e0: e0,
+        e1: e1,
+        m0: m0,
+        s1: s1,
+        host: d.host,
+        src: d.src,
+        u1: u1.errors,
+        u2: u2.errors
+    })
 });
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');

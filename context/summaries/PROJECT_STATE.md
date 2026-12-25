@@ -327,11 +327,20 @@
     - `css/views.css`: `.mdl.mlg` (`min(1100px,100%)`), `.mform` / `.mform-c`, `.mform-g .sect`, `.mo-ro` / `.mo-v` / `.mo-s`, `@media(max-width:900px)` → 1 колонка; только токены DS;
     - `tools/smoke.js`: тесты `dModalForm` и `mAsset: модальное окно` переведены на `data-f="sub"` / `data-f="own"` + `mlg`, добавлены 2 теста (вкладки формы + draft; read-only по источнику + создание без вкладок) — **тестов 38**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 38 ok, 0 FAIL`, `dom: ok`.
+25. **M11.1 — read-only политика в модель (validators/DeviceRepo) + «Изменить вручную» + гарды инлайн-правки** (коммит `feat(schema): M11.1 — read-only policy in validators/DeviceRepo + manual unlock + inline guards` в `dev`; hash — `git log -1 --format=%h`):
+    - `js/schema/validators.js`: read-only политика перенесена из `render.js` — `DRO_SYS` («Системное поле · только просмотр»), `DRO_AUTO` («Заполнено автоматически: »), `isSysField`, `dRoBlank`, `dModalSrcOf`, `dRoReason(f, v, edit)`, `isEditableField`, `dRoTip` (тултип; полям сбора — « · Изменить вручную»), `dCmpVal` / `dSameVal` (сравнение по нормализованным значениям: пусто и «—» — одно), `dPathDrop`, `dRoGuard(prev, rec)` → `{clean, warn}`; `validateDevice(rec, {prev})` добавляет warn гарда `{k, lvl: 'w', ro: 1, msg}`;
+    - семантика гарда: изменение read-only поля (sys/ro, либо `auto` при источнике ≠ `manual`) **игнорируется** (остаётся значение `prev`), очистка/«—»/null изменением не считаются (тихо), по значимой правке — warn; ручной ввод в auto-поле (было пусто или `src` = `manual`) ставит `clean.src = 'manual'` (если вызывающий не передал иной `src`);
+    - `js/data/device-repository.js`: `deviceUpdate` → `dRoGuard(a, rec)` до `dNorm`, warn дописывается в `errors`; `DeviceRepo.validate(rec, {prev})` пробрасывает `prev`;
+    - `js/schema/render.js`: локальные `dModalSrcOf` / `dRoReason` / `isEditableField` удалены (делегирование в validators); `dCell` передаёт в `fcell` `ro / roWhy / roSys`; `dModalRO` — кнопка «Изменить вручную» (`data-act="ro-m"`) у полей сбора, у системных только тултип;
+    - `js/views/card.js`: `roToast`, `roUnlock` (подтверждение `S.modal.t = 'rounlock'`), гарды `edStart` / `edCommit` / `edMvDel` / `edMvCommit`; `edCommit` при ручном вводе в auto-поле ставит `a.src = 'manual'`; `fcell` — read-only тултип + скрытый edit, кнопка «Изменить вручную»; `mvt` — элементы `ips/macs/dns` с `s !== 'manual'` только для чтения (без удаления и селекта источника), хелперы `mvLock` / `mvRoToast`;
+    - `js/views/modals.js`: модалка подтверждения `rounlock`; `js/views/events.js`: `case 'ro-m'`, `case 'ro-unlock-ok'` (из формы — возврат с сохранённым draft и `src: 'manual'`; из карточки — `src = 'manual'` + `save()` + `edStart`), тост `asset-save` различает `ro` («Поле заполнено автоматически») и «Замечание по связям»;
+    - `tools/smoke.js`: тест `события: asset-save обновляет устройство` дополнен `src: 'manual'` (смена `host` разрешена при ручном источнике); +2 теста (read-only изменение игнорируется + warn в `update` / `validate` + UI-подсказки карточки; ручной ввод в `osn` → `src='manual'`, затем `host` правится, `roUnlock` открывает подтверждение) — **тестов 40**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 40 ok, 0 FAIL`, `dom: ok`.
 
 
 ---
 
-## 5. Текущее промежуточное состояние после M10.1/M11 (важно!)
+## 5. Текущее промежуточное состояние после M11.1 (важно!)
 - Каркас: `pAsset()` = шапка + `CNT` / `T` / `tab` + `tabs(T, tab)` + `cardTabs(T, tab, a, c)`;
   тела вкладок — в `js/views/card-tabs.js` (`cardCtx`, `ovTab … attrsTab`), счётчики — в `CNT` внутри `pAsset()`
   (единственное место расчёта).
@@ -397,23 +406,30 @@
   без таб-бара, поля `rel` выводятся секцией под сплитом. Активная вкладка — `S.modal.tab`,
   draft всех полей — `S.modal.v` (по `data-f`), переключение вкладок его не сбрасывает
   (перерисовка только тела, `layers()`).
-- Read-only поля формы (M11): `.mo-ro` — значение видно и копируется (не `disabled`), подпись
-  `.mo-s` и тултип `data-tip` = «Заполнено автоматически: <источник>»; поля без `data-f`
-  (значение не перезаписывается пользовательским вводом). Редактируемость — единый хелпер
-  `isEditableField(f, v, edit)` / `dRoReason` (`js/schema/render.js`); списки `ips` / `macs` / `dns`
-  в форме — только чтение (`dModalList`), правка набора — в карточке узла.
+- Read-only политика (M11 / M11.1): единая точка — `js/schema/validators.js` (`dRoReason` /
+  `isEditableField` / `dRoTip` / `dRoGuard`), `render.js` — только потребитель. Форма: `.mo-ro` —
+  значение видно и копируется (не `disabled`), тултип «Заполнено автоматически: <источник> ·
+  Изменить вручную» + кнопка `data-act="ro-m"` (поля сбора) либо «Системное поле · только
+  просмотр» (sys/ro, без кнопки); подтверждение `rounlock` переводит `src` записи в «Вручную».
+  Карточка: read-only ячейки — тултип + скрытый edit, кнопка «Изменить вручную» (`ro-m` →
+  `roUnlock`), гарды `edStart` / `edCommit` / `edMvDel` / `edMvCommit` с тостом; элементы
+  `ips` / `macs` / `dns` с `s !== 'manual'` — только чтение (без удаления и селекта источника);
+  списки в форме — `dModalList` (только чтение). Запись: `DeviceRepo.update` игнорирует правку
+  read-only полей и возвращает warn (`ro: 1`), тост в `asset-save` и инлайн-правке; ручной ввод
+  в auto-поле → `src = 'manual'`.
 - Модалка устройства (M10): сетка полей — классы `css/views.css` (`.grid.mgrid` — 2 колонки,
   `@media(max-width:760px)` → 1 колонка; `.mg-full` — полноширинная ячейка, `.mg-top` / `.mg-label` —
   отступы 12px / 4px); инлайновых `style="grid-template-columns…"` в разметке карточки и модалки нет;
   инлайновые `style="color:CH…"` — только мелкая семантика (значения плиток KPI, CVSS, иконка
   проверки), см. §8.
-- Что ещё НЕ реализовано (ожидаемо до M15; следующая — M11.1):
+- Что ещё НЕ реализовано (ожидаемо до M15; следующая — M12):
   - 14 полей секции `collect` не выводятся ни на одной вкладке (M1 перенёс их на `tab: 'cfg'`) —
     закрывается M15 (`dForm` по `sec: 'collect'` + сводка «Сетевые интерфейсы узла», blueprint §4.2);
-  - read-only правило пока только в UI формы: `isEditableField` / `dRoReason` не подключены к
-    `validateDevice` / `DeviceRepo` и инлайн-редактированию карточки — M11.1 (см. §6, §8);
+  - read-only политика вне области M11.1: вкладка `attrs` (свои `ATTR_SRC`, M7.2 / M7.3) и
+    множественные `ips` / `macs` / `dns` — элементы с внешним источником только для чтения,
+    ручной разблокировки у них нет (скалярный `ip` разблокируется через «Изменить вручную»);
   - `subs` в модалке — фильтр `f.subs` сделан (M11, `dModalFieldOk`), но полей с `subs` в схеме
-    пока нет; planned-поля (M12),
+    пока нет; planned-поля и CRUD-вкладки карточки — M12,
     правило DS 4.10 (M13), smoke по вкладкам (M14) — по порядку `M_TASKS.md` (см. §6);
   - в `dup` нет действий «объединить» / «игнорировать» — в `DeviceRepo` нет `merge` / `ignore`
     (только просмотр и переход к записям);
@@ -423,16 +439,17 @@
 
 ---
 
-## 6. Что дальше: активный план M10–M15 (M_TASKS.md); следующая — M11.1
+## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M12
 **Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
-Следующая задача — **M11.1** — перенести/продублировать read-only правило
-(`isEditableField` / `dRoReason`) в `validateDevice` / `DeviceRepo` (запрет изменения внешних
-и системных полей, `source = 'manual'` при ручном вводе) и распространить на инлайн-редактирование
-карточки; см. §9.
-Сделано в M10.1/M11 (`08633a1`): большая карточка создания/правки с вкладками формы,
+Следующая задача — **M12** — страница устройства / CRUD-вкладки карточки по одной
+(Службы и порты → Уязвимости и ПО → Аудит → Дубликаты → Связи) по подобию «Сети» (M8.2–M8.4),
+вместе с planned-полями схемы; см. §9.
+Сделано в M11.1 (см. §4 п. 25): read-only политика перенесена в `js/schema/validators.js`,
+гард `dRoGuard` в `validateDevice(rec, {prev})` / `DeviceRepo.update`, «Изменить вручную»
+(`ro-m` / `rounlock` / `ro-unlock-ok`), гарды инлайн-правки карточки, тестов 40.
+Ранее M10.1/M11 (`08633a1`): большая карточка создания/правки с вкладками формы,
 сплит `ov` (2 колонки), read-only поля по источнику `.mo-ro`, фильтр `f.subs` (`dModalFieldOk`);
-см. §4 п. 24. После M11.1 — CRUD-вкладки по одной (Службы и порты → Уязвимости и ПО → Аудит →
-Дубликаты → Связи) по подобию «Сети» (M8.2–M8.4).
+см. §4 п. 24.
 
 - **Трек M16–M23 — ОТЛОЖЕНО** (`context/summaries/field-components-audit.md`): вернуться после
   M15 или по отдельной команде. Не выполнять в рамках серии M8–M15.
@@ -459,8 +476,11 @@
   модалки устройства → классы `.mgrid` / `.mg-full` / `.mg-top` / `.mg-label`, адаптив
   `@media(max-width:760px)`, см. §4 п. 23)**, **M10.1/M11 (выполнено: `.mdl.mlg`, вкладки формы
   `mtab` + draft, сплит `.mform`, read-only `.mo-ro` по источнику, фильтр `f.subs`, +13 ключей
-  `asset-save`, тестов 38; см. §4 п. 24)**.
-- Оставшиеся задачи плана (для памяти): **M11** — `subs` в модалке; **M12** — planned-поля;
+  `asset-save`, тестов 38; см. §4 п. 24)**, **M11.1 (выполнено: read-only политика в
+  `js/schema/validators.js`, `dRoGuard` в `validateDevice(rec, {prev})` / `DeviceRepo.update`,
+  «Изменить вручную» (`ro-m` / `rounlock` / `ro-unlock-ok`), гарды инлайн-правки, тестов 40;
+  см. §4 п. 25)**.
+- Оставшиеся задачи плана (для памяти): **M12** — planned-поля + CRUD-вкладки карточки;
   **M13** — правило DS 4.10; **M14** — smoke по `dup`/`attrs`/`svc`/`vuln`/счётчикам;
   **M15** — `cfg` (профиль сбора, секция `collect`, blueprint §4.2).
 - Трек M16–M23 (`field-components-audit.md`) — по-прежнему **отложен**; merge `dev → main` —
@@ -633,16 +653,33 @@ python tools/verify.py
   задачей.
 - `pAsset()` передаёт готовый `cardCtx(a)` в `cardTabs`, поэтому коллекции считаются один раз
   на рендер; новые тела вкладок должны брать данные только из контекста.
-- **Read-only правило формы (M11):** единая точка — `dRoReason(f, v, edit)` / `isEditableField(f, v, edit)`
-  (`js/schema/render.js`). Приоритет: `sys` / `ro` → «Заполнено автоматически: система» (всегда);
-  `auto: true` (поля сбора) → read-only при `edit`, если значение не пустое и источник (`src` записи
-  или `s` элементов списка) ≠ `manual`; пустое поле — под ручной ввод. Управляющие элементы
-  (`switch` / `kcd` / `mv` / `kv`) и административные поля (без `auto`: `sub, crit, lifecycle, own,
-  org, ou, groups, tags, invno, loc, room, contract, suppEnd, desc, role, hostOwn, strategic,
-  internet, src, col, conn.*, priv, wFrom, wTo, edr`) редактируемы всегда. Read-only поле НЕ
-  `disabled`: значение видно и копируется (`.mo-ro`), `data-f` не выводится — пользовательский ввод
-  его не перезапишет; подпись `.mo-s` и тултип `data-tip` — «Заполнено автоматически: <источник>»
-  (`SRC[s].l`). Списки `ips` / `macs` / `dns` — только чтение (`dModalList`), правка — в карточке.
+- **Read-only политика (M11 / M11.1):** единая точка — `js/schema/validators.js`
+  (`dModalSrcOf` / `dRoReason(f, v, edit)` / `isEditableField` / `dRoTip` / `dRoGuard`), `render.js`
+  и `card.js` — потребители. Приоритет: `sys` / `ro` → «Системное поле · только просмотр»
+  (всегда, кнопки разблокировки нет); `auto: true` (поля сбора) → read-only при `edit`, если
+  значение не пустое и источник (`src` записи или `s` элементов списка) ≠ `manual`, тултип
+  «Заполнено автоматически: <источник> · Изменить вручную»; пустое поле — под ручной ввод.
+  Управляющие элементы (`switch` / `kcd` / `mv` / `kv`) и административные поля (без `auto`:
+  `sub, crit, lifecycle, own, org, ou, groups, tags, invno, loc, room, contract, suppEnd, desc,
+  role, hostOwn, strategic, internet, src, col, conn.*, priv, wFrom, wTo, edr`) редактируемы всегда.
+  Read-only поле НЕ `disabled`: значение видно и копируется (`.mo-ro`), `data-f` не выводится.
+- **Семантика записи (M11.1 — принято):** запрет read-only полей — **ignore + warn**, не отказ:
+  `dRoGuard(prev, rec)` выкидывает изменения sys/ro и `auto`-полей с внешним источником (значение
+  остаётся как в `prev`), возвращает предупреждения `{k, lvl: 'w', ro: 1, msg}`; `deviceUpdate`
+  применяет гард до `dNorm` и дописывает warn в `errors`; `validateDevice(rec, {prev})` — то же
+  для предпросмотра. Пустая строка / «—» / `null` изменением не считаются (в т.ч. очистка —
+  тихо игнорируется). Ручной ввод в `auto`-поле (значение было пустым или `src` = `manual`)
+  ставит `src` записи в `manual` (если вызывающий не передал иной `src`).
+- **Ручная разблокировка (M11.1):** у read-only поля сбора в форме (`.mo-ro`) и в карточке
+  (`fcell`) — кнопка «Изменить вручную» (`data-act="ro-m"`); `roUnlock` открывает подтверждение
+  `S.modal.t = 'rounlock'` (`modal()` → `mw(..., 'ro-unlock-ok')`); `case 'ro-unlock-ok'` из формы
+  возвращает форму с сохранённым draft и `src: 'manual'`, из карточки — ставит `src = 'manual'`,
+  сохраняет и открывает редактор поля (`edStart`). Системные/производные
+  (`discoveredAt, lastInventoryAt / invAt, agentAt, seen, schemaVersion`) не разблокируются.
+- **Карточка (M11.1):** read-only ячейки — тултип причины и скрытый `edit`; гарды
+  `edStart` / `edCommit` (тост `roToast`), `edMvDel` / `edMvCommit` (`mvLock` / `mvRoToast`);
+  элементы `ips` / `macs` / `dns` с `s !== 'manual'` — readonly без удаления и селекта источника.
+  Вкладка `attrs` (`edKv*`) в M11.1 не менялась (свой `ATTR_SRC`, M7.2 / M7.3).
 - **Паритет полей формы и размещение (M10.1, отличие от референса — зафиксировано):**
   `sub` и `lifecycle` — в левой колонке «Информация об активе» (не в шапке: шапка модалки — только
   заголовок и кнопки); `ou` — рядом с `org` / `own`; `edr` — в группе «Сбор данных» (правая
@@ -658,32 +695,31 @@ python tools/verify.py
 
 ---
 
-## 9. Шаблон промта для следующей задачи (M11.1)
+## 9. Шаблон промта для следующей задачи (M12)
 
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: серия M1–M10 + M10.1/M11 завершена (большая карточка создания/правки с вкладками
-    формы, сплит `.mform`, read-only `.mo-ro` по источнику, фильтр `f.subs`; см. PROJECT_STATE
-    §4 п. 24, §8 — read-only правило и размещение полей).
+    Контекст: серия M1–M11.1 завершена (read-only политика в js/schema/validators.js — dRoReason /
+    isEditableField / dRoTip / dRoGuard; «Изменить вручную» ro-m / rounlock / ro-unlock-ok; гарды
+    инлайн-правки карточки; см. PROJECT_STATE §4 п. 25, §8 — семантика ignore+warn).
     Активный план — context/summaries/M_TASKS.md (M11–M15); трек M16–M23 отложен.
     Текущее состояние — context/summaries/PROJECT_STATE.md (§4–§6, §8).
-    Задача: M11.1 — read-only правило в модель и инлайн-редактирование.
+    Задача: M12 — страница устройства / CRUD-вкладки карточки (Службы и порты → Уязвимости и ПО →
+    Аудит → Дубликаты → Связи) по одной, по подобию «Сети» (M8.2–M8.4) + planned-поля схемы.
 
     Читай только:
-    - context/summaries/PROJECT_STATE.md → §5 (форма), §8 (read-only правило), этот шаблон;
-    - js/schema/render.js → только dRoReason / isEditableField / dModalSrcOf;
-    - js/schema/validators.js → только validateDevice / validateField / dNorm;
-    - js/data/device-repository.js → только deviceUpdate / deviceCreate;
-    - js/views/card.js → только edCommit / edStart (инлайн-редактирование).
+    - context/summaries/PROJECT_STATE.md → §5 (карточка и форма), §8 (read-only политика), этот шаблон;
+    - context/summaries/M_TASKS.md → раздел M12;
+    - js/views/card-tabs.js → только нужная вкладка (по одной за задачу);
+    - js/views/modals.js / js/views/events.js → только модалки и обработчики этой вкладки;
+    - js/schema/device-schema.js → только поля и коллекции этой вкладки.
     НЕ читай: blueprint целиком, context/summaries/field-components-audit.md, Concept, roadmap, _legacy/*.
 
-    Сделай M11.1: перенести/продублировать isEditableField / dRoReason в validateDevice и
-    DeviceRepo (запрет изменения внешних и системных полей: sys/ro и auto-поля с источником
-    ≠ manual), при ручном вводе выставлять source = 'manual'; распространить то же правило на
-    инлайн-редактирование карточки (edCommit); модель записи, CNT и KPI не менять, ключ
-    efros-am-ds21 не менять; при изменении разметки — обновить ожидания smoke (тестов 38, не меньше).
-    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 38 ok 0 FAIL, dom: ok).
+    Сделай M12 (одна вкладка = одна микрозадача): список + CRUD через DeviceRepo, пустые состояния,
+    счётчик CNT, read-only политика не ломается (dRoGuard / ro-m), ключ efros-am-ds21 и модель
+    записи не менять; обновить/добавить smoke-тесты (не меньше 40).
+    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 40 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 
     После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §8, §9).

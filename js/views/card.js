@@ -51,14 +51,25 @@ function fEdit(a, k) {
         return '<input class="inp"' + id + ' type="time" value="' + H(v || '') + '"' + al + '>';
     return '<input class="inp"' + id + ' value="' + H(v == null ? '' : v) + '"' + al + ' autocomplete="off">'
 }
-/* Ячейка поля: подпись сверху, значение (клик → редактирование) снизу */
+/* Ячейка поля: подпись сверху, значение (клик → редактирование) снизу.
+   Read-only по политике (M11.1): o.ro + причина o.roWhy; поля сбора (не o.roSys) —
+   кнопка «Изменить вручную» (data-act="ro-m"), системные — только тултип */
 function fcell(a, o) {
     const editing = !!(S.ed && S.ed.a === a.id && S.ed.f === o.k)
       , can = !o.ro && !!o.k
+      , unlock = o.ro && !o.roSys && !!o.k && !!o.roWhy
+      , tip = o.ro ? (o.roSys ? o.roWhy || o.tip : (o.roWhy || o.tip) + ' · Изменить вручную') : o.tip
       , val = o.v === '' || o.v == null ? '<span class="nonev">не задано</span>' : o.v;
     return '<div class="fc' + (o.full ? ' full' : '') + (editing ? ' ed' : '') + (can && !editing ? ' clk' : '') + '">'
-        + '<div class="fc-h"><span class="fk"' + (o.tip ? ' data-tip="' + H(o.tip) + '"' : '') + '>' + H(o.l) + '</span>'
-        + (can && !editing ? '<span class="fe">' + ic('edit', 11) + '</span>' : '') + '</div>'
+        + '<div class="fc-h"><span class="fk"' + (tip ? ' data-tip="' + H(tip) + '"' : '') + '>' + H(o.l) + '</span>'
+        + (unlock ? B({
+            act: 'ro-m',
+            id: o.k,
+            i: 'edit',
+            tip: tip,
+            v: 'gh',
+            sz: 'sm'
+        }) : can && !editing ? '<span class="fe">' + ic('edit', 11) + '</span>' : '') + '</div>'
         + '<div class="fv' + (o.mono ? ' mono' : '') + (can && !editing ? ' clk' : '') + '"'
         + (can && !editing ? ' data-act="ed" data-id="' + H(o.k) + '" role="button" tabindex="0"' : '') + '>'
         + (editing ? fEdit(a, o.k) : val) + '</div></div>'
@@ -98,12 +109,15 @@ function mvt(a, k, o) {
             + opt('', free.length ? 'Добавить группу…' : 'Все группы добавлены', '') + free.map(g => opt(g.id, g.n, '')).join('') + '</select>'
             + (n ? del : '')
     } else if (o.kind === 'val') {
+        /* M11.1: значение из внешнего источника — только просмотр (без удаления и смены источника) */
         const cur = arr[i] || {
             v: '',
             s: 'manual'
-        };
-        ctl = (n ? '<input class="inp" data-mv="' + k + '" data-i="' + i + '" value="' + H(cur.v) + '" placeholder="' + H(o.ph || '') + '" aria-label="' + H(o.l) + '" autocomplete="off">'
-                + '<select class="inp mv-src" data-mv="' + k + '" data-src="1" data-i="' + i + '" aria-label="Источник значения">' + Object.keys(SRC).map(x => opt(x, SRC[x].l, cur.s)).join('') + '</select>' + del : '') + add
+        }
+          , lock = n ? mvLock(k, cur) : false
+          , why = lock ? 'Заполнено автоматически: ' + ((SRC[cur.s] || {}).l || cur.s) : '';
+        ctl = (n ? '<input class="inp" data-mv="' + k + '" data-i="' + i + '" value="' + H(cur.v) + '" placeholder="' + H(o.ph || '') + '" aria-label="' + H(o.l) + '" autocomplete="off"' + (lock ? ' readonly data-tip="' + H(why) + '"' : '') + '>'
+                + (lock ? '' : '<select class="inp mv-src" data-mv="' + k + '" data-src="1" data-i="' + i + '" aria-label="Источник значения">' + Object.keys(SRC).map(x => opt(x, SRC[x].l, cur.s)).join('') + '</select>' + del) : '') + add
     } else
         ctl = (n ? '<input class="inp" data-mv="' + k + '" data-i="' + i + '" value="' + H(arr[i] || '') + '" placeholder="' + H(o.ph || '') + '" aria-label="' + H(o.l) + '" autocomplete="off">' + del : '') + add;
     return '<div class="mvt">' + (n ? '<div class="mv-t" role="tablist" aria-label="' + H(o.l) + '">' + tabs + '</div>' : '') + '<div class="mv-c">' + ctl + '</div></div>'
@@ -269,9 +283,63 @@ function focusEd() {
             x.select()
         } catch (e) {}
 }
+/* ===== Read-only политика карточки (M11.1) =====
+   Тост-предупреждение о невозможности правки поля: системное — только просмотр,
+   поле сбора — измените источник или нажмите «Изменить вручную» */
+function roToast(f, why) {
+    const l = f ? f.l + ': ' : '';
+    if (isSysField(f))
+        toast('Системное поле', l + 'только просмотр', 'w');
+    else
+        toast('Поле заполнено автоматически', l + String(why || '').replace(DRO_AUTO, '') + ' — доступно «Изменить вручную»', 'w')
+}
+/* Намеренная разблокировка auto-поля: подтверждение (S.modal.t = 'rounlock') → src «вручную».
+   Из формы устройства черновик и активная вкладка сохраняются в подтверждении,
+   из карточки — подтверждение ведёт к src записи «вручную» и открытию редактора поля */
+function roUnlock(id) {
+    const fd = dField(id)
+      , m = S.modal;
+    if (!fd || isSysField(fd))
+        return;
+    if (m && m.t === 'asset') {
+        const why = dRoReason(fd, m.v || {}, true);
+        if (!why)
+            return;
+        S.modal = {
+            t: 'rounlock',
+            k: fd.k,
+            l: fd.l,
+            why: why,
+            aid: m.id,
+            draft: m.v,
+            mtab: m.tab
+        };
+        layers();
+        return
+    }
+    const a = S.pid ? A(S.pid) : null
+      , why = a ? dRoReason(fd, a, true) : '';
+    if (!a || !why || S.modal)
+        return;
+    S.modal = {
+        t: 'rounlock',
+        k: fd.k,
+        l: fd.l,
+        why: why,
+        aid: a.id
+    };
+    layers()
+}
 function edStart(f) {
     if (!S.pid || !EDF[f] || !A(S.pid))
         return;
+    const a = A(S.pid)
+      , fd = dField(f)
+      , why = fd ? dRoReason(fd, a, true) : '';
+    if (why) {
+        roToast(fd, why);
+        return
+    }
     S.ed = {
         a: S.pid,
         f: f
@@ -292,6 +360,15 @@ function edCommit(raw) {
       , k = S.ed.f;
     if (!a) {
         S.ed = null;
+        return
+    }
+    /* M11.1: гард read-only политики — правка системных и auto-полей из внешнего источника запрещена */
+    const fd = dField(k)
+      , why = fd ? dRoReason(fd, a, true) : '';
+    if (why) {
+        S.ed = null;
+        roToast(fd, why);
+        main();
         return
     }
     const d = EDF[k] || {
@@ -335,6 +412,9 @@ function edCommit(raw) {
         a.conn.port = CONNP[v].port;
     if (k === 'crit')
         calc();
+    /* M11.1: ручной ввод в auto-поле делает источник записи «вручную» */
+    if (fd && fd.auto && !dRoBlank(v))
+        a.src = 'manual';
     save();
     S.ed = null;
     main();
@@ -363,6 +443,12 @@ function edKcd(v) {
 /* ===== Мультизначные поля: ips / macs / dns / tags / groups ===== */
 const mvArr = (a, k) => a[k] = Array.isArray(a[k]) ? a[k] : [];
 const mvKind = k => k === 'tags' ? 'tag' : k === 'groups' ? 'group' : 'val';
+/* M11.1: значение мультизначного поля из внешнего источника — только просмотр
+   (без удаления и смены источника; правка — после ручного ввода) */
+const mvLock = (k, x) => mvKind(k) === 'val' && !!x && typeof x === 'object' && !!x.s && x.s !== 'manual';
+function mvRoToast(k, x) {
+    toast('Поле заполнено автоматически', k.toUpperCase() + ' · ' + ((SRC[x && x.s] || {}).l || '') + ' — правка недоступна', 'w')
+}
 /* Проверка значения мультизначного поля по схеме (fmts: ip / mac / dns) */
 function mvCheck(k, v) {
     if (!String(v == null ? '' : v).trim())
@@ -410,6 +496,11 @@ function edMvDel(id) {
     const arr = mvArr(a, k);
     if (i < 0 || i >= arr.length)
         return;
+    const item = arr[i];
+    if (mvLock(k, item)) {
+        mvRoToast(k, item);
+        return
+    }
     snap();
     arr.splice(i, 1);
     if ((S.mvi[k] | 0) >= arr.length)
@@ -487,6 +578,11 @@ function edMvCommit(el) {
         v: '',
         s: 'manual'
     };
+    /* M11.1: гард — значение из внешнего источника не перезаписывается */
+    if (mvLock(k, cur)) {
+        mvRoToast(k, cur);
+        return
+    }
     if (arr.some((x, j) => j !== i && x && String(x.v).toLowerCase() === v.toLowerCase())) {
         toast('Значение уже есть', v, 'w');
         return

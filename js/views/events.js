@@ -164,6 +164,45 @@ document.addEventListener('click', e => {
     case 'ed':
         edStart(id);
         break;
+    /* M11.1: намеренная разблокировка auto-поля — подтверждение и перевод источника в «Вручную» */
+    case 'ro-m':
+        roUnlock(id);
+        break;
+    case 'ro-unlock-ok':
+        {
+            const m = S.modal;
+            if (!m || m.t !== 'rounlock')
+                break;
+            if (m.draft) {
+                /* из формы устройства: возврат к форме с источником «вручную» (черновик сохранён) */
+                S.modal = {
+                    t: 'asset',
+                    id: m.aid,
+                    v: Object.assign({}, m.draft, {
+                        src: 'manual'
+                    }),
+                    tab: m.mtab || 'ov'
+                };
+                layers();
+                toast('Поле доступно для правки', m.l + ' · источник данных устройства — «Вручную»', 's');
+                break
+            }
+            const a = A(m.aid);
+            S.modal = null;
+            if (!a) {
+                layers();
+                break
+            }
+            snap();
+            a.src = 'manual';
+            save();
+            main();
+            layers();
+            if (m.k)
+                edStart(m.k);
+            toast('Поле доступно для правки', m.l + ' · источник данных устройства — «Вручную»', 's');
+            break
+        }
     case 'ed-bool':
         edBool(id);
         break;
@@ -503,7 +542,7 @@ document.addEventListener('click', e => {
                 toast('Устройство создано', host, 's', true)
             }
             if (warn.length)
-                toast('Замечание по связям', warn[0].msg, 'w');
+                toast(warn[0].ro ? 'Поле заполнено автоматически' : 'Замечание по связям', warn[0].msg, 'w');
             calc();
             save();
             S.modal = null;

@@ -96,8 +96,11 @@ function deviceUpdate(id, rec) {
                 msg: 'Устройство не найдено'
             }]
         };
-    const merged = dNorm(Object.assign({}, a, rec))
-      , errs = validateDevice(merged);
+    /* M11.1: read-only политика — изменения системных и auto-полей игнорируются,
+       по каждому — предупреждение 'w' (в ответе errors) */
+    const g = dRoGuard(a, rec)
+      , merged = dNorm(Object.assign({}, a, g.clean))
+      , errs = validateDevice(merged).concat(g.warn);
     if (errs.some(e => e.lvl !== 'w'))
         return {
             ok: false,
