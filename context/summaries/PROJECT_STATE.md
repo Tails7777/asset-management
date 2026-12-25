@@ -318,10 +318,20 @@
     - `js/views/card-tabs.js` — не менялся: инлайновых `grid-template-columns` там уже нет (сняты в M9 — `kpiGrid`, `.kpig.c4/c3`); инлайновые `style="color:CH…"` оставлены — мелкая семантика ≤400 px², `CH` — JS-константа (решение — §8);
     - `CNT` / KPI / `cardCtx` / ключ `efros-am-ds21` / `tools/smoke.js` — не менялись (тесты модалки проверяют только `data-f` / `data-act`), тестов 36;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 36 ok, 0 FAIL`, `dom: ok`.
+24. **M10.1/M11 — большая карточка создания/правки устройства, вкладки формы, read-only по источнику** (коммит `08633a1`, `feat(asset-card): M10.1/M11`, запушен в `origin/dev`):
+    - `js/schema/device-schema.js`: `DEVICE_FORM` — группы с `tab` / `k` / `l` / `i` / `f`: `ov` → `info` («Информация об активе», левая колонка), `sys` («Системные настройки») и `collect` («Сбор данных») — правая; `form` добавлен полям `fqdn, domain, hostOwn, role, desc, invno, loc, room, contract, suppEnd, agent, cport`; флаг `auto: true` — поля сбора (`host, fqdn, domain, os, osn, ip, ips, macs, dns, agent, cport`); `invAt` и `agentAt` помечены `sys: true, ro: true`;
+    - `js/schema/render.js`: `dModalValue` (draft по `data-f` приоритетнее записи), `dModalSrcOf`, `dRoReason`, `isEditableField(f, v, edit)`, `dRoText`, `dModalRO` (`.mo-ro`, не `disabled`), `dModalList` (ips/macs/dns — список только для чтения), `dModalCell`, `dModalFieldOk` (фильтр `f.subs` — M11), `dModalGroupHTML`, `dModalTabFields`, `dModalTabs`, `dModalTabHTML`, `dModalForm(v, {edit, tab})`: `ov` — сплит `.mform` / `.mform-c` (2 колонки → 1 на узких), создание — без таб-бара, под сплитом поля вкладок `cfg` / `rel` (паритет `bp/ok/is/net/dev`);
+    - `js/views/modals.js`: `mw(..., cls)` — класс модалки; `mAsset` → `mlg`, передаёт `{edit, tab}`;
+    - `js/views/events.js`: `case 'mtab'` (перерисовка только тела через `layers()`, `S.modal.v` не трогается), `m-strategic` / `m-internet`, `new-asset` / `edit-asset` ставят `tab: 'ov'`, `asset-save` — +13 ключей (`desc, role, hostOwn, fqdn, domain, invno, loc, room, contract, suppEnd, agent, cport, strategic, internet`), `conn.acc` — введённое значение приоритетнее записи;
+    - `js/views/ui.js`: `tabs(l, cur, act)` — третий аргумент действия (по умолчанию `tab`, для формы — `mtab`);
+    - `css/views.css`: `.mdl.mlg` (`min(1100px,100%)`), `.mform` / `.mform-c`, `.mform-g .sect`, `.mo-ro` / `.mo-v` / `.mo-s`, `@media(max-width:900px)` → 1 колонка; только токены DS;
+    - `tools/smoke.js`: тесты `dModalForm` и `mAsset: модальное окно` переведены на `data-f="sub"` / `data-f="own"` + `mlg`, добавлены 2 теста (вкладки формы + draft; read-only по источнику + создание без вкладок) — **тестов 38**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 38 ok, 0 FAIL`, `dom: ok`.
+
 
 ---
 
-## 5. Текущее промежуточное состояние после M10 (важно!)
+## 5. Текущее промежуточное состояние после M10.1/M11 (важно!)
 - Каркас: `pAsset()` = шапка + `CNT` / `T` / `tab` + `tabs(T, tab)` + `cardTabs(T, tab, a, c)`;
   тела вкладок — в `js/views/card-tabs.js` (`cardCtx`, `ovTab … attrsTab`), счётчики — в `CNT` внутри `pAsset()`
   (единственное место расчёта).
@@ -380,15 +390,30 @@
   `attrs` = пары «ключ — значение»; у `ov` / `cfg` / `rel` — нет.
   Счётчиков в шапке нет (blueprint §9 M3 их не задаёт). KPI-плитки — M9 (сделано):
   `ovTab` — 4 плитки, `relTab` — 3 KPI, обе через `kpiGrid` из `cardCtx.kpi` (см. §8).
+- Модалка устройства (M10.1/M11): большая карточка `.mdl.mlg` (`min(1100px,100%)`); форма —
+  сплит `.mform` (2 колонки `.mform-c`: актив | системные настройки + сбор данных; ≤900px — 1 колонка);
+  вкладки формы — `tabs(list, tab, 'mtab')` только в режиме правки и при >1 доступной вкладке
+  (`ov` + вкладки `DEVICE_TABS` с полями `f.form`: сейчас `ov` + `rel`); создание — одна вкладка
+  без таб-бара, поля `rel` выводятся секцией под сплитом. Активная вкладка — `S.modal.tab`,
+  draft всех полей — `S.modal.v` (по `data-f`), переключение вкладок его не сбрасывает
+  (перерисовка только тела, `layers()`).
+- Read-only поля формы (M11): `.mo-ro` — значение видно и копируется (не `disabled`), подпись
+  `.mo-s` и тултип `data-tip` = «Заполнено автоматически: <источник>»; поля без `data-f`
+  (значение не перезаписывается пользовательским вводом). Редактируемость — единый хелпер
+  `isEditableField(f, v, edit)` / `dRoReason` (`js/schema/render.js`); списки `ips` / `macs` / `dns`
+  в форме — только чтение (`dModalList`), правка набора — в карточке узла.
 - Модалка устройства (M10): сетка полей — классы `css/views.css` (`.grid.mgrid` — 2 колонки,
   `@media(max-width:760px)` → 1 колонка; `.mg-full` — полноширинная ячейка, `.mg-top` / `.mg-label` —
   отступы 12px / 4px); инлайновых `style="grid-template-columns…"` в разметке карточки и модалки нет;
   инлайновые `style="color:CH…"` — только мелкая семантика (значения плиток KPI, CVSS, иконка
   проверки), см. §8.
-- Что ещё НЕ реализовано (ожидаемо до M15; следующая — M11):
+- Что ещё НЕ реализовано (ожидаемо до M15; следующая — M11.1):
   - 14 полей секции `collect` не выводятся ни на одной вкладке (M1 перенёс их на `tab: 'cfg'`) —
     закрывается M15 (`dForm` по `sec: 'collect'` + сводка «Сетевые интерфейсы узла», blueprint §4.2);
-  - `subs` в модалке (M11), planned-поля (M12),
+  - read-only правило пока только в UI формы: `isEditableField` / `dRoReason` не подключены к
+    `validateDevice` / `DeviceRepo` и инлайн-редактированию карточки — M11.1 (см. §6, §8);
+  - `subs` в модалке — фильтр `f.subs` сделан (M11, `dModalFieldOk`), но полей с `subs` в схеме
+    пока нет; planned-поля (M12),
     правило DS 4.10 (M13), smoke по вкладкам (M14) — по порядку `M_TASKS.md` (см. §6);
   - в `dup` нет действий «объединить» / «игнорировать» — в `DeviceRepo` нет `merge` / `ignore`
     (только просмотр и переход к записям);
@@ -398,12 +423,16 @@
 
 ---
 
-## 6. Что дальше: активный план M10–M15 (M_TASKS.md); следующая — M11
+## 6. Что дальше: активный план M10–M15 (M_TASKS.md); следующая — M11.1
 **Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
-Следующая задача — **M11** — `subs`: фильтр полей модального окна устройства по подтипу
-(`dModalField` / `dModalForm` в `js/schema/render.js`, по той же логике, что в карточке); см. §9.
-Инлайновые сетки закрыты в M10 (`render.js` → `.mgrid` / `.mg-full` / `.mg-top` / `.mg-label`,
-`css/views.css`; см. §4 п. 23).
+Следующая задача — **M11.1** — перенести/продублировать read-only правило
+(`isEditableField` / `dRoReason`) в `validateDevice` / `DeviceRepo` (запрет изменения внешних
+и системных полей, `source = 'manual'` при ручном вводе) и распространить на инлайн-редактирование
+карточки; см. §9.
+Сделано в M10.1/M11 (`08633a1`): большая карточка создания/правки с вкладками формы,
+сплит `ov` (2 колонки), read-only поля по источнику `.mo-ro`, фильтр `f.subs` (`dModalFieldOk`);
+см. §4 п. 24. После M11.1 — CRUD-вкладки по одной (Службы и порты → Уязвимости и ПО → Аудит →
+Дубликаты → Связи) по подобию «Сети» (M8.2–M8.4).
 
 - **Трек M16–M23 — ОТЛОЖЕНО** (`context/summaries/field-components-audit.md`): вернуться после
   M15 или по отдельной команде. Не выполнять в рамках серии M8–M15.
@@ -428,7 +457,9 @@
   (`.grid.kpig.c4/c3`), `ov` — 4 плитки, `rel` — 3 KPI, `.al`-тексты в `cfg` / `net` / `vuln` /
   `rel` / `dup`, `CNT` не менялся, см. §4 п. 22)**, **M10 (выполнено: инлайновые grid-стили
   модалки устройства → классы `.mgrid` / `.mg-full` / `.mg-top` / `.mg-label`, адаптив
-  `@media(max-width:760px)`, см. §4 п. 23)**.
+  `@media(max-width:760px)`, см. §4 п. 23)**, **M10.1/M11 (выполнено: `.mdl.mlg`, вкладки формы
+  `mtab` + draft, сплит `.mform`, read-only `.mo-ro` по источнику, фильтр `f.subs`, +13 ключей
+  `asset-save`, тестов 38; см. §4 п. 24)**.
 - Оставшиеся задачи плана (для памяти): **M11** — `subs` в модалке; **M12** — planned-поля;
   **M13** — правило DS 4.10; **M14** — smoke по `dup`/`attrs`/`svc`/`vuln`/счётчикам;
   **M15** — `cfg` (профиль сбора, секция `collect`, blueprint §4.2).
@@ -444,7 +475,7 @@
 ```powershell
 python tools/verify.py
 ```
-Одна команда: `check_js` + `smoke` + `dom` (ожидается `js: bad 0`, `smoke: 36 ok, 0 FAIL`, `dom: ok`).
+Одна команда: `check_js` + `smoke` + `dom` (ожидается `js: bad 0`, `smoke: 38 ok, 0 FAIL`, `dom: ok`).
 Запускать `check_js.py` / `smoke_gen.py` / `smoke_run.ps1` / `smoke_show.py` / `dom_check.py`
 по отдельности — ЗАПРЕЩЕНО (`.clinerules`).
 
@@ -602,32 +633,57 @@ python tools/verify.py
   задачей.
 - `pAsset()` передаёт готовый `cardCtx(a)` в `cardTabs`, поэтому коллекции считаются один раз
   на рендер; новые тела вкладок должны брать данные только из контекста.
+- **Read-only правило формы (M11):** единая точка — `dRoReason(f, v, edit)` / `isEditableField(f, v, edit)`
+  (`js/schema/render.js`). Приоритет: `sys` / `ro` → «Заполнено автоматически: система» (всегда);
+  `auto: true` (поля сбора) → read-only при `edit`, если значение не пустое и источник (`src` записи
+  или `s` элементов списка) ≠ `manual`; пустое поле — под ручной ввод. Управляющие элементы
+  (`switch` / `kcd` / `mv` / `kv`) и административные поля (без `auto`: `sub, crit, lifecycle, own,
+  org, ou, groups, tags, invno, loc, room, contract, suppEnd, desc, role, hostOwn, strategic,
+  internet, src, col, conn.*, priv, wFrom, wTo, edr`) редактируемы всегда. Read-only поле НЕ
+  `disabled`: значение видно и копируется (`.mo-ro`), `data-f` не выводится — пользовательский ввод
+  его не перезапишет; подпись `.mo-s` и тултип `data-tip` — «Заполнено автоматически: <источник>»
+  (`SRC[s].l`). Списки `ips` / `macs` / `dns` — только чтение (`dModalList`), правка — в карточке.
+- **Паритет полей формы и размещение (M10.1, отличие от референса — зафиксировано):**
+  `sub` и `lifecycle` — в левой колонке «Информация об активе» (не в шапке: шапка модалки — только
+  заголовок и кнопки); `ou` — рядом с `org` / `own`; `edr` — в группе «Сбор данных» (правая
+  колонка, как контроль покрытия); `conn.p` / `conn.port` / `conn.acc` / `agent` / `cport` — в
+  «Сбор данных»; `ip` / `ips` / `macs` / `dns` / `host` / `fqdn` / `domain` / `os` / `osn` —
+  «Системные настройки»; `seen` / `invAt` / `agentAt` — read-only, «система». Поля вкладки `rel`
+  (`bp/ok/is/net/dev`) — вкладка «Связи» формы (правка), при создании — секцией под сплитом.
+  Вкладка «Конфигурация» в форме не выводится: все её поля (`collect`) входят в группу «Сбор данных».
+- **Форма и вкладки (M10.1):** таб-бар `tabs(list, tab, 'mtab')` только при `edit` и >1 доступной
+  вкладке; переключение — `case 'mtab'` → `S.modal.tab` + `layers()` (перерисовка только модалки),
+  `S.modal.v` (draft) не трогается; `dModalValue` отдаёт приоритет значению по `f.form`
+  (`connp` / `connport` / `account` и т.п.), затем запись, затем `def` схемы.
 
 ---
 
-## 9. Шаблон промта для следующей задачи (M11)
+## 9. Шаблон промта для следующей задачи (M11.1)
 
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: серия M1–M10 завершена (M10 — инлайновые grid-стили модалки устройства →
-    `.mgrid` / `.mg-full` / `.mg-top` / `.mg-label` + адаптив 760px; см. PROJECT_STATE §4 п. 23).
+    Контекст: серия M1–M10 + M10.1/M11 завершена (большая карточка создания/правки с вкладками
+    формы, сплит `.mform`, read-only `.mo-ro` по источнику, фильтр `f.subs`; см. PROJECT_STATE
+    §4 п. 24, §8 — read-only правило и размещение полей).
     Активный план — context/summaries/M_TASKS.md (M11–M15); трек M16–M23 отложен.
-    Текущее состояние — context/summaries/PROJECT_STATE.md (§4–§6, §8: KPI vs CNT, `.kpig`, `.mgrid`).
-    Задача: M11 — `subs`: фильтр полей модального окна устройства по подтипу (как в карточке).
+    Текущее состояние — context/summaries/PROJECT_STATE.md (§4–§6, §8).
+    Задача: M11.1 — read-only правило в модель и инлайн-редактирование.
 
     Читай только:
-    - context/summaries/M_TASKS.md → только раздел M11;
-    - js/schema/render.js → только dModalField / dModalForm / dModalValue;
-    - js/schema/device-schema.js → только DEVICE_FIELDS (f.subs) и DEVICE_FORM;
-    - js/constants.js → только SUBS / subOf;
-    - js/views/card-tabs.js → только как карточка фильтрует поля по sub (образец).
+    - context/summaries/PROJECT_STATE.md → §5 (форма), §8 (read-only правило), этот шаблон;
+    - js/schema/render.js → только dRoReason / isEditableField / dModalSrcOf;
+    - js/schema/validators.js → только validateDevice / validateField / dNorm;
+    - js/data/device-repository.js → только deviceUpdate / deviceCreate;
+    - js/views/card.js → только edCommit / edStart (инлайн-редактирование).
     НЕ читай: blueprint целиком, context/summaries/field-components-audit.md, Concept, roadmap, _legacy/*.
 
-    Сделай M11: dModalField / dModalForm фильтруют DEVICE_FIELDS по f.subs с учётом a.sub
-    (как делает карточка); вкладки/секции модалки — по той же логике; модель, CNT и KPI не менять;
-    ключ efros-am-ds21 не менять; при изменении разметки — обновить ожидания smoke (тестов 36).
-    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 36 ok 0 FAIL, dom: ok).
+    Сделай M11.1: перенести/продублировать isEditableField / dRoReason в validateDevice и
+    DeviceRepo (запрет изменения внешних и системных полей: sys/ro и auto-поля с источником
+    ≠ manual), при ручном вводе выставлять source = 'manual'; распространить то же правило на
+    инлайн-редактирование карточки (edCommit); модель записи, CNT и KPI не менять, ключ
+    efros-am-ds21 не менять; при изменении разметки — обновить ожидания smoke (тестов 38, не меньше).
+    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 38 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 
     После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §8, §9).
