@@ -553,3 +553,35 @@ input[type=range]::-moz-range-thumb {
 table.fx {
                 table-layout: fixed
             }
+
+/* плитки KPI карточки актива (M9): сетка задаётся классом (c4 / c3 — число плиток),
+   значение — .kv размером плитки (моноширинный — .mono), пояснение — .kd;
+   цвета значений — CH (js/constants.js), новых токенов нет */
+.kpig {
+                margin-top: 12px
+            }
+
+.kpig.c4 {
+                grid-template-columns: repeat(4,minmax(0,1fr))
+            }
+
+.kpig.c3 {
+                grid-template-columns: repeat(3,minmax(0,1fr))
+            }
+
+.kpig .kv {
+                font-size: 22px
+            }
+
+@media(max-width: 900px) {
+                .kpig.c4,.kpig.c3 {
+                    grid-template-columns: repeat(2,minmax(0,1fr))
+                }
+            }
+
+@media(max-width: 560px) {
+                .kpig.c4,.kpig.c3 {
+                    grid-template-columns: 1fr
+                }
+            }
+

@@ -4,10 +4,11 @@
    (разметка перенесена из pAsset() без изменений, M2; dupTab — blueprint §4.8, M6;
    attrsTab — blueprint §4.9, M7/M7.1/M7.2; netTab — §4.3 для всех подтипов, M8, все сети
    узла и справочники ZONES/SEGMENTS — M8.1; таблица сетей устройства и управление реестром
-   сетей сессии — M8.2);
+   сетей сессии — M8.2; плитки KPI и тексты .al-подсказок — M9, kpiGrid);
    cardTabs(T, tab, a, c) — диспетчер тела вкладки (все 9 вкладок — явные ветки, M8).
    Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
-   js/views/assets.js (relVal), js/views/services.js (findList). */
+   js/views/assets.js (relVal), js/views/services.js (findList), js/views/core.js (fOf),
+   js/state.js (hOfBp / hOfOk / hOfIs). */
 
 /* Сеть интерфейса (M8.1): по CIDR, иначе по VLAN; соответствия нет → null */
 function netOfIf(i) {
@@ -62,6 +63,22 @@ function cardCtx(a) {
     const nets = devNets(a)
       , n = NT(a.net)
       , d = netDev ? DV(a.dev) : (n ? devOfNet(n.id) : null);
+    /* KPI карточки (M9): считаются один раз здесь, значения согласованы со счётчиками вкладок
+       (CNT, js/views/assets.js): crit ⊂ CNT.vuln (CVSS ≥ 9.0), fail = CNT.aud, run ⊂ CNT.svc
+       (только службы со st === 'running'), fnd — открытые находки узла (S.find, счётчика нет);
+       нарушений в БП / ОКИИ и устройств в ИС — по модели КИИ (hOfBp / hOfOk / hOfIs). */
+    const bpR = BP(a.bp)
+      , okR = OK(a.ok)
+      , isR = IS(a.is)
+      , kpi = {
+            crit: crit.length,
+            fail: fail.length,
+            run: sv.filter(s => s.st === 'running').length,
+            fnd: f.length,
+            bp: bpR ? fOf(hOfBp(bpR.id)).length : 0,
+            ok: okR ? fOf(hOfOk(okR.id)).length : 0,
+            is: isR ? hOfIs(isR.id).length : 0
+        };
     return {
         a: a,
         sub: sub,
@@ -77,31 +94,39 @@ function cardCtx(a) {
         nets: nets,
         n: n,
         d: d,
-        dup: dup
+        dup: dup,
+        kpi: kpi
     }
 }
 
-/* Вкладка «Общая информация»: поля по схеме устройства + плитки KPI */
+/* Плитки KPI карточки (M9): сетка — .grid.kpig.c<N> (css/views.css), плитка — .kpi
+   (заголовок .kl, значение .kv mono, пояснение .kd). list: [[заголовок, значение, цвет, пояснение], …];
+   цвета — CH (js/constants.js). Данные — только из cardCtx (c.kpi). */
+function kpiGrid(cols, list) {
+    return '<div class="grid kpig c' + cols + '">'
+        + list.map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv mono" style="color:' + k[2] + '">' + k[1] + '</div>'
+            + (k[3] ? '<div class="kd">' + k[3] + '</div>' : '') + '</div>').join('')
+        + '</div>';
+}
+
+/* Вкладка «Общая информация»: поля по схеме устройства + 4 плитки KPI (blueprint §4.1, M9):
+   «Критических CVE» (CVSS ≥ 9.0, из M CVE), «Провалено проверок», «Служб запущено» (запущено / всего),
+   «Нарушений» (открытые находки узла). Значения — из cardCtx: c.kpi, c.vuln, c.chk, c.sv. */
 function ovTab(c) {
-    const a = c.a
-      , crit = c.crit
-      , fail = c.fail
-      , sv = c.sv
-      , f = c.f;
-    return dForm('ov', a)
-        + '<div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px">'
-        + [['Критических CVE', crit.length, crit.length ? CH.bad : CH.ok],
-           ['Провалено проверок', fail.length, fail.length ? CH.warn : CH.ok],
-           ['Служб запущено', sv.filter(s => s.st === 'running').length + ' / ' + sv.length, CH.ind],
-           ['Нарушений', f.length, f.length ? CH.bad : CH.ok]]
-            .map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('')
-        + '</div>'
+    const k = c.kpi;
+    return dForm('ov', c.a) + kpiGrid(4, [
+        ['Критических CVE', k.crit, k.crit ? CH.bad : CH.ok, 'CVSS ≥ 9.0 · из ' + c.vuln.length + ' CVE'],
+        ['Провалено проверок', k.fail, k.fail ? CH.warn : CH.ok, 'из ' + c.chk.length + ' проверок'],
+        ['Служб запущено', k.run + ' / ' + c.sv.length, CH.ind, 'запущено / всего служб'],
+        ['Нарушений', k.fnd, k.fnd ? CH.bad : CH.ok, 'открытых нарушений узла']
+    ])
 }
 
 /* Вкладка «Конфигурация»: до M15 — только .al (таблицы ушли: порты — на svc в M4,
-   установленное ПО — на vuln в M5; профиль сбора (секция collect) по blueprint §4.2 — M15) */
+   установленное ПО — на vuln в M5; профиль сбора (секция collect) по blueprint §4.2 — M15).
+   Текст .al — M9: без упоминания портов и CVE (они на своих вкладках) */
 function cfgTab(c) {
-    return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>';
+    return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Здесь задаётся профиль сбора данных узла: протокол и учётная запись подключения, расписание опроса, источник данных и время последней инвентаризации. Достоверность данных определяется источником сбора.</div></div>';
 }
 
 /* Ключ сегмента для фильтра вкладки «Сети» (M8.3): id справочника SEGMENTS, иначе пусто */
@@ -130,7 +155,8 @@ function netSegId(x) {
    запись реестра сохраняется), удаление из реестра (net-del; недоступно, если сеть указана
    у устройств — hOfNet). Отвязка доступна только для явно привязанных сетей (a.net / a.nets).
    Реестр NETS меняется только в сессии (localStorage не пишется).
-   Счётчик вкладки net = c.nets.length (CNT, js/views/assets.js), 0 → скрыт. */
+   Счётчик вкладки net = c.nets.length (CNT, js/views/assets.js), 0 → скрыт.
+   Подсказка .al (M9) — над панелью кнопок во всех состояниях вкладки (hint). */
 function netTab(c) {
     const a = c.a
       , nets = c.nets || []
@@ -161,8 +187,10 @@ function netTab(c) {
             cnt: n
         }) : '')
         + '</div>';
+    /* .al-подсказка вкладки (M9, blueprint §4.3): что показано и что меняется на месте */
+    const hint = '<div class="al i">' + ic('net', 16) + '<div><b>Сеть узла</b>Показаны сети, в которых зарегистрирован узел: сегмент, зона, VLAN, сетевое оборудование и число хостов. Привязка меняется здесь же; изменения реестра действуют до перезагрузки.</div></div>';
     if (!nets.length)
-        return bar(false) + empty('Сеть не указана', 'Привяжите сеть из реестра или создайте новую запись — изменения реестра действуют до перезагрузки');
+        return hint + bar(false) + empty('Сеть не указана', 'Привяжите сеть из реестра или создайте новую запись — изменения реестра действуют до перезагрузки');
     /* Фильтры вкладки (M8.4) — те же поля-теги, что в реестре активов: «Сегмент» и «Зона»;
        значения берутся только по сетям этого устройства */
     const fields = [{
@@ -187,7 +215,7 @@ function netTab(c) {
       , shown = tlFilt('netcard', nets, fields, qpred);
     const fb = tlSearch(cfg, shown.length, nets.length, true) + tlTags(cfg);
     if (!shown.length)
-        return bar(true, st.tags.length) + fb + empty('Ничего не найдено', 'Измените запрос поиска или сбросьте фильтры');
+        return hint + bar(true, st.tags.length) + fb + empty('Ничего не найдено', 'Измените запрос поиска или сбросьте фильтры');
     /* Строка таблицы: сеть (ссылка + CIDR) · сегмент · зона (чип) · VLAN ·
        сетевое оборудование (наименование + IP) · хостов · действия строки */
     const netRows = shown.map(x => {
@@ -244,7 +272,7 @@ function netTab(c) {
     }, {
         l: ''
     }], netRows, 'fx');
-    return bar(true, st.tags.length) + fb + netSect;
+    return hint + bar(true, st.tags.length) + fb + netSect;
 }
 
 /* Вкладка «Службы и порты»: сетевые порты сверху, службы ОС ниже (blueprint §4.4) */
@@ -309,7 +337,7 @@ function vulnTab(c) {
     const vuln = c.vuln
       , crit = c.crit
       , sw = c.sw;
-    return '<div class="al ' + (crit.length ? 'd' : 'i') + '">' + ic('bug', 16) + '<div><b>Уязвимость привязана к версии ПО, а не к открытому порту</b>CVE сопоставляется с установленным пакетом конкретной версии. Критических (CVSS ≥ 9.0): ' + crit.length + ' из ' + vuln.length + '.</div></div>' + '<div class="sect">Уязвимости (CVE)</div>' + (vuln.length ? tbl([{
+    return '<div class="al ' + (crit.length ? 'd' : 'i') + '">' + ic('bug', 16) + '<div><b>Уязвимость привязана к версии ПО, а не к открытому порту</b>CVE сопоставляется с установленным пакетом конкретной версии: одна и та же служба может быть уязвима в одной версии и безопасна в другой. Критических (CVSS ≥ 9.0): ' + crit.length + ' из ' + vuln.length + '.</div></div>' + '<div class="sect">Уязвимости (CVE)</div>' + (vuln.length ? tbl([{
         l: 'Уязвимость',
         w: 174
     }, {
@@ -369,7 +397,8 @@ function audTab(x) {
     return (agg.length ? agg.map(x => '<div class="rule ' + (x.bad ? 'hit' : 'ok') + '"><div class="rh"><span style="color:' + (x.bad ? C.bad : C.ok) + '">' + ic(x.bad ? 'xc' : 'check', 15) + '</span><b>' + H(x.c.n) + '</b><span class="mono" style="font-size:11px;color:var(--link)">' + x.c.id + '</span><div class="sp"></div>' + chip(x.bad ? C.bad : C.ok, x.bad ? x.bad + ' наруш.' : 'OK') + '</div><div style="font-size:11px;color:var(--label)">' + H(x.c.norm) + ' · проверено объектов: ' + x.t + '</div></div>').join('') : empty('Проверки не применимы')) + '<div class="sect">Нарушения по устройству</div>' + findList(f)
 }
 
-/* Вкладка «Связи» (blueprint §4.7) */
+/* Вкладка «Связи» (blueprint §4.7): .al → связи → модель КИИ → обоснование категории →
+   3 плитки KPI (M9: kpiGrid(3), значения из cardCtx — c.kpi.bp / c.kpi.ok / c.kpi.is) */
 function relTab(c) {
     const a = c.a
       , sw = c.sw
@@ -382,7 +411,7 @@ function relTab(c) {
       , o = OK(a.ok)
       , i = IS(a.is);
     const dup = c.dup;
-    return '<div class="al i">' + ic('link', 16) + '<div><b>Связи устройства</b>Модель КИИ, сетевой контекст, установленное ПО и результаты проверок. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc(dRefRows(a).concat([row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id))), row('Дубликаты в реестре', dup.length ? '<span class="lk" data-act="tab" data-id="dup" role="link" tabindex="0">Совпадения: ' + dup.length + '</span>' : '<span class="dim">—</span>', dup.length ? 'совпадения по имени узла, адресам или инвентарному номеру' : '')])) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + '<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' + [['Нарушений в БП', fOf(hOfBp(b.id)).length, CH.pur], ['Нарушений в ОКИИ', fOf(hOfOk(o.id)).length, CH.ind], ['Устройств в ИС', hOfIs(i.id).length, CH.info]].map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv" style="color:' + k[2] + ';font-size:22px">' + k[1] + '</div></div>').join('') + '</div>'
+    return '<div class="al i">' + ic('link', 16) + '<div><b>Связи устройства</b>Модель КИИ (БП → ОКИИ → ИС), сеть и сетевое оборудование, установленное ПО, службы и нарушения узла. Связь с несколькими значениями раскрывается счётчиком в список с поиском.</div></div>' + desc(dRefRows(a).concat([row('Установленное ПО', relVal('sw', sw.map(w => w.id))), row('Уязвимости', relVal('cve', uniq(vuln.map(w => w.cve)))), row('Службы ОС', relVal('svc', sv.map(s => s.id))), row('Нарушения', relVal('fnd', f.map(x => x.id))), row('Дубликаты в реестре', dup.length ? '<span class="lk" data-act="tab" data-id="dup" role="link" tabindex="0">Совпадения: ' + dup.length + '</span>' : '<span class="dim">—</span>', dup.length ? 'совпадения по имени узла, адресам или инвентарному номеру' : '')])) + '<div class="sect">Положение в модели КИИ</div><div class="tree">' + '<div class="tn2">' + LK('bp', b.id, b.n, b.o) + '</div><div class="tn2" style="padding-left:18px"><u></u>' + LK('ok', o.id, o.n, 'КЗ ' + o.cat) + '</div><div class="tn2" style="padding-left:36px"><u></u>' + LK('is', i.id, i.n, i.d) + '</div><div class="tn2" style="padding-left:54px"><u></u><span class="mono" style="color:var(--txt)">' + H(a.host) + '</span>' + chip(C.ind, 'текущий узел') + '</div>' + (n ? '<div class="tn2" style="padding-left:72px"><u></u>' + LK('net', n.id, n.n, n.cidr) + '</div>' : '') + (d ? '<div class="tn2" style="padding-left:90px"><u></u>' + LK('dev', d.id, d.n, d.role) + '</div>' : '') + '</div>' + '<div class="sect">Обоснование категории значимости</div><div class="al ' + (o.cat === '1' ? 'd' : 'w') + '">' + ic('shield', 16) + '<div><b>' + H(o.n) + ' · категория ' + o.cat + '</b>' + H(o.j) + '</div></div>' + kpiGrid(3, [['Нарушений в БП', c.kpi.bp, CH.pur, 'открытых в бизнес-процессе'], ['Нарушений в ОКИИ', c.kpi.ok, CH.ind, 'открытых в объектах КИИ'], ['Устройств в ИС', c.kpi.is, CH.info, 'хостов информационной системы']])
 }
 
 /* Подписи основания совпадения (kind из dFindDuplicates, js/schema/validators.js) */
@@ -395,12 +424,13 @@ const DUPK = {
 };
 /* Вкладка «Дубликаты» (blueprint §4.8): .al w → «Совпадения» → таблица групп совпадений.
    Колонка «Записи» — по DS 4.8: 0 → «—», 1 → ссылка LK('asset'), 2+ → счётчик .cntb (панель #rel).
-   Кнопки «объединить» нет: DeviceRepo.merge / ignore отсутствуют (blueprint, Приложение Б3). */
+   Кнопки «объединить» нет: DeviceRepo.merge / ignore отсутствуют (blueprint, Приложение Б3).
+   Текст .al w — M9: основание совпадения и переход к записям (ссылка / счётчик). */
 function dupTab(c) {
     const dup = c.dup;
     if (!dup.length)
         return empty('Дубликатов не найдено', 'Совпадений по имени узла, адресам и инвентарному номеру нет');
-    return '<div class="al w">' + ic('copy', 16) + '<div><b>Возможен дубль в реестре</b>Записи совпадают по имени узла, адресам или инвентарному номеру — проверьте основание совпадения. Автоматическое объединение записей не поддерживается.</div></div>' + '<div class="sect">Совпадения</div>' + tbl([{
+    return '<div class="al w">' + ic('copy', 16) + '<div><b>Возможен дубль в реестре</b>Записи совпадают по имени узла, адресам или инвентарному номеру — проверьте основание совпадения и перейдите к записям: ссылка открывает карточку, счётчик — список. Автоматическое объединение записей не поддерживается.</div></div>' + '<div class="sect">Совпадения</div>' + tbl([{
         l: 'Основание',
         w: 150
     }, {
