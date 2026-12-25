@@ -365,8 +365,8 @@
     - `js/views/events.js`: `fmMvArr` (копия списка: черновик правки — поверхностная копия записи, мутировать массивы реестра нельзя), `fmFocus`, `fmMvAdd`, `fmMvDel`, `fmMvCommit` (проверка `mvCheck`, `mvLock`, `mvSync`), `fmMvSrc`, `fmMvTag`, `fmKcd`; маршрутизация `case 'fm-kcd' / 'fm-mv-add' / 'fm-mv-del'` и `change` по `data-fmnew` / `data-fms` / `data-fm`; `case 'm-grp'` обновляет `aria-pressed`;
     - `js/views/events.js` (`asset-save`): `rec` собирается со списками `fqdns, domains, ips, macs, dns` (`ml()` отбрасывает пустые строки), скаляры `ip` / `fqdn` / `domain` — от первых строк списков (fallback — `v.ip`, `v.fqdn`, `host`);
     - `css/components.css`: `.mvc .tag.mv-tog` (+ `:hover`, `.on`) — чипсы-переключатели групп;
-    - `tools/smoke.js`: +4 теста M12.4 (форма: чипсы групп/теги/списки; КЦД-сегменты в черновике; правка списков не мутирует запись; `asset-save` со списками и производными скалярами) — **тестов 54**;
-    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 54 ok, 0 FAIL`, `dom: ok`.
+    - `tools/smoke.js`: +5 тестов M12.4 (форма: чипсы групп/теги/списки; КЦД-сегменты в черновике; правка списков не мутирует запись; `asset-save` со списками и производными скалярами; страница правки — разметка) — **тестов 55**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 55 ok, 0 FAIL`, `dom: ok`.
 
 
 ---
@@ -492,7 +492,7 @@
 Сделано в M12.3/M12.4 (см. §4 п. 28–29): Overview карточки — чистая левая колонка, чипсы
 «Группы»/«Теги», компактный КЦД (`X/L/M/H`), списки FQDN/домен/IP/MAC/DNS со источниками;
 форма правки — паритет (чипсы, КЦД-сегменты, редактируемые строки списков, `asset-save`
-сохраняет списки и выводит скаляры `ip`/`fqdn`/`domain`), тестов 54.
+сохраняет списки и выводит скаляры `ip`/`fqdn`/`domain`), тестов 55.
 Ранее M12.2 (см. §4 п. 27): Overview страницы устройства в 3 колонки + правая колонка из 7
 сворачиваемых секций (`ovSide`, `S.dcol`) — в просмотре (`ovTab`) и в правке (`dModalTabHTML`),
 плитки KPI (`ovKpi`), создание (`#/device/new`) компактное, тестов 44.
@@ -536,7 +536,7 @@
   «Изменить вручную» (`ro-m` / `rounlock` / `ro-unlock-ok`), гарды инлайн-правки, тестов 40;
   см. §4 п. 25)**, **M12.3/M12.4 (выполнено: оформление карточки и формы — чипсы «Группы»/«Теги»,
   компактный КЦД, списки FQDN/домен/IP/MAC/DNS со источниками в просмотре и правке, списки —
-  источник правды, тестов 54; см. §4 п. 28–29)**.
+  источник правды, тестов 55; см. §4 п. 28–29)**.
 - Оставшиеся задачи плана (для памяти; серия M12.1–M12.4 — оформление карточки/формы, идёт
   отдельно от нумерации `M_TASKS.md`): **M12** — planned-поля + CRUD-вкладки карточки;
   **M13** — правило DS 4.10; **M14** — smoke по `dup`/`attrs`/`svc`/`vuln`/счётчикам;
@@ -786,7 +786,7 @@ python tools/verify.py
     секциями (M12.2), чипсы «Группы»/«Теги», компактный КЦД (X/L/M/H), списки FQDN/домен/IP/MAC/DNS
     со источниками в просмотре и правке (js/schema/render.js: dModalList / dModalTags / dModalGroups /
     dModalCell, fKcdVal; js/views/card.js: kcdUI / mvt / mvSync; js/views/events.js: fmMvAdd / fmMvDel /
-    fmMvCommit / fmMvSrc / fmMvTag / fmKcd), тестов 54; см. PROJECT_STATE §4 п. 27–29, §5, §8.
+    fmMvCommit / fmMvSrc / fmMvTag / fmKcd), тестов 55; см. PROJECT_STATE §4 п. 27–29, §5, §8.
     Активный план — context/summaries/M_TASKS.md (M11–M15); трек M16–M23 отложен.
     Задача: M13 — правило в .clinerules: таблицы внутри карточки устройства — исключение из DS 4.10
     (не требуют TL(cfg) + tlBar(cfg)). Кода не менять.
@@ -800,7 +800,7 @@ python tools/verify.py
 
     Сделай M13: добавить пункт-исключение в .clinerules, не противоречащий остальным правилам
     (реестры-страницы по-прежнему только через TL(cfg) + tlBar(cfg)).
-    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 54 ok 0 FAIL, dom: ok).
+    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 55 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 
     После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §8, §9).

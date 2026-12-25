@@ -268,6 +268,27 @@ T('pDevForm: новое устройство', function () {
     S.pid = S.assets[0].id;
     return has(h, 'Новое устройство') && has(h, 'data-f="sub"') && has(h, 'asset-save') && !has(h, 'data-act="mtab"') && !!f && f.isNew === true && f.v.edr === true ? true : 'len ' + h.length + ' form=' + !!f
 });
+/* M12.4: страница правки рендерит чипсы групп/тегов, КЦД-сегменты и строки списков */
+T('M12.4: страница правки — чипсы, КЦД и списки в разметке', function () {
+    var a = S.assets[0];
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    S.tab = 'ov';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a)
+    };
+    var h = page()
+      , ok = has(h, 'data-act="m-grp"') && has(h, 'data-fmnew="tags"') && has(h, 'data-act="fm-kcd"')
+        && has(h, 'data-fm="fqdns"') && has(h, 'data-fms="fqdns"') && has(h, 'data-act="fm-mv-add"')
+        && !has(h, '<select class="inp" data-f="kcd')
+        && !has(h, 'class="sw" data-act="ed-bool" data-id="grp');
+    S.form = null;
+    S.amode = 'view';
+    return ok ? true : 'len ' + h.length
+});
 /* M12.1: адреса страницы устройства (#/devices, #/device/new, #/device/<id>, #/device/<id>/edit) */
 T('M12.1: hash-маршрутизация устройства', function () {
     var a = S.assets[0]
