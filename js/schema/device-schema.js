@@ -94,32 +94,39 @@ const DEVICE_TABS = [{
     i: 'tag'
 }];
 
-/* Состав формы модального окна устройства: раздел → поля (ссылки на k из DEVICE_FIELDS) */
+/* Состав формы модального окна устройства (M10.1/M11): группы вкладок формы.
+   tab — вкладка формы (ov — «Общая информация», cfg/rel — вкладки карточки);
+   k — ключ группы (для сплит-раскладки ov: info — левая колонка, sys + collect — правая);
+   l — подпись группы, i — иконка заголовка, f — поля (ссылки на k из DEVICE_FIELDS).
+   В форме выводятся только поля этих групп и поля с f.form из вкладок DEVICE_TABS. */
 const DEVICE_FORM = [{
-    l: 'Идентификация',
-    f: ['host', 'ip', 'sub', 'os', 'osn', 'dev']
+    tab: 'ov',
+    k: 'info',
+    l: 'Информация об активе',
+    i: 'server',
+    f: ['sub', 'lifecycle', 'crit', 'desc', 'org', 'ou', 'own', 'hostOwn', 'role', 'groups', 'tags', 'strategic', 'internet', 'invno', 'loc', 'room', 'contract', 'suppEnd', 'kcd']
 }, {
-    l: 'Владение и классификация',
-    f: ['org', 'ou', 'own', 'tags', 'bp', 'ok', 'is', 'net', 'crit', 'src']
+    tab: 'ov',
+    k: 'sys',
+    l: 'Системные настройки',
+    i: 'net',
+    f: ['seen', 'fqdn', 'host', 'domain', 'os', 'osn', 'ip', 'ips', 'macs', 'dns']
 }, {
-    l: 'КЦД · критичность',
-    f: ['kcd']
-}, {
-    l: 'Жизненный цикл',
-    f: ['lifecycle']
-}, {
+    tab: 'ov',
+    k: 'collect',
     l: 'Сбор данных',
-    f: ['col', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'wFrom', 'wTo']
-}, {
-    l: 'Контроль покрытия',
-    f: ['groups', 'edr']
+    i: 'radar',
+    f: ['src', 'invAt', 'col', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'agent', 'cport', 'agentAt', 'wFrom', 'wTo', 'edr']
 }];
 
 
 /* Поля сущности Device. Каждое поле — атрибут записи реестра:
    comp: text | textarea | num | date | time | select | ref | switch | mv | kcd | kv | ro
    view: формат вывода значения в карточке (реестр рендеров DVIEW)
-   form: имя поля в модальном окне (data-f), null — в модальном окне не выводится */
+   form: имя поля в модальном окне (data-f), null — в модальном окне не выводится
+   auto: значение собирается сбором (агент, сканер, коллектор): в форме read-only,
+         если заполнено и источник (src) не «вручную» (js/schema/render.js, dRoReason)
+   sys/ro: системное и производное поле — в форме всегда read-only */
 const DEVICE_FIELDS = [
     /* --- Идентификация и классификация --- */
     {
@@ -133,6 +140,7 @@ const DEVICE_FIELDS = [
         req: true,
         uniq: 'host',
         mono: true,
+        auto: true,
         tip: 'Сетевое имя устройства в реестре',
         api: 'hostname'
     }, {
@@ -142,6 +150,8 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'text',
         view: 'text',
+        form: 'fqdn',
+        auto: true,
         req: true,
         api: 'fqdn'
     }, {
@@ -151,6 +161,8 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'text',
         view: 'text',
+        form: 'domain',
+        auto: true,
         api: 'domain'
     }, {
         k: 'sub',
@@ -186,6 +198,7 @@ const DEVICE_FIELDS = [
         comp: 'select',
         view: 'os',
         form: 'os',
+        auto: true,
         def: 'linux',
         opts: () => [['linux', 'Linux'], ['windows', 'Windows']],
         api: 'platform'
@@ -197,6 +210,7 @@ const DEVICE_FIELDS = [
         comp: 'text',
         view: 'text',
         form: 'osn',
+        auto: true,
         api: 'osVersion'
     }, {
         k: 'own',
@@ -214,6 +228,7 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'text',
         view: 'text',
+        form: 'hostOwn',
         api: 'hostOwner'
     }, {
         k: 'role',
@@ -222,6 +237,7 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'text',
         view: 'text',
+        form: 'role',
         api: 'role'
     }, {
         k: 'strategic',
@@ -249,6 +265,7 @@ const DEVICE_FIELDS = [
         comp: 'textarea',
         view: 'text',
         full: true,
+        form: 'desc',
         api: 'description'
     },
 
@@ -334,6 +351,7 @@ const DEVICE_FIELDS = [
         comp: 'text',
         view: 'mono',
         mono: true,
+        form: 'invno',
         api: 'inventoryNumber'
     }, {
         k: 'loc',
@@ -342,6 +360,7 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'text',
         view: 'text',
+        form: 'loc',
         api: 'location'
     },
 
@@ -352,6 +371,7 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'text',
         view: 'text',
+        form: 'room',
         api: 'room'
     }, {
         k: 'contract',
@@ -360,6 +380,7 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'text',
         view: 'text',
+        form: 'contract',
         api: 'supportContract'
     }, {
         k: 'suppEnd',
@@ -368,6 +389,7 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'date',
         view: 'date',
+        form: 'suppEnd',
         api: 'supportEndsAt'
     }, {
         k: 'kcd',
@@ -390,6 +412,7 @@ const DEVICE_FIELDS = [
         comp: 'mv',
         kind: 'val',
         fmts: 'ip',
+        auto: true,
         view: 'mv',
         ph: '10.24.8.115',
         tip: 'Вкладка слева — значение, справа источник: сканирование, DHCP, агент, вручную',
@@ -402,6 +425,7 @@ const DEVICE_FIELDS = [
         comp: 'mv',
         kind: 'val',
         fmts: 'mac',
+        auto: true,
         view: 'mv',
         ph: '00:1B:44:11:3A:B7',
         tip: 'Вкладка слева — значение, справа источник',
@@ -414,6 +438,7 @@ const DEVICE_FIELDS = [
         comp: 'mv',
         kind: 'val',
         fmts: 'dns',
+        auto: true,
         view: 'mv',
         ph: 'host.corp.local',
         tip: 'Вкладка слева — значение, справа источник',
@@ -569,6 +594,8 @@ const DEVICE_FIELDS = [
         mono: true,
         min: 1,
         max: 65535,
+        form: 'cport',
+        auto: true,
         api: 'agentPort'
     }, {
         k: 'agent',
@@ -577,6 +604,8 @@ const DEVICE_FIELDS = [
         tab: 'cfg',
         comp: 'text',
         view: 'text',
+        form: 'agent',
+        auto: true,
         api: 'agent'
     }, {
         k: 'agentAt',
@@ -585,6 +614,8 @@ const DEVICE_FIELDS = [
         tab: 'cfg',
         comp: 'date',
         view: 'date',
+        sys: true,
+        ro: true,
         api: 'agentInstalledAt'
     }, {
         k: 'wFrom',
@@ -627,6 +658,8 @@ const DEVICE_FIELDS = [
         tab: 'cfg',
         comp: 'date',
         view: 'invAt',
+        sys: true,
+        ro: true,
         api: DEVICE_PROV.lastInventoryAt
     }, {
         k: 'discoveredAt',
@@ -660,6 +693,7 @@ const DEVICE_FIELDS = [
         comp: 'text',
         view: 'text',
         form: 'ip',
+        auto: true,
         req: true,
         rx: 'ipv4',
         ph: '10.10.5.30',

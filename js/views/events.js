@@ -153,6 +153,14 @@ document.addEventListener('click', e => {
         S.tab = id;
         main();
         break;
+    case 'mtab':
+        /* вкладка формы устройства (M10.1): перерисовывается только тело модалки,
+           draft полей остаётся в S.modal.v */
+        if (S.modal && S.modal.t === 'asset') {
+            S.modal.tab = id;
+            layers()
+        }
+        break;
     case 'ed':
         edStart(id);
         break;
@@ -357,7 +365,8 @@ document.addEventListener('click', e => {
             });
             S.modal = {
                 t: 'asset',
-                v: v
+                v: v,
+                tab: 'ov'
             };
             layers();
             break
@@ -370,7 +379,8 @@ document.addEventListener('click', e => {
                 id: id,
                 v: {
                     ...a
-                }
+                },
+                tab: 'ov'
             };
             layers();
             break
@@ -379,6 +389,15 @@ document.addEventListener('click', e => {
         S.modal.v.edr = S.modal.v.edr === false;
         t.classList.toggle('on');
         break;
+    case 'm-strategic':
+    case 'm-internet':
+        {
+            /* переключатели формы устройства: стратегическое, доступ из интернета */
+            const k = act === 'm-strategic' ? 'strategic' : 'internet';
+            S.modal.v[k] = !S.modal.v[k];
+            t.classList.toggle('on');
+            break
+        }
     case 'm-app':
         S.modal.v.app = !S.modal.v.app;
         t.classList.toggle('on');
@@ -414,9 +433,12 @@ document.addEventListener('click', e => {
             const ou = ORG(v.ou)
               , connp = CONNP[v.connp] ? v.connp : (v.conn && CONNP[v.conn.p] ? v.conn.p : 'ssh')
               , cport = parseInt(v.connport != null ? v.connport : (v.conn ? v.conn.port : ''), 10)
+              , aport = parseInt(v.cport, 10)
               , rec = {
                 host: host,
                 ip: ip,
+                fqdn: String(v.fqdn || host).trim() || host,
+                domain: v.domain || '',
                 os: v.os || 'linux',
                 osn: v.osn || '—',
                 sub: sub,
@@ -424,6 +446,16 @@ document.addEventListener('click', e => {
                 crit: v.crit || 'medium',
                 src: v.src || 'agent',
                 own: v.own || 'Не назначен',
+                hostOwn: v.hostOwn || '',
+                role: v.role || '',
+                desc: v.desc || '',
+                strategic: !!v.strategic,
+                internet: !!v.internet,
+                invno: v.invno || '',
+                loc: v.loc || '',
+                room: v.room || '',
+                contract: v.contract || '',
+                suppEnd: v.suppEnd || '',
                 org: ORG(v.org) ? v.org : '',
                 ou: ou ? ou.id : '',
                 unit: ou ? ou.n : (v.unit || '—'),
@@ -437,10 +469,12 @@ document.addEventListener('click', e => {
                 col: COLN(v.col) ? v.col : '',
                 account: v.account || '',
                 priv: PRIVL[v.priv] ? v.priv : '',
+                agent: v.agent || '',
+                cport: aport > 0 ? aport : '',
                 conn: {
                     p: connp,
                     port: cport > 0 ? cport : CONNP[connp].port,
-                    acc: v.conn && v.conn.acc ? v.conn.acc : (v.account || '')
+                    acc: v.account || (v.conn && v.conn.acc ? v.conn.acc : '')
                 },
                 wFrom: v.wFrom || '00:00',
                 wTo: v.wTo || '06:00',

@@ -1,8 +1,8 @@
 /* ===== Efros AM · views: модальные окна =====
    Каркас mw() и роутер модалок modal() по S.modal.t. */
 
-function mw(icon, col, title, body, okIcon, okTip, act, dgr) {
-    return '<div class="mdl" role="dialog" aria-modal="true"><div class="mdl-h"><span style="color:' + col + '">' + ic(icon, 16) + '</span><h3>' + H(title) + '</h3><div class="sp"></div>' + B({
+function mw(icon, col, title, body, okIcon, okTip, act, dgr, cls) {
+    return '<div class="mdl' + (cls ? ' ' + cls : '') + '" role="dialog" aria-modal="true"><div class="mdl-h"><span style="color:' + col + '">' + ic(icon, 16) + '</span><h3>' + H(title) + '</h3><div class="sp"></div>' + B({
         act: 'mclose',
         i: 'x',
         tip: 'Закрыть',
@@ -98,13 +98,17 @@ function modal() {
     return ''
 }
 
-/* Модальное окно устройства: состав, порядок и подписи полей — по схеме устройства
-   (DEVICE_FORM в js/schema/device-schema.js), контролы ввода — dModalForm
-   (js/schema/render.js). Значения полей собираются в S.modal.v по data-f. */
+/* Модальное окно устройства (M10.1/M11): большая карточка (.mdl.mlg) с вкладками формы;
+   состав, порядок и подписи полей — по схеме устройства (DEVICE_FORM в
+   js/schema/device-schema.js), контролы ввода — dModalForm (js/schema/render.js).
+   Значения полей собираются в S.modal.v по data-f; активная вкладка — S.modal.tab. */
 function mAsset(m) {
     const a = m.id ? A(m.id) : null
       , v = m.v || {};
-    return mw('server', C.info, a ? 'Редактирование устройства' : 'Новое устройство', dModalForm(v), 'save', a ? 'Сохранить изменения' : 'Создать устройство', 'asset-save')
+    return mw('server', C.info, a ? 'Редактирование устройства' : 'Новое устройство', dModalForm(v, {
+        edit: !!a,
+        tab: m.tab
+    }), 'save', a ? 'Сохранить изменения' : 'Создать устройство', 'asset-save', false, 'mlg')
 }
 
 /* Модальное окно записи реестра сетей (M8.2): создание и правка сети сессии.

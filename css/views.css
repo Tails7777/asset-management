@@ -612,3 +612,60 @@ table.fx {
                 }
             }
 
+/* Большая карточка устройства (M10.1/M11): модалка .mdl.mlg и сплит формы .mform
+   (2 колонки: актив | системные настройки + сбор данных; на узких экранах 1).
+   .mo-ro — read-only поле формы: значение видно и копируется, подпись источника.
+   Только токены DS, новых цветов нет */
+.mdl.mlg {
+                width: min(1100px,100%)
+            }
+
+.mform {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+                align-items: start
+            }
+
+.mform-c {
+                display: grid;
+                gap: 12px;
+                min-width: 0
+            }
+
+.mform-g .sect {
+                margin: 0 0 8px
+            }
+
+.mo-ro {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-height: 32px;
+                padding: 6px 10px;
+                background: var(--surface2);
+                border: 1px solid var(--line);
+                border-radius: var(--r-btn);
+                font-size: 13px;
+                cursor: default;
+                user-select: text
+            }
+
+.mo-v {
+                flex: 1;
+                min-width: 0;
+                overflow-wrap: anywhere
+            }
+
+.mo-s {
+                font-size: 11px;
+                color: var(--txt2);
+                white-space: nowrap
+            }
+
+@media(max-width: 900px) {
+                .mform {
+                    grid-template-columns: 1fr
+                }
+            }
+

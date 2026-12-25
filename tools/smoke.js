@@ -50,7 +50,7 @@ T('dRefRows', function () {
 });
 T('dModalForm', function () {
     var a = S.assets[0], h = dModalForm(Object.assign({}, a));
-    return has(h, 'data-f="host"') && has(h, 'data-f="lifecycle"') && has(h, 'data-act="m-edr"') && has(h, 'data-act="m-grp"')
+    return has(h, 'data-f="sub"') && has(h, 'data-f="lifecycle"') && has(h, 'data-act="m-edr"') && has(h, 'data-act="m-grp"')
 });
 T('pAsset: overview tab renders', function () {
     var a = S.assets[0];
@@ -207,11 +207,12 @@ T('mAsset: модальное окно', function () {
     S.modal = {
         t: 'asset',
         id: a.id,
-        v: Object.assign({}, a)
+        v: Object.assign({}, a),
+        tab: 'ov'
     };
     var h = modal();
     S.modal = null;
-    return has(h, 'Редактирование устройства') && has(h, 'data-f="host"') && has(h, 'asset-save') ? true : 'len ' + h.length
+    return has(h, 'Редактирование устройства') && has(h, 'mlg') && has(h, 'data-f="own"') && has(h, 'asset-save') ? true : 'len ' + h.length
 });
 T('mAsset: новое устройство', function () {
     S.modal = {
@@ -491,6 +492,52 @@ T('события: удаление устройства', function () {
     if (!a)
         return 'no device';
     return DeviceRepo.remove(a.id) === true && !DeviceRepo.get(a.id)
+});
+/* M10.1/M11: вкладки формы устройства, draft и read-only поля */
+T('M10.1: вкладки формы + draft не сбрасывается', function () {
+    var a = S.assets[0];
+    S.modal = {
+        t: 'asset',
+        id: a.id,
+        v: Object.assign({}, a),
+        tab: 'ov'
+    };
+    var h1 = modal();
+    S.modal.v.own = 'Draft Owner';
+    S.modal.v['desc'] = 'черновик';
+    S.modal.tab = 'rel';
+    var h2 = modal();
+    S.modal.tab = 'ov';
+    var h3 = modal();
+    S.modal = null;
+    return has(h1, 'data-act="mtab"') && has(h2, 'data-f="bp"') && has(h3, 'value="Draft Owner"') && has(h3, 'черновик') ? true : 'tabs=' + has(h1, 'data-act="mtab"') + ' rel=' + has(h2, 'data-f="bp"') + ' draft=' + has(h3, 'Draft Owner')
+});
+T('M11: read-only по источнику + создание без вкладок', function () {
+    var a = S.assets.filter(x => x.src === 'agent' && x.host)[0];
+    if (!a)
+        return 'no agent device';
+    S.modal = {
+        t: 'asset',
+        id: a.id,
+        v: Object.assign({}, a),
+        tab: 'ov'
+    };
+    var h = modal()
+      , ro = has(h, 'mo-ro') && has(h, 'Заполнено автоматически') && !has(h, 'data-f="host"');
+    S.modal = {
+        t: 'asset',
+        v: {
+            edr: true,
+            sub: 'vm',
+            crit: 'high',
+            os: 'linux',
+            src: 'agent'
+        },
+        tab: 'ov'
+    };
+    var hc = modal();
+    S.modal = null;
+    return ro && !has(hc, 'data-act="mtab"') && has(hc, 'data-f="host"') && has(hc, 'mform') ? true : 'ro=' + ro + ' createHost=' + has(hc, 'data-f="host"') + ' createTabs=' + has(hc, 'data-act="mtab"')
 });
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');

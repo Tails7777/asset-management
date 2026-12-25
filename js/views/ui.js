@@ -47,7 +47,7 @@ function tbl(head, rows, cls) {
 }
 /* tr: at — дополнительные атрибуты строки (напр. data-i канонического индекса, M7.2) */
 const tr = (act, id, cells, sel, at) => '<tr class="' + (act ? 'cl' : '') + (sel ? ' sel' : '') + '"' + (act ? ' data-act="' + act + '" data-id="' + H(id) + '"' : '') + (at ? ' ' + at : '') + '>' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>';
-const tabs = (l, cur) => '<div class="tabs" role="tablist">' + l.map(t => '<button type="button" class="tab' + (cur === t.k ? ' on' : '') + '" data-act="tab" data-id="' + t.k + '" role="tab" aria-selected="' + (cur === t.k) + '">' + (t.i ? ic(t.i, 12) : '') + H(t.l) + (t.c != null ? '<u>' + t.c + '</u>' : '') + '</button>').join('') + '</div>';
+const tabs = (l, cur, act) => '<div class="tabs" role="tablist">' + l.map(t => '<button type="button" class="tab' + (cur === t.k ? ' on' : '') + '" data-act="' + (act || 'tab') + '" data-id="' + t.k + '" role="tab" aria-selected="' + (cur === t.k) + '">' + (t.i ? ic(t.i, 12) : '') + H(t.l) + (t.c != null ? '<u>' + t.c + '</u>' : '') + '</button>').join('') + '</div>';
 const empty = (t, h) => '<div class="empty">' + ic('radar', 26) + '<b>' + H(t) + '</b>' + (h ? '<div style="font-size:11px;margin-top:4px">' + H(h) + '</div>' : '') + '</div>';
 function ring(v, sz) {
     sz = sz || 34;
