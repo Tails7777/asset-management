@@ -104,12 +104,25 @@ function cfgTab(c) {
     return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Порт — сетевой эндпоинт, предоставляемый конкретной службой; CVE сопоставляется с версией установленного пакета. Достоверность определяется источником сбора.</div></div>';
 }
 
+/* Ключ сегмента для фильтра вкладки «Сети» (M8.3): id справочника SEGMENTS, иначе пусто */
+function netSegId(x) {
+    const s = segOf(x && x.seg);
+    return (x && x.sid) || (s ? s.id : '') || ''
+}
+
 /* Вкладка «Сети» (blueprint §4.3; M8 — для всех подтипов, M8.1 — все сети узла,
-   M8.2 — таблица сетей устройства + управление реестром NETS в сессии):
+   M8.2 — таблица сетей устройства + управление реестром NETS в сессии,
+   M8.3 — поиск и фильтры сессии, объединённая колонка «Сетевое оборудование»,
+   счётчик хостов):
    .net-f → иконочные кнопки с подсказками: «Создать сеть» (net-add) и
-   «Привязать сеть из реестра» (net-link) → таблица сетей устройства (Сеть ·
-   Сегмент · Зона · VLAN · CIDR · Шлюз · Оборудование · Хостов · Действия)
-   по c.nets (devNets(a)), без заголовка секции; пусто → empty('Сеть не указана').
+   «Привязать сеть из реестра» (net-link) → .fb: поиск #netq и фильтры #netseg / #netz
+   (состояние сессии S.netq / S.netf, в localStorage не пишется) со счётчиком
+   «найдено / всего» → таблица сетей устройства (Сеть · Сегмент · Зона · VLAN ·
+   Сетевое оборудование · Хостов · Действия) по c.nets (devNets(a)), без заголовка секции;
+   пусто → empty('Сеть не указана'), фильтр без совпадений → empty('Ничего не найдено').
+   Ячейка «Сеть»: ссылка на карточку сети + CIDR второй строкой (чип «первичная» рядом).
+   «Сетевое оборудование» (netDevsOf) и «Хостов» (hOfNet) — по DS 4.8 через relVal
+   (0 → «—», 1 → LK, 2+ → .cntb → панель #rel).
    Действия строки: правка записи реестра (net-edit), отвязка от устройства (nt-unlink,
    запись реестра сохраняется), удаление из реестра (net-del; недоступно, если сеть указана
    у устройств — hOfNet). Отвязка доступна только для явно привязанных сетей (a.net / a.nets).
@@ -135,12 +148,39 @@ function netTab(c) {
             sz: 'sm'
         }) : '')
         + '</div>';
-    /* Строка таблицы: сеть · сегмент · зона (чип) · VLAN · CIDR · шлюз ·
-       сетевое оборудование (0 → «—», 1 → LK, 2+ → .cntb → #rel, DS 4.8) · хостов ·
+    if (!nets.length)
+        return bar + empty('Сеть не указана', 'Привяжите сеть из реестра или создайте новую запись — изменения реестра действуют до перезагрузки');
+    /* поиск и фильтры вкладки (M8.3): состояние сессии, в localStorage не пишется */
+    const nf = S.netf || (S.netf = {
+        seg: 'ALL',
+        z: 'ALL'
+    })
+      , q = String(S.netq || '').trim().toLowerCase()
+      , segIds = uniq(nets.map(netSegId).filter(Boolean))
+      , zIds = uniq(nets.map(x => netZone(x).id).filter(Boolean))
+      , shown = nets.filter(x => {
+            const z = netZone(x);
+            if (nf.seg !== 'ALL' && netSegId(x) !== nf.seg)
+                return false;
+            if (nf.z !== 'ALL' && z.id !== nf.z)
+                return false;
+            if (!q)
+                return true;
+            return [x.n, x.cidr, 'vlan ' + x.vlan, segLabel(x.seg), z.l].join(' ').toLowerCase().indexOf(q) > -1
+        });
+    const fb = '<div class="fb" style="padding:0 0 10px">'
+        + '<div class="srch" style="flex:1 1 200px;max-width:300px"><i>' + ic('search', 13) + '</i><input id="netq" class="inp" placeholder="Поиск: сеть, CIDR, VLAN…" value="' + H(S.netq || '') + '" autocomplete="off" aria-label="Поиск по сетям устройства"></div>'
+        + '<select class="inp" id="netseg" style="width:140px" aria-label="Фильтр по сегменту">' + opt('ALL', 'Все сегменты', nf.seg) + segIds.map(k => opt(k, segLabel(k), nf.seg)).join('') + '</select>'
+        + '<select class="inp" id="netz" style="width:146px" aria-label="Фильтр по зоне">' + opt('ALL', 'Все зоны', nf.z) + zIds.map(k => opt(k, ZONES[k] ? ZONES[k].s : k, nf.z)).join('') + '</select>'
+        + '<span class="dim mono" style="font-size:11px;margin-left:auto">' + shown.length + ' / ' + nets.length + '</span>'
+        + '</div>';
+    if (!shown.length)
+        return bar + fb + empty('Ничего не найдено', 'Измените запрос поиска или сбросьте фильтры сегмента и зоны');
+    /* Строка таблицы: сеть (ссылка + CIDR) · сегмент · зона (чип) · VLAN ·
+       сетевое оборудование (netDevsOf) · хостов (hOfNet) ·
        действия (правка / отвязка / удаление из реестра сессии) */
-    const netRows = nets.map(x => {
+    const netRows = shown.map(x => {
         const nd = netDevsOf(x)
-          , g = DV(x.gw)
           , prim = a.net === x.id
           , linked = prim || (Array.isArray(a.nets) && a.nets.indexOf(x.id) > -1)
           , used = hOfNet(x.id).length
@@ -168,10 +208,10 @@ function netTab(c) {
                 sz: 'sm',
                 dis: used > 0
             });
-        return tr('open-net', x.id, [LK('net', x.id, x.n, x.cidr) + (prim ? ' ' + chip(C.ind, 'первичная') : ''), H(segLabel(x.seg)), zoneChip(x), '<span class="mono">' + x.vlan + '</span>', '<span class="mono">' + H(x.cidr) + '</span>', g ? LK('dev', g.id, g.n, g.role) : '<span class="dim">—</span>', nd.length === 0 ? '<span class="dim">—</span>' : nd.length === 1 ? LK('dev', nd[0].id, nd[0].n) : cntBtn('dev', nd.map(y => y.id)), '<b class="mono" style="color:' + CH.cyan + '">' + hOfNet(x.id).length + '</b>', '<div class="att-a">' + acts + '</div>'])
+        return tr('open-net', x.id, ['<div class="lf"><span style="display:flex;align-items:center;gap:6px">' + LK('net', x.id, x.n, null, true) + (prim ? chip(C.ind, 'первичная') : '') + '</span><span class="ts mono">' + H(x.cidr) + '</span></div>', H(segLabel(x.seg)), zoneChip(x), '<span class="mono">' + x.vlan + '</span>', relVal('dev', nd.map(y => y.id)), relVal('asset', hOfNet(x.id).map(y => y.id)), '<div class="att-a">' + acts + '</div>'])
     }
     );
-    const netSect = nets.length ? tbl([{
+    const netSect = tbl([{
         l: 'Сеть'
     }, {
         l: 'Сегмент',
@@ -183,22 +223,16 @@ function netTab(c) {
         l: 'VLAN',
         w: 62
     }, {
-        l: 'CIDR',
-        w: 126
-    }, {
-        l: 'Шлюз',
+        l: 'Сетевое оборудование',
         w: 200
-    }, {
-        l: 'Оборудование',
-        w: 128
     }, {
         l: 'Хостов',
         w: 74
     }, {
         l: '',
         w: 108
-    }], netRows) : empty('Сеть не указана', 'Привяжите сеть из реестра или создайте новую запись — изменения реестра действуют до перезагрузки');
-    return bar + netSect;
+    }], netRows);
+    return bar + fb + netSect;
 }
 
 /* Вкладка «Службы и порты»: сетевые порты сверху, службы ОС ниже (blueprint §4.4) */

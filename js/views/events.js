@@ -1242,6 +1242,12 @@ document.addEventListener('input', e => {
         main();
         return
     }
+    if (el.id === 'netq') {
+        /* поиск по сетям устройства (M8.3): состояние сессии, как #nfq в реестре */
+        S.netq = el.value;
+        main();
+        return
+    }
     if (el.id === 'dfq') {
         S.df.q = el.value;
         main();
@@ -1332,6 +1338,19 @@ document.addEventListener('change', e => {
     };
     if (nm[id]) {
         S.nf[nm[id]] = el.value;
+        main();
+        return
+    }
+    const netm = {
+        netseg: 'seg',
+        netz: 'z'
+    };
+    if (netm[id]) {
+        /* фильтры вкладки «Сети» (M8.3): сегмент и зона сети устройства */
+        (S.netf = S.netf || {
+            seg: 'ALL',
+            z: 'ALL'
+        })[netm[id]] = el.value;
         main();
         return
     }

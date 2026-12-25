@@ -77,6 +77,13 @@ const DSIM = {
                        состояние сессии, в localStorage не пишется */
                     atg: 'ALL',
                     ate: null,
+                    /* вкладка «Сети» (M8.3): поиск и фильтры сегмента/зоны — состояние сессии,
+                       в localStorage не пишется */
+                    netq: '',
+                    netf: {
+                        seg: 'ALL',
+                        z: 'ALL'
+                    },
                     lastErrors: [],
                     mvi: {},
                     nav: false,
@@ -198,8 +205,8 @@ const DSIM = {
                     const x = DV(d);
                     return x ? x.if.map(i => NETS.find(n => n.cidr === i.cidr)).filter(Boolean) : []
                 }
-                /* Устройства сети (M8.1): шлюз сети, явный список n.devices и оборудование
-                   с интерфейсом в этой подсети — без дублей, шлюз первым */
+                /* Устройства сети (M8.1, M8.3): шлюз сети, явный список n.devices и оборудование
+                   с интерфейсом в этой подсети или с тем же VLAN — без дублей, шлюз первым */
                   , netDevsOf = n => {
                     const ids = []
                       , out = []
@@ -215,7 +222,7 @@ const DSIM = {
                     push(n.gw);
                     (Array.isArray(n.devices) ? n.devices : []).forEach(push);
                     DEVS.forEach(d => {
-                        if (d.if.some(i => i.cidr === n.cidr))
+                        if (d.if.some(i => i.cidr === n.cidr || i.vlan != null && n.vlan != null && +i.vlan === +n.vlan))
                             push(d.id)
                     }
                     );
