@@ -15,6 +15,126 @@ function devDraft() {
     return S.form && S.form.v ? S.form.v : (S.modal && S.modal.v ? S.modal.v : null)
 }
 
+/* ===== Мультизначные списки в форме устройства (M12.4) =====
+   Правка черновика (devDraft): группы — data-act="m-grp", теги и значения — здесь.
+   Список копируется при первом касании: черновик правки — поверхностная копия
+   записи реестра (devFormInit), мутировать массивы записи нельзя */
+function fmMvArr(v, k) {
+    let cur = v[k];
+    if (typeof cur === 'string')
+        cur = cur.split(',').map(x => x.trim()).filter(Boolean);
+    const arr = Array.isArray(cur) ? cur.map(x => x && typeof x === 'object' ? Object.assign({}, x) : x) : [];
+    v[k] = arr;
+    return arr
+}
+/* Фокус на поле значения строки i списка k формы */
+function fmFocus(k, i) {
+    const x = document.querySelector('input[data-fm="' + k + '"][data-fi="' + i + '"]') || document.querySelector('input[data-fm="' + k + '"]');
+    if (!x)
+        return;
+    x.focus();
+    try {
+        x.select()
+    } catch (e) {}
+}
+function fmMvAdd(k) {
+    const v = devDraft();
+    if (!v || !k)
+        return;
+    const arr = fmMvArr(v, k);
+    arr.push({
+        v: '',
+        s: 'manual'
+    });
+    main();
+    fmFocus(k, arr.length - 1)
+}
+function fmMvDel(id) {
+    const v = devDraft()
+      , p = String(id).split(':')
+      , k = p[0]
+      , i = parseInt(p[1], 10) || 0;
+    if (!v || !k)
+        return;
+    const arr = fmMvArr(v, k);
+    if (i < 0 || i >= arr.length)
+        return;
+    arr.splice(i, 1);
+    mvSync(v, k);
+    main()
+}
+/* Значение строки списка (change по data-fm): формат — по схеме поля, скаляры
+   ip/fqdn/domain синхронизируются с первой строкой (mvSync, как в dNorm) */
+function fmMvCommit(el) {
+    const v = devDraft()
+      , k = el.dataset.fm
+      , i = parseInt(el.dataset.fi, 10) || 0;
+    if (!v || !k)
+        return;
+    const arr = fmMvArr(v, k)
+      , cur = arr[i] || {
+            v: '',
+            s: 'manual'
+        }
+      , val = String(el.value == null ? '' : el.value).trim();
+    if (mvLock(k, cur)) {
+        mvRoToast(k, cur);
+        el.value = cur.v || '';
+        return
+    }
+    if (val) {
+        const err = mvCheck(k, val);
+        if (err) {
+            toast('Некорректное значение', k.toUpperCase() + ' · ' + err, 'w');
+            el.value = cur.v || '';
+            return
+        }
+    }
+    cur.v = val;
+    arr[i] = cur;
+    mvSync(v, k);
+    main()
+}
+/* Источник значения строки списка (change по data-fms) */
+function fmMvSrc(el) {
+    const v = devDraft()
+      , k = el.dataset.fms
+      , i = parseInt(el.dataset.fi, 10) || 0;
+    if (!v || !k)
+        return;
+    const arr = fmMvArr(v, k);
+    if (!arr[i] || arr[i].s === el.value)
+        return;
+    arr[i].s = el.value;
+    main()
+}
+/* Выбор уровня КЦД в форме (data-act="fm-kcd"): требование:уровень → черновик
+   (kcdOf читает kcdcr/kcdir/kcdar) */
+function fmKcd(id) {
+    const v = devDraft()
+      , p = String(id).split(':');
+    if (!v || !KCDA.some(g => g.k === p[0]) || !KCDL[p[1]])
+        return;
+    v['kcd' + p[0]] = p[1];
+    main()
+}
+/* Новый тег из поля ввода формы (change по data-fmnew) */
+function fmMvTag(el) {
+    const v = devDraft()
+      , k = el.dataset.fmnew
+      , val = String(el.value == null ? '' : el.value).trim();
+    if (!v || !k || !val)
+        return;
+    const arr = fmMvArr(v, k);
+    if (arr.some(x => String(x).toLowerCase() === val.toLowerCase())) {
+        toast('Тег уже есть', val, 'w');
+        el.value = '';
+        return
+    }
+    arr.push(val);
+    main()
+}
+
 document.addEventListener('click', e => {
     if (S.rel && !e.target.closest('#rel') && !e.target.closest('.cntb'))
         closeRel();
@@ -231,6 +351,16 @@ document.addEventListener('click', e => {
         break;
     case 'ed-mv-del':
         edMvDel(id);
+        break;
+    /* M12.4: списки, теги и КЦД формы устройства (черновик S.form.v) */
+    case 'fm-kcd':
+        fmKcd(id);
+        break;
+    case 'fm-mv-add':
+        fmMvAdd(id);
+        break;
+    case 'fm-mv-del':
+        fmMvDel(id);
         break;
     case 'ed-kv-add':
         edKvAdd();
@@ -473,6 +603,7 @@ document.addEventListener('click', e => {
                 arr.push(id);
             v.groups = arr;
             t.classList.toggle('on');
+            t.setAttribute('aria-pressed', arr.indexOf(id) > -1 ? 'true' : 'false');
             break
         }
     case 'asset-save':
@@ -485,9 +616,25 @@ document.addEventListener('click', e => {
             if (!v)
                 break;
             const host = (v.host || '').trim()
-              , ip = (v.ip || '').trim()
               , sub = SUBS[v.sub] ? v.sub : 'server'
-              , dev = sub === 'network_device' ? (v.dev || '') : '';
+              , dev = sub === 'network_device' ? (v.dev || '') : ''
+              /* M12.4: списки значений — источник правды; скаляры ip/fqdn/domain —
+                 производные от первых строк (как в dNorm). Пустые строки отбрасываются */
+              , ml = k => (Array.isArray(v[k]) ? v[k] : []).map(x => {
+                    const o = x && typeof x === 'object' ? x : {
+                        v: x
+                    };
+                    return {
+                        v: String(o.v == null ? '' : o.v).trim(),
+                        s: SRC[o.s] ? o.s : 'manual'
+                    }
+                }
+                ).filter(x => x.v)
+              , ips = ml('ips')
+              , fqdns = ml('fqdns')
+              , domains = ml('domains');
+            const ip = ips.length ? ips[0].v : String(v.ip == null ? '' : v.ip).trim()
+              , fqdn = fqdns.length ? fqdns[0].v : (String(v.fqdn || '').trim() || host);
             if (!host) {
                 toast('Заполните имя узла', '', 'w');
                 return
@@ -503,8 +650,13 @@ document.addEventListener('click', e => {
               , rec = {
                 host: host,
                 ip: ip,
-                fqdn: String(v.fqdn || host).trim() || host,
-                domain: v.domain || '',
+                fqdn: fqdn,
+                domain: domains.length ? domains[0].v : (v.domain || ''),
+                fqdns: fqdns,
+                domains: domains,
+                ips: ips,
+                macs: ml('macs'),
+                dns: ml('dns'),
                 os: v.os || 'linux',
                 osn: v.osn || '—',
                 sub: sub,
@@ -1378,6 +1530,19 @@ document.addEventListener('change', e => {
             dv[el.dataset.f] = el.value;
             return
         }
+    }
+    /* M12.4: списки и теги формы устройства (черновик S.form.v) */
+    if (el.dataset.fmnew) {
+        fmMvTag(el);
+        return
+    }
+    if (el.dataset.fms) {
+        fmMvSrc(el);
+        return
+    }
+    if (el.dataset.fm) {
+        fmMvCommit(el);
+        return
     }
     /* M12.3: тег из поля ввода карточки (чипсы тегов вместо вкладок) */
     if (el.dataset.mvnew) {

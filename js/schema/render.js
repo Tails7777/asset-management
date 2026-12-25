@@ -187,16 +187,40 @@ function dModalRO(f, v, why) {
         });
     return '<div><label class="fl">' + H(f.l) + '</label><div class="mo-ro" data-tip="' + H(tip) + '">' + '<span class="mo-v' + (mono ? ' mono' : '') + '">' + (txt ? H(txt) : '<span class="dim">—</span>') + '</span>' + '<span class="mo-s">' + H(cap) + '</span>' + btn + '</div></div>'
 }
-/* Список значений мультизначного поля (IP/MAC/DNS) в форме: только чтение,
-   правка набора — в карточке узла; подпись — источник значений */
+/* ===== Мультизначные поля формы устройства (M12.4) =====
+   Паритет с карточкой (M12.3, js/views/card.js: mvt): группы и теги — чипсы,
+   списки значений — строки «значение + источник». Правка идёт в черновик формы
+   (devDraft, js/views/events.js: fm-mv-add / fm-mv-del / fm-mvcommit), запись —
+   кнопкой формы (asset-save). Копия списка — в fmMvArr, запись реестра не мутируется */
+function fmList(v, k) {
+    const raw = (v || {})[k];
+    return Array.isArray(raw) ? raw : []
+}
+/* Список значений (FQDN, домен, IP, MAC, DNS): строка «значение + источник» либо
+   чип источника для значения внешнего сбора (mvLock — только просмотр) */
 function dModalList(f, v) {
-    const raw = dGet(v || {}, f.k)
-      , arr = Array.isArray(raw) ? raw.filter(Boolean) : []
-      , vals = arr.map(x => x && typeof x === 'object' ? x.v : x)
-      , s = arr.map(x => x && typeof x === 'object' && x.s && x.s !== 'manual' ? x.s : '').filter(Boolean)[0]
-      , why = s ? 'Заполнено автоматически: ' + ((SRC[s] || {}).l || s) : 'Список значений поля: правка — в карточке устройства'
-      , cap = s ? ((SRC[s] || {}).l || 'авто') : 'список';
-    return '<div><label class="fl">' + H(f.l) + '</label><div class="mo-ro" data-tip="' + H(why) + '">' + '<span class="mo-v mono">' + (vals.length ? H(vals.join(', ')) : '<span class="dim">—</span>') + '</span>' + '<span class="mo-s">' + H(cap) + '</span></div></div>'
+    const arr = fmList(v, f.k);
+    return '<div class="mg-full"><label class="fl">' + H(f.l) + '</label><div class="mvl">'
+        + arr.map((x, j) => {
+            const lock = mvLock(f.k, x)
+              , sc = SRC[x && x.s] || SRC.manual
+              , val = x && x.v != null ? x.v : '';
+            return '<div class="mv-c">'
+                + '<input class="inp" data-fm="' + f.k + '" data-fi="' + j + '" value="' + H(val) + '" placeholder="' + H(f.ph || f.l) + '" aria-label="' + H(f.l) + '" autocomplete="off"' + (lock ? ' readonly data-tip="' + H('Заполнено автоматически: ' + sc.l) + '"' : '') + '>'
+                + (lock ? chip(sc.c, sc.l, 'lock')
+                    : '<select class="inp mv-src" data-fms="' + f.k + '" data-fi="' + j + '" aria-label="Источник значения">' + Object.keys(SRC).map(y => opt(y, SRC[y].l, x && x.s ? x.s : 'manual')).join('') + '</select><button type="button" class="ib gh xs" data-act="fm-mv-del" data-id="' + f.k + ':' + j + '" data-tip="Удалить значение" aria-label="Удалить значение">' + ic('x', 13) + '</button>')
+                + '</div>'
+        }
+        ).join('')
+        + '<button type="button" class="mv-add" data-act="fm-mv-add" data-id="' + f.k + '">' + ic('plus', 12) + '<span>Добавить</span></button></div></div>'
+}
+/* Теги в форме: чипсы с «×» и поле добавления (data-fmnew — fmMvTag) */
+function dModalTags(f, v) {
+    const arr = fmList(v, 'tags')
+      , none = '<span class="dim">не задано</span>';
+    return '<div class="mg-full"><label class="fl">' + H(f.l) + '</label><div class="mvc">'
+        + (arr.length ? arr.map((x, j) => '<span class="tag"><b>' + H(x) + '</b><button type="button" class="ib gh xs" data-act="fm-mv-del" data-id="tags:' + j + '" data-tip="Удалить тег" aria-label="Удалить тег">' + ic('x', 13) + '</button></span>').join('') : none)
+        + '<input class="inp mv-new" data-fmnew="tags" placeholder="' + H(f.ph || 'Новый тег') + '" aria-label="' + H(f.l) + '" autocomplete="off"></div></div>'
 }
 /* Поле формы модального окна: подпись + контрол ввода (data-f — имя поля в S.modal.v) */
 function dModalField(f, v, edit) {
@@ -205,12 +229,16 @@ function dModalField(f, v, edit) {
         return dModalRO(f, v, ro);
     const cur = dModalValue(f, v);
     if (f.comp === 'kcd')
-        return KCDA.map(g => {
-            const nw = v['kcd' + g.k]
-              , val = KCDL[nw] ? nw : ((v.kcd || {})[g.k] || 'X');
-            return '<div><label class="fl">' + H(g.l) + '</label><select class="inp" data-f="kcd' + g.k + '" style="width:100%">' + Object.keys(KCDL).map(x => opt(x, KCDL[x].l, val)).join('') + '</select></div>'
+        /* M12.4: КЦД в форме — те же компактные сегменты, что в карточке (kcdUI);
+           выбор пишется в черновик (data-act="fm-kcd", значения kcdcr/kcdir/kcdar) */
+        return '<div class="mg-full"><div class="kcd">' + KCDA.map(g => {
+            const val = fKcdVal(v, g.k);
+            return '<div class="kcd-r"><div class="kcd-l" data-tip="' + H(g.l + ' — ' + g.t) + '">' + H(g.k.toUpperCase()) + '</div>'
+                + '<div class="seg" role="group" aria-label="' + H(g.l) + '">'
+                + Object.keys(KCDL).map(x => '<button type="button" class="sg' + (val === x ? ' on' : '') + '" data-act="fm-kcd" data-id="' + g.k + ':' + x + '" aria-pressed="' + (val === x) + '" data-tip="' + H(KCDL[x].l) + '">' + H(x) + '</button>').join('')
+                + '</div></div>'
         }
-        ).join('');
+        ).join('') + '</div></div>';
     const lab = '<label class="fl">' + H(f.l) + '</label>';
     if (f.comp === 'select' || f.comp === 'ref') {
         let o = dOpts(f, v);
@@ -238,10 +266,11 @@ function dModalSwitch(f, v) {
     const on = f.k === 'edr' ? v.edr !== false : !!dGet(v, f.k);
     return '<div class="sw mg-full mg-top' + (on ? ' on' : '') + '" data-act="' + (f.act || 'm-' + f.k) + '" role="switch" tabindex="0"><div class="swt"></div><span>' + H(f.l) + '</span></div>'
 }
-/* Группы устройств в модальном окне: переключатели по справочнику S.grps */
+/* Группы устройств в форме: чипсы-переключатели по справочнику S.grps
+   (data-act="m-grp" — включение/выключение группы в черновике) */
 function dModalGroups(f, v) {
     const g = Array.isArray(v.groups) ? v.groups : [];
-    return '<div class="mg-full mg-top"><label class="fl">' + H(f.l) + '</label>' + S.grps.map(x => '<div class="sw' + (g.indexOf(x.id) > -1 ? ' on' : '') + '" data-act="m-grp" data-id="' + x.id + '" role="switch" tabindex="0"><div class="swt"></div><span>' + H(x.n) + '</span></div>').join('') + '</div>'
+    return '<div class="mg-full"><label class="fl">' + H(f.l) + '</label><div class="mvc">' + S.grps.map(x => '<button type="button" class="tag mv-tog' + (g.indexOf(x.id) > -1 ? ' on' : '') + '" data-act="m-grp" data-id="' + x.id + '" data-tip="Группа устройства" aria-pressed="' + (g.indexOf(x.id) > -1 ? 'true' : 'false') + '"><b>' + H(x.n) + '</b></button>').join('') + '</div></div>'
 }
 /* Применимость поля формы к подтипу записи (f.subs; M11) */
 function dModalFieldOk(f, v) {
@@ -251,6 +280,8 @@ function dModalFieldOk(f, v) {
 function dModalCell(f, v, edit) {
     if (f.comp === 'mv' && f.kind === 'group')
         return dModalGroups(f, v);
+    if (f.comp === 'mv' && f.kind === 'tag')
+        return dModalTags(f, v);
     if (f.comp === 'mv' && f.kind === 'val')
         return dModalList(f, v);
     if (f.comp === 'switch')
@@ -258,6 +289,12 @@ function dModalCell(f, v, edit) {
     if (f.comp === 'mv')
         return '<div><label class="fl">' + H(f.l) + ' (через запятую)</label><input class="inp" data-f="' + f.form + '" style="width:100%" value="' + H(dModalValue(f, v)) + '" placeholder="' + H(f.ph || 'prod, pci, db') + '"></div>';
     return dModalField(f, v, edit)
+}
+/* Значение КЦД в форме (M12.4): свежий выбор черновика (kcdcr/kcdir/kcdar),
+   иначе значение записи, иначе «X» — как в kcdOf (js/views/events.js) */
+function fKcdVal(v, k) {
+    const nw = (v || {})['kcd' + k];
+    return KCDL[nw] ? nw : (((v || {}).kcd || {})[k] || 'X')
 }
 /* Группа полей формы: заголовок с иконкой и сетка .mgrid (2 колонки → 1 на узких экранах) */
 function dModalGroupHTML(g, v, edit) {

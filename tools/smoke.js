@@ -865,6 +865,167 @@ T('M12.3: правка списка синхронизирует скаляр и
         tags: a.tags
     })
 });
+/* ===== M12.4: форма устройства — чипсы групп/тегов и списки значений ===== */
+T('M12.4: форма — чипсы групп, теги и строки списков', function () {
+    var a = S.assets[0]
+      , v = Object.assign({}, a, {
+            groups: [S.grps[0].id],
+            tags: ['ПРОД'],
+            fqdns: [{
+                v: 'smoke.corp.local',
+                s: 'agent'
+            }]
+        })
+      , hg = dModalCell(dField('groups'), v, true)
+      , ht = dModalCell(dField('tags'), v, true)
+      , hf = dModalCell(dField('fqdns'), v, true)
+      , ok = has(hg, 'class="tag mv-tog on" data-act="m-grp" data-id="' + S.grps[0].id + '"') && !has(hg, 'class="sw')
+        && has(ht, 'class="tag"') && has(ht, 'data-act="fm-mv-del" data-id="tags:0"') && has(ht, 'data-fmnew="tags"')
+        && has(hf, 'class="mvl"') && has(hf, 'data-fm="fqdns" data-fi="0"') && has(hf, 'data-fms="fqdns" data-fi="0"')
+        && has(hf, 'readonly') && has(hf, 'data-act="fm-mv-add" data-id="fqdns"');
+    return ok ? true : JSON.stringify({
+        g: hg.slice(0, 160),
+        t: ht.slice(0, 200),
+        f: hf.slice(0, 320)
+    })
+});
+T('M12.4: КЦД в форме — компактные сегменты в черновике', function () {
+    var a = S.assets[0]
+      , h = dModalCell(dField('kcd'), Object.assign({}, a, {
+            kcd: {
+                cr: 'L',
+                ir: 'X',
+                ar: 'X'
+            }
+        }), true);
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a)
+    };
+    fmKcd('cr:M');
+    var ok = has(h, 'class="kcd"') && has(h, 'class="sg on" data-act="fm-kcd" data-id="cr:L"')
+        && has(h, '>X</button>') && has(h, 'data-tip="Не определено (X)"') && !has(h, '<select')
+        && S.form.v.kcdcr === 'M' && kcdOf(S.form.v, 'cr') === 'M' && kcdOf(S.form.v, 'ir') === (a.kcd || {}).ir;
+    return ok ? true : JSON.stringify({
+        head: h.slice(0, 200),
+        cr: kcdOf(S.form.v, 'cr')
+    })
+});
+T('M12.4: правка списков идёт в черновик формы, запись не мутируется', function () {
+    var a = S.assets[0]
+      , before = JSON.stringify([a.macs, a.tags, a.fqdns]);
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a)
+    };
+    var v = S.form.v;
+    fmMvAdd('macs');
+    var ok1 = v.macs.length === 1 && a.macs !== v.macs;
+    fmMvCommit({
+        dataset: {
+            fm: 'macs',
+            fi: '0'
+        },
+        value: '00:1B:44:11:3A:B7'
+    });
+    var ok2 = v.macs[0].v === '00:1B:44:11:3A:B7' && v.macs[0].s === 'manual';
+    fmMvCommit({
+        dataset: {
+            fm: 'macs',
+            fi: '0'
+        },
+        value: 'кривой мак'
+    });
+    var ok3 = v.macs[0].v === '00:1B:44:11:3A:B7';
+    fmMvSrc({
+        dataset: {
+            fms: 'macs',
+            fi: '0'
+        },
+        value: 'ssh'
+    });
+    var ok4 = v.macs[0].s === 'ssh';
+    fmMvTag({
+        dataset: {
+            fmnew: 'tags'
+        },
+        value: 'ЯДРО'
+    });
+    var ok5 = v.tags.indexOf('ЯДРО') > -1;
+    fmMvDel('macs:0');
+    var ok6 = v.macs.length === 0;
+    fmMvDel('tags:' + v.tags.indexOf('ЯДРО'));
+    var ok7 = v.tags.indexOf('ЯДРО') < 0 && before === JSON.stringify([a.macs, a.tags, a.fqdns]);
+    return ok1 && ok2 && ok3 && ok4 && ok5 && ok6 && ok7 ? true : JSON.stringify({
+        ok: [ok1, ok2, ok3, ok4, ok5, ok6, ok7],
+        macs: v.macs,
+        tags: v.tags
+    })
+});
+T('M12.4: asset-save сохраняет списки и производные скаляры', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-m124-01.corp.local',
+        ip: '10.96.0.1',
+        src: 'manual'
+    });
+    if (!res.ok)
+        return 'create: ' + JSON.stringify(res.errors);
+    var a = res.device;
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a, {
+            fqdns: [{
+                v: 'smoke-m124-01a.corp.local',
+                s: 'manual'
+            }, {
+                v: '',
+                s: 'manual'
+            }],
+            domains: [{
+                v: 'corp.local',
+                s: 'manual'
+            }],
+            ips: [{
+                v: '10.96.0.9',
+                s: 'manual'
+            }],
+            macs: [{
+                v: '00:1B:44:11:3A:B7',
+                s: 'manual'
+            }],
+            dns: [{
+                v: '10.0.0.53',
+                s: 'manual'
+            }]
+        })
+    };
+    var b = document.createElement('div');
+    b.setAttribute('data-act', 'asset-save');
+    document.body.appendChild(b);
+    b.click();
+    b.remove();
+    var ok = a.fqdn === 'smoke-m124-01a.corp.local' && a.fqdns.length === 1 && a.ip === '10.96.0.9'
+        && a.ips.length === 1 && a.domain === 'corp.local' && a.macs.length === 1 && a.dns.length === 1;
+    DeviceRepo.remove(a.id);
+    return ok ? true : JSON.stringify({
+        fqdn: a.fqdn,
+        fqdns: a.fqdns,
+        ip: a.ip,
+        ips: a.ips,
+        domain: a.domain,
+        macs: a.macs,
+        dns: a.dns
+    })
+});
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');
     if (pre)

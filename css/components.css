@@ -1379,6 +1379,24 @@ table.tbl thead th .th {
                 font-size: 11.5px
             }
 
+/* M12.4: чипсы-переключатели групп в форме устройства (data-act="m-grp") */
+.mvc .tag.mv-tog {
+                padding: 3px 9px;
+                cursor: pointer;
+                transition: color var(--dur) ease-out, border-color var(--dur) ease-out, background var(--dur) ease-out
+            }
+
+.mvc .tag.mv-tog:hover {
+                color: var(--indigo-hi);
+                border-color: var(--accent-line)
+            }
+
+.mvc .tag.mv-tog.on {
+                background: var(--btn-soft);
+                border-color: var(--accent-line);
+                color: var(--indigo-hi)
+            }
+
 .mv-c {
                 display: flex;
                 flex-wrap: wrap;
