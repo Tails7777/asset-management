@@ -353,11 +353,25 @@
     - `js/icons.js`: иконка `chev`; `css/views.css`: `.ovg / .ovc / .ovb / .ovs / .ovs-h / .ovs-t / .ovs-c / .ovs-b` + `.ovs.off` (поворот `chev`), адаптив 3 → 2 (`1100px`) → 1 (`760px`), только токены DS;
     - `tools/smoke.js`: +3 теста (`pAsset: overview 3 columns + side sections`, `… collapse via S.dcol`, `dModalForm ov: edit 3 columns, create compact`) — **тестов 44**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 44 ok, 0 FAIL`, `dom: ok`.
+28. **M12.3 — Overview карточки: чистая левая колонка, чипсы «Группы»/«Теги», компактный КЦД, списки FQDN/домен/IP/MAC/DNS** (коммит `feat(asset-card): M12.3 …` в `dev`; hash — `004ee42`):
+    - `js/schema/device-schema.js`: `DEVICE_FORM.info.f` без `role, hostOwn, strategic, suppEnd` (в модели поля остались, `tab: null`); `sys.f` = `seen, host, os, osn, fqdns, domains, ips, macs, dns`; новые поля-списки `fqdns` (`fmts: 'fqdn'`) и `domains` (`fmts: 'domain'`) — `comp: 'mv', kind: 'val', auto: true`; скаляры `fqdn`/`domain` остались производными (`tab: null`);
+    - `js/schema/validators.js`: `dNorm` канонизирует `fqdns`/`domains` как `[{v, s}]`, переносит legacy-скаляры (источник — `src` записи, иначе `manual`), затем обратно выводит скаляры из первой строки (`fqdn` → `host`, `domain` → `''`); `dCheckMv` понимает `fqdn` / `domain` (через `vRx.dns`);
+    - `js/views/card.js`: `kcdUI` компактный (строка на требование, короткие подписи CR/IR/AR, кнопки `X/L/M/H`, полные подписи — в `data-tip`), `kcdCell` — заголовок «КЦД»; `mvt` переписан: `group`/`tag` → чипсы `.mvc` + `×` + контрол добавления, `val` → строки `.mvl/.mv-c` (значение + источник / чип-замок), `+ Добавить`; `mvSync(a, k)` — синхронизация скаляров `ip` / `fqdn` / `domain`; `edMvTag(el)` (`data-mvnew`);
+    - `js/views/events.js`: `input`/`change` по `data-mvnew` → `edMvTag`; `js/views/card-tabs.js`: `ovTab` больше не подмешивает унаследованное `unit` в левую колонку; `css/components.css`: `.kcd-r` / `.kcd-l`, `.mvl`, `.mvc`, `.mv-new` (блоки `.mv-t` / `.mv-b` удалены);
+    - `tools/smoke.js`: +6 тестов M12.3 (`dNorm` переносит legacy fqdn/domain, левая колонка без скрытых полей, чипсы групп/тегов, компактный КЦД, системные списки в обзоре, синхронизация скаляров) — **тестов 50**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 50 ok, 0 FAIL`, `dom: ok`.
+29. **M12.4 — паритет формы правки с карточкой** (коммит `feat(asset-card): M12.4 …` в `dev`; hash — `4186196`):
+    - `js/schema/render.js`: `fmList`, `dModalList` (строки «значение + источник», `data-fm` / `data-fms`, `fm-mv-del`, `fm-mv-add`; значение внешнего сбора — `readonly` + чип источника), `dModalTags` (чипсы + `data-fmnew`), `dModalGroups` (чипсы-переключатели `.tag.mv-tog`, `data-act="m-grp"` вместо switch-строк), `fKcdVal` + КЦД в форме — компактные сегменты `.kcd` (`data-act="fm-kcd"`, вместо 3 `<select>`); `dModalCell` — ветка `kind: 'tag'`;
+    - `js/views/events.js`: `fmMvArr` (копия списка: черновик правки — поверхностная копия записи, мутировать массивы реестра нельзя), `fmFocus`, `fmMvAdd`, `fmMvDel`, `fmMvCommit` (проверка `mvCheck`, `mvLock`, `mvSync`), `fmMvSrc`, `fmMvTag`, `fmKcd`; маршрутизация `case 'fm-kcd' / 'fm-mv-add' / 'fm-mv-del'` и `change` по `data-fmnew` / `data-fms` / `data-fm`; `case 'm-grp'` обновляет `aria-pressed`;
+    - `js/views/events.js` (`asset-save`): `rec` собирается со списками `fqdns, domains, ips, macs, dns` (`ml()` отбрасывает пустые строки), скаляры `ip` / `fqdn` / `domain` — от первых строк списков (fallback — `v.ip`, `v.fqdn`, `host`);
+    - `css/components.css`: `.mvc .tag.mv-tog` (+ `:hover`, `.on`) — чипсы-переключатели групп;
+    - `tools/smoke.js`: +4 теста M12.4 (форма: чипсы групп/теги/списки; КЦД-сегменты в черновике; правка списков не мутирует запись; `asset-save` со списками и производными скалярами) — **тестов 54**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 54 ok, 0 FAIL`, `dom: ok`.
 
 
 ---
 
-## 5. Текущее промежуточное состояние после M12.2 (важно!)
+## 5. Текущее промежуточное состояние после M12.4 (важно!)
 - Каркас: `pAsset()` = шапка + `CNT` / `T` / `tab` + `tabs(T, tab)` + `cardTabs(T, tab, a, c)`;
   тела вкладок — в `js/views/card-tabs.js` (`cardCtx`, `ovTab … attrsTab`), счётчики — в `CNT` внутри `pAsset()`
   (единственное место расчёта).
@@ -367,6 +381,11 @@
   `aria-expanded`, состояние — `S.dcol`), ниже — 4 плитки KPI (`ovKpi`). Тот же Overview в правке
   (`dModalTabHTML('ov', v, true)` → `.mform.c3` + `ovSide` + `ovKpi`); создание (`#/device/new`) —
   компактное: 2 колонки без боковой колонки и плиток.
+- Карточка/форма устройства (M12.3/M12.4): «Группы» и «Теги» — чипсы (`.mvc` + `.tag`, в форме —
+  `.tag.mv-tog` с `data-act="m-grp"` / `data-fmnew="tags"`), КЦД — компактные сегменты `X/L/M/H`
+  (`kcdUI` в карточке, `.kcd` + `data-act="fm-kcd"` в форме), FQDN / домен / IP / MAC / DNS —
+  строки «значение + источник» (`.mvl/.mv-c` в карточке, `data-fm`/`data-fms` в форме);
+  списки — источник правды, скаляры `ip` / `fqdn` / `domain` производные (`dNorm`, `mvSync`).
 - Вкладка `svc` (M4): секция «Сетевые порты» (таблица портов, протокол зашит `TCP`) **сверху** →
   секция «Службы ОС» (таблица служб) ниже; пусто → `empty('Открытых портов нет')` /
   `empty('Службы не обнаружены', 'Запустите сбор данных узла')`.
@@ -450,11 +469,12 @@
 - Что ещё НЕ реализовано (ожидаемо до M15; следующая — M12):
   - 14 полей секции `collect` не выводятся ни на одной вкладке (M1 перенёс их на `tab: 'cfg'`) —
     закрывается M15 (`dForm` по `sec: 'collect'` + сводка «Сетевые интерфейсы узла», blueprint §4.2);
-  - read-only политика вне области M11.1: вкладка `attrs` (свои `ATTR_SRC`, M7.2 / M7.3) и
-    множественные `ips` / `macs` / `dns` — элементы с внешним источником только для чтения,
+  - read-only политика вне области M11.1: вкладка `attrs` (свои `ATTR_SRC`, M7.2 / M7.3) —
+    элементы с внешним источником только для чтения; строки списков `ips` / `macs` / `dns` /
+    `fqdns` / `domains` с внешним источником в форме — `readonly` + чип источника (M12.4),
     ручной разблокировки у них нет (скалярный `ip` разблокируется через «Изменить вручную»);
   - `subs` в модалке — фильтр `f.subs` сделан (M11, `dModalFieldOk`), но полей с `subs` в схеме
-    пока нет; трёхколоночный обзор карточки (M12.2 — сворачиваемые боковые секции) ожидает
+    пока нет; обзор/форма карточки в 3 колонки + чипсы и списки (M12.2–M12.4) ожидают
     визуальной проверки страницы устройства в браузере; planned-поля и CRUD-вкладки карточки,
     правило DS 4.10 (M13), smoke по вкладкам (M14) — по порядку `M_TASKS.md` (см. §6);
   - в `dup` нет действий «объединить» / «игнорировать» — в `DeviceRepo` нет `merge` / `ignore`
@@ -469,7 +489,11 @@
 **Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
 Следующая задача — **M13** — правило в `.clinerules`: таблицы внутри карточки устройства —
 исключение из DS 4.10 (не требуют `TL(cfg)` + `tlBar(cfg)`); см. §9.
-Сделано в M12.2 (см. §4 п. 27): Overview страницы устройства в 3 колонки + правая колонка из 7
+Сделано в M12.3/M12.4 (см. §4 п. 28–29): Overview карточки — чистая левая колонка, чипсы
+«Группы»/«Теги», компактный КЦД (`X/L/M/H`), списки FQDN/домен/IP/MAC/DNS со источниками;
+форма правки — паритет (чипсы, КЦД-сегменты, редактируемые строки списков, `asset-save`
+сохраняет списки и выводит скаляры `ip`/`fqdn`/`domain`), тестов 54.
+Ранее M12.2 (см. §4 п. 27): Overview страницы устройства в 3 колонки + правая колонка из 7
 сворачиваемых секций (`ovSide`, `S.dcol`) — в просмотре (`ovTab`) и в правке (`dModalTabHTML`),
 плитки KPI (`ovKpi`), создание (`#/device/new`) компактное, тестов 44.
 Ранее M12.1 (см. §4 п. 26): страница устройства (`js/views/device-page.js`) и hash-маршрутизация
@@ -510,8 +534,11 @@
   `asset-save`, тестов 38; см. §4 п. 24)**, **M11.1 (выполнено: read-only политика в
   `js/schema/validators.js`, `dRoGuard` в `validateDevice(rec, {prev})` / `DeviceRepo.update`,
   «Изменить вручную» (`ro-m` / `rounlock` / `ro-unlock-ok`), гарды инлайн-правки, тестов 40;
-  см. §4 п. 25)**.
-- Оставшиеся задачи плана (для памяти): **M12** — planned-поля + CRUD-вкладки карточки;
+  см. §4 п. 25)**, **M12.3/M12.4 (выполнено: оформление карточки и формы — чипсы «Группы»/«Теги»,
+  компактный КЦД, списки FQDN/домен/IP/MAC/DNS со источниками в просмотре и правке, списки —
+  источник правды, тестов 54; см. §4 п. 28–29)**.
+- Оставшиеся задачи плана (для памяти; серия M12.1–M12.4 — оформление карточки/формы, идёт
+  отдельно от нумерации `M_TASKS.md`): **M12** — planned-поля + CRUD-вкладки карточки;
   **M13** — правило DS 4.10; **M14** — smoke по `dup`/`attrs`/`svc`/`vuln`/счётчикам;
   **M15** — `cfg` (профиль сбора, секция `collect`, blueprint §4.2).
 - Трек M16–M23 (`field-components-audit.md`) — по-прежнему **отложен**; merge `dev → main` —
@@ -727,11 +754,22 @@ python tools/verify.py
   (отдельного «последнего ответа» в модели Device нет); «Межсетевой экран», «Uptime», «Последний
   пользователь» в модели отсутствуют → в секции «Данные по безопасности» выводится «—»
   (значения не выдумываются); «Шлюз» — `n.gw` привязанной сети через `relVal('dev', …)`;
-  унаследованное поле `unit` (`tab: null`) выводится только в левой колонке Overview просмотра
-  (в форму ввода не входит — в схеме `DEVICE_FORM` его нет); `S.dcol` — сессионное, в `localStorage`
+  унаследованное поле `unit` (`tab: null`) в левой колонке Overview не выводится (снято в M12.3;
+  в форму ввода не входит — в схеме `DEVICE_FORM` его нет); `S.dcol` — сессионное, в `localStorage`
   не пишется; ссылка «Совпадения» на вкладку `dup` — только в просмотре (у формы такой вкладки нет);
   «Результаты действий» читают `S.jobs` (`targets` содержит `a.id`), `S.tasks` (по службам узла `c.sv`)
   и `S.acc` (принятые риски) — при отсутствии данных секция показывает «—»-текст.
+- **Списки и чипсы (M12.3/M12.4) — трактовки:** `fqdns` / `domains` — новые поля-списки модели
+  Device (`[{v, s}]`, `comp: 'mv', kind: 'val'`), списки — **источник правды**, скаляры `ip` /
+  `fqdn` / `domain` производные: `dNorm` переносит legacy-скаляр в первую строку списка
+  (источник — `src` записи, иначе `manual`) и обратно выводит скаляр из первой строки
+  (`fqdn` → `host`, `domain` → `''`); `mvSync` / `fmMvCommit` держат их в актуальном состоянии;
+  `role` / `hostOwn` / `strategic` / `suppEnd` остались в модели (`tab: null`), но в Overview
+  и форме не выводятся (M12.3); источник строки списка (`s`) — `SUBS`/`SRC` (`agent`, `ssh`,
+  `winrm`, `wmi`, `collector`, `snmp`, `manual`), внешний источник → `readonly` + чип-замок
+  (`mvLock` / `mvCheck` / `mvRoToast` из `js/views/card.js`); черновик формы — поверхностная
+  копия записи, поэтому списки копируются (`fmMvArr`) и мутируется только копия; `asset-save`
+  пишет списки (`ml()` отбрасывает пустые строки) и выводит скаляры от первых строк.
 - **Адреса (M12.1):** `location.hash` — `#/devices`, `#/device/new`, `#/device/<id>`, `#/device/<id>/edit`,
   `#/<page>`; пишет только `go()` / `back()` / `asset-save` (`hashSync(true)`), читает `hashApply()` по
   `hashchange` / `popstate` и при загрузке (`app.js`). `history.pushState` на `file://` может бросить —
@@ -744,10 +782,11 @@ python tools/verify.py
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: M12.2 завершена — Overview страницы устройства в 3 колонки + правая колонка из 7
-    сворачиваемых секций (js/views/card-tabs.js: ovKpi / ovGroups / ovBlock / ovSec / ovSide / ovTab;
-    js/schema/render.js: dModalTabHTML('ov', v, edit); S.dcol — сессия; js/views/events.js: case 'dcol';
-    css/views.css: .ovg / .ovc / .ovs*), тестов 44; см. PROJECT_STATE §4 п. 27, §5, §8.
+    Контекст: M12.4 завершена — карточка и форма устройства: Overview в 3 колонки со сворачиваемыми
+    секциями (M12.2), чипсы «Группы»/«Теги», компактный КЦД (X/L/M/H), списки FQDN/домен/IP/MAC/DNS
+    со источниками в просмотре и правке (js/schema/render.js: dModalList / dModalTags / dModalGroups /
+    dModalCell, fKcdVal; js/views/card.js: kcdUI / mvt / mvSync; js/views/events.js: fmMvAdd / fmMvDel /
+    fmMvCommit / fmMvSrc / fmMvTag / fmKcd), тестов 54; см. PROJECT_STATE §4 п. 27–29, §5, §8.
     Активный план — context/summaries/M_TASKS.md (M11–M15); трек M16–M23 отложен.
     Задача: M13 — правило в .clinerules: таблицы внутри карточки устройства — исключение из DS 4.10
     (не требуют TL(cfg) + tlBar(cfg)). Кода не менять.
@@ -761,7 +800,7 @@ python tools/verify.py
 
     Сделай M13: добавить пункт-исключение в .clinerules, не противоречащий остальным правилам
     (реестры-страницы по-прежнему только через TL(cfg) + tlBar(cfg)).
-    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 44 ok 0 FAIL, dom: ok).
+    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 54 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 
     После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §8, §9).
