@@ -5,6 +5,9 @@
    attrsTab — blueprint §4.9, M7/M7.1/M7.2; netTab — §4.3 для всех подтипов, M8, все сети
    узла и справочники ZONES/SEGMENTS — M8.1; таблица сетей устройства и управление реестром
    сетей сессии — M8.2; плитки KPI и тексты .al-подсказок — M9, kpiGrid);
+   Overview страницы устройства в 3 колонки (M12.2): ovKpi / ovGroups / ovBlock / ovSec / ovSide —
+   используется в просмотре (ovTab) и в правке (dModalTabHTML, js/schema/render.js),
+   состояние свёрнутых секций — S.dcol (сессия); create — без боковой колонки и плиток;
    cardTabs(T, tab, a, c) — диспетчер тела вкладки (все 9 вкладок — явные ветки, M8).
    Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
    js/views/assets.js (relVal), js/views/services.js (findList), js/views/core.js (fOf),
@@ -109,17 +112,123 @@ function kpiGrid(cols, list) {
         + '</div>';
 }
 
-/* Вкладка «Общая информация»: поля по схеме устройства + 4 плитки KPI (blueprint §4.1, M9):
+/* ===== Overview страницы устройства (M12.2) =====
+   Один и тот же Overview используется в просмотре (ovTab) и в правке (dModalTabHTML):
+   левая колонка — «Информация об активе» (группа info DEVICE_FORM + унаследованное unit),
+   центр — «Системные настройки» и «Сбор данных» (группы sys/collect), правая — ovSide
+   (7 сворачиваемых секций, состояние — S.dcol, сессия). Плитки KPI — ovKpi (kpiGrid(4), M9).
+   Создание устройства (edit: false) — прежние 2 колонки формы, без ovSide и плиток. */
+
+/* Плитки KPI «Общей информации» (M9; M12.2 — общие для просмотра и правки):
    «Критических CVE» (CVSS ≥ 9.0, из M CVE), «Провалено проверок», «Служб запущено» (запущено / всего),
    «Нарушений» (открытые находки узла). Значения — из cardCtx: c.kpi, c.vuln, c.chk, c.sv. */
-function ovTab(c) {
+function ovKpi(c) {
     const k = c.kpi;
-    return dForm('ov', c.a) + kpiGrid(4, [
+    return kpiGrid(4, [
         ['Критических CVE', k.crit, k.crit ? CH.bad : CH.ok, 'CVSS ≥ 9.0 · из ' + c.vuln.length + ' CVE'],
         ['Провалено проверок', k.fail, k.fail ? CH.warn : CH.ok, 'из ' + c.chk.length + ' проверок'],
         ['Служб запущено', k.run + ' / ' + c.sv.length, CH.ind, 'запущено / всего служб'],
         ['Нарушений', k.fnd, k.fnd ? CH.bad : CH.ok, 'открытых нарушений узла']
     ])
+}
+/* Группы полей DEVICE_FORM по ключам (M12.2): [{k, l, i, cells}] — ячейки строятся по схеме
+   (dCell), поля фильтруются применимостью к подтипу (dModalFieldOk, f.subs) */
+function ovGroups(a, keys) {
+    return DEVICE_FORM.filter(g => g.tab === 'ov' && keys.indexOf(g.k) > -1).map(g => ({
+        k: g.k,
+        l: g.l,
+        i: g.i,
+        cells: g.f.map(k => dField(k)).filter(f => f && dModalFieldOk(f, a)).map(f => dCell(a, f))
+    })).filter(g => g.cells.length)
+}
+/* Блок колонки Overview: заголовок .sect (иконка группы) + сетка ячеек .fgrid */
+const ovBlock = g => '<div class="ovb"><div class="sect">' + ic(g.i || 'list', 13) + '<span>' + H(g.l) + '</span></div>' + fgrid(g.cells) + '</div>';
+/* Значения мультизначного поля ([{v, s}] или строки) → массив строк; пусто → «—» */
+const ovVals = v => (Array.isArray(v) ? v : []).map(x => x && typeof x === 'object' ? x.v : x).filter(Boolean)
+  , ovNo = '<span class="dim">—</span>'
+  , ovMon = v => v ? '<span class="mono">' + H(v) + '</span>' : ovNo;
+/* Сворачиваемая секция правой колонки Overview: заголовок — button (data-act="dcol",
+   aria-expanded, data-tip/aria-label), тело .ovs-b; свёрнутое состояние — S.dcol[k] */
+function ovSec(k, i, l, body, cnt) {
+    const off = !!(S.dcol && S.dcol[k])
+      , t = (off ? 'Развернуть' : 'Свернуть') + ' секцию «' + l + '»';
+    return '<div class="ovs' + (off ? ' off' : '') + '"><button type="button" class="ovs-h" data-act="dcol" data-id="' + k + '" aria-expanded="' + !off + '" data-tip="' + H(t) + '" aria-label="' + H(t) + '">'
+        + ic('chev', 13) + '<span class="ovs-t">' + H(l) + '</span>' + (cnt != null ? '<b class="ovs-c mono">' + cnt + '</b>' : '') + '</button>'
+        + (off ? '' : '<div class="ovs-b">' + body + '</div>') + '</div>'
+}
+/* Правая колонка Overview (M12.2): 7 сворачиваемых секций — жизненный цикл, связи,
+   дубликаты, данные по безопасности, данные по сети, агент, результаты действий.
+   o.link — ссылка на вкладку «Дубликаты» (только просмотр: у формы такой вкладки нет).
+   Данные — только из модели и cardCtx (c); чего в модели нет (МЭ, uptime, последний
+   пользователь) — «—». «Последний ответ» агента — поле seen (DEVICE_PROV.lastSeen). */
+function ovSide(a, c, o) {
+    c = c || cardCtx(a);
+    o = o || {};
+    const k = c.kpi
+      , n = c.n
+      , relN = [a.bp, a.ok, a.is, a.net, c.sub === 'network_device' ? a.dev : null].filter(Boolean).length
+      , jobs = (S.jobs || []).filter(j => (j.targets || []).indexOf(a.id) > -1)
+      , tasks = (S.tasks || []).filter(t => c.sv.some(s => s.id === t.svc))
+      , acc = c.f.filter(x => S.acc[x.id]).length
+      , macs = ovVals(a.macs)
+      , dns = ovVals(a.dns)
+      , mask = n && n.cidr && n.cidr.indexOf('/') > -1 ? '/' + n.cidr.split('/')[1] : ''
+      , JST = {
+            done: ['ok', 'Завершено'],
+            partial: ['warn', 'Частично'],
+            running: ['info', 'Выполняется']
+        };
+    return ovSec('life', 'hist', 'Жизненный цикл', desc([
+        row('Создан', a.discoveredAt ? dmy(a.discoveredAt) : ovNo),
+        row('Обновлён', a.seen ? dt(a.seen) : ovNo, a.seen ? rel(a.seen) + ' назад' : ''),
+        row('Инвентаризация', a.invAt ? dmy(a.invAt) : ovNo)
+    ])) + ovSec('rel', 'link', 'Связи', desc(dRefRows(a)), relN || null)
+      + ovSec('dup', 'copy', 'Дубликаты', c.dup.length
+        ? desc(c.dup.map(x => row(DUPK[x.kind] || x.kind, ovMon(x.v)))) + (o.link ? '<div class="mg-top"><span class="lk" data-act="tab" data-id="dup" role="link" tabindex="0">Совпадения: ' + c.dup.length + '</span></div>' : '')
+        : '<span class="dim">Совпадений в реестре нет</span>', c.dup.length || null)
+      + ovSec('sec', 'shield', 'Данные по безопасности', desc([
+        row('Статус защиты', a.edr ? chip(CH.ok, 'Агент активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')),
+        row('Межсетевой экран', ovNo),
+        row('Uptime', ovNo),
+        row('Последний пользователь', ovNo),
+        row('Провалено проверок', '<span class="mono">' + k.fail + '</span>', 'из ' + c.chk.length),
+        row('Открытых нарушений', '<span class="mono">' + k.fnd + '</span>')
+    ]), k.fail || null)
+      + ovSec('net', 'net', 'Данные по сети', desc([
+        row('IPv4', ovMon(a.ip)),
+        row('MAC', macs.length ? ovMon(macs.slice(0, 2).join(', ')) : ovNo, macs.length > 2 ? 'ещё ' + (macs.length - 2) : ''),
+        row('Маска', ovMon(mask)),
+        row('Шлюз', n && n.gw ? relVal('dev', [n.gw]) : ovNo),
+        row('DNS', dns.length ? ovMon(dns.join(', ')) : ovNo)
+    ]), c.nets.length || null)
+      + ovSec('agent', 'radar', 'Агент', desc([
+        row('Статус', a.edr ? chip(CH.ok, 'Активен', 'check') : ovNo),
+        row('Версия / сбор', ovMon(a.agent)),
+        row('Последний ответ', a.seen ? dt(a.seen) : ovNo, a.seen ? rel(a.seen) + ' назад' : ''),
+        row('Порт агента', ovMon(a.cport)),
+        row('Установлен', a.agentAt ? dmy(a.agentAt) : ovNo)
+    ]))
+      + ovSec('act', 'task', 'Результаты действий', (jobs.length || tasks.length || acc)
+        ? desc(jobs.map(j => {
+            const s = JST[j.st] || ['info', j.st || '—'];
+            return row(j.id, chip(CH[s[0]], s[1]) + ' <span class="mono">+' + (j.found || 0) + '</span>', 'служб')
+        }).concat(tasks.length ? [row('Задач по узлу', '<span class="mono">' + tasks.length + '</span>', 'открытых: ' + tasks.filter(t => t.st !== 'closed').length)] : []).concat(acc ? [row('Принятых рисков', '<span class="mono">' + acc + '</span>')] : []))
+        : '<span class="dim">Заданий сбора, задач и принятых рисков по узлу нет</span>', (jobs.length + tasks.length) || null)
+}
+
+/* Вкладка «Общая информация» = Overview страницы устройства (M12.2): 3 колонки
+   (актив | системные настройки + сбор данных | сворачиваемые секции) + плитки KPI (ovKpi).
+   Унаследованное поле unit (tab: null) показывается в левой колонке, если задано */
+function ovTab(c) {
+    const a = c.a
+      , L = ovGroups(a, ['info'])
+      , R = ovGroups(a, ['sys', 'collect'])
+      , u = dField('unit');
+    if (u && a.unit && L.length)
+        L[0].cells.push(dCell(a, u));
+    return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + R.map(ovBlock).join('') + '</div><div class="ovc">' + ovSide(a, c, {
+        link: true
+    }) + '</div></div>' + ovKpi(c)
 }
 
 /* Вкладка «Конфигурация»: до M15 — только .al (таблицы ушли: порты — на svc в M4,

@@ -57,6 +57,7 @@ const P = {
                     org: 'M3 21h18M5 21V5l7-2 7 2v16M9 9h2M13 9h2M9 13h2M13 13h2M11 21v-4h2v4',
                     grp: 'M9 11a3 3 0 100-6 3 3 0 000 6zM2 21v-2a4 4 0 014-4h6a4 4 0 014 4v2M17 10.5a3 3 0 100-6M22 21v-2a4 4 0 00-3-3.8',
                     tag: 'M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0l-7-7a2 2 0 01-.6-1.4V4a1 1 0 011-1h8.2a2 2 0 011.4.6l7 7a2 2 0 010 2.8zM7.5 7.5h.01',
-                    plug: 'M9 3v6M15 3v6M7 9h10v3a5 5 0 01-10 0V9zM12 17v4'
+                    plug: 'M9 3v6M15 3v6M7 9h10v3a5 5 0 01-10 0V9zM12 17v4',
+                    chev: 'M6 9l6 6 6-6'
                 };
                 const ic = (n, s) => '<svg width="' + (s || 16) + '" height="' + (s || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="' + (P[n] || P.grid) + '"/></svg>';

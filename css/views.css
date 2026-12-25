@@ -669,3 +669,92 @@ table.fx {
                 }
             }
 
+/* Overview страницы устройства (M12.2): 3 колонки — актив | настройки + сбор данных |
+   сворачиваемые секции, адаптив 3 → 2 → 1. Секции .ovs: заголовок-кнопка .ovs-h
+   (aria-expanded; иконка chev повёрнута в свёрнутой секции .off), тело .ovs-b.
+   Третья колонка правки (.mform.c3) — те же .ovs. Только токены DS, новых цветов нет */
+.ovg,.mform.c3 {
+                grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,.82fr)
+            }
+
+.ovc {
+                display: grid;
+                gap: 12px;
+                align-content: start;
+                min-width: 0
+            }
+
+.ovb .sect {
+                margin: 0 0 8px
+            }
+
+.ovs {
+                border: 1px solid var(--line);
+                border-radius: var(--r-card);
+                background: var(--surface)
+            }
+
+.ovs-h {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                width: 100%;
+                padding: 9px 11px;
+                border: 0;
+                border-radius: var(--r-card);
+                background: transparent;
+                color: var(--label);
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: .02em;
+                text-transform: uppercase;
+                text-align: left;
+                cursor: pointer;
+                transition: background var(--dur) ease-out
+            }
+
+.ovs-h:hover {
+                background: var(--surface2)
+            }
+
+.ovs-h svg {
+                flex: none;
+                color: var(--txt2);
+                transition: transform var(--dur) ease-out
+            }
+
+.ovs.off .ovs-h svg {
+                transform: rotate(-90deg)
+            }
+
+.ovs-t {
+                flex: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+.ovs-c {
+                font-size: 11px;
+                font-weight: 600;
+                color: var(--txt2)
+            }
+
+.ovs-b {
+                padding: 9px 11px 11px;
+                border-top: 1px solid var(--line3)
+            }
+
+@media(max-width: 1100px) {
+                .ovg,.mform.c3 {
+                    grid-template-columns: minmax(0,1fr) minmax(0,1fr)
+                }
+            }
+
+@media(max-width: 760px) {
+                .ovg,.mform.c3 {
+                    grid-template-columns: 1fr
+                }
+            }
+

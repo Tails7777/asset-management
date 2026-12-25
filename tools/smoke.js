@@ -60,6 +60,42 @@ T('pAsset: overview tab renders', function () {
     var h = page();
     return has(h, 'Общая информация') && has(h, a.host) && has(h, 'Критических CVE') ? true : 'len ' + h.length
 });
+T('pAsset: overview 3 columns + side sections', function () {
+    var a = S.assets[0];
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.tab = 'ov';
+    var h = page();
+    /* M12.2: 3 колонки (.grid.ovg → .ovc), правая колонка — сворачиваемые секции .ovs */
+    return has(h, 'grid ovg') && has(h, 'class="ovc"') && has(h, 'ovs-h') && has(h, 'data-act="dcol"') && has(h, 'aria-expanded="true"')
+        ? true : 'no 3-col overview: len ' + h.length
+});
+T('pAsset: overview side sections collapse via S.dcol', function () {
+    var a = S.assets[0]
+      , old = S.dcol
+      , h;
+    S.tab = 'ov';
+    S.dcol = {
+        dup: true,
+        act: true
+    };
+    h = page();
+    S.dcol = old;
+    return has(h, 'class="ovs off"') && has(h, 'aria-expanded="false"') && has(h, 'data-id="dup"') ? true : 'collapse state not rendered'
+});
+T('dModalForm ov: edit 3 columns, create compact', function () {
+    var a = S.assets[0]
+      , he = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        })
+      , hn = dModalForm({}, {
+            edit: false,
+            tab: 'ov'
+        });
+    /* M12.2: правка — .mform.c3 + ovSide (dcol) + плитки KPI; создание — без них */
+    return has(he, 'mform c3') && has(he, 'data-act="dcol"') && has(he, 'Критических CVE') && !has(hn, 'mform c3') && !has(hn, 'data-act="dcol"') && !has(hn, 'Критических CVE') ? true : 'edit/create markup mismatch'
+});
 T('pAsset: relations tab renders', function () {
     var a = S.assets[0];
     S.tab = 'rel';

@@ -280,15 +280,21 @@ function dModalTabFields(tab, v) {
 function dModalTabs(v) {
     return DEVICE_TABS.filter(t => t.k === 'ov' || dModalTabFields(t.k, v).length)
 }
-/* Тело вкладки формы: ov — сплит 2 колонки (актив | настройки + сбор данных);
-   при создании (таб-бара нет) под сплитом выводятся поля остальных вкладок формы,
-   чтобы состав полей совпадал с правкой (bp/ok/is/net/dev) */
+/* Тело вкладки формы: ov — сплит колонок (актив | настройки + сбор данных);
+   M12.2: при правке (edit) — 3 колонки (.mform.c3): третья — сворачиваемые секции
+   Overview (ovSide по cardCtx черновика v) + плитки KPI (ovKpi); создание (edit: false) —
+   прежние 2 колонки, без боковой колонки и плиток, под сплитом выводятся поля остальных
+   вкладок формы, чтобы состав полей совпадал с правкой (bp/ok/is/net/dev) */
 function dModalTabHTML(tab, v, edit) {
     if (tab === 'ov') {
         const L = DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'info')
           , R = DEVICE_FORM.filter(g => g.tab === 'ov' && g.k !== 'info')
-          , extra = edit ? '' : dModalTabs(v).filter(t => t.k !== 'ov').map(t => '<div class="mform-g"><div class="sect">' + ic(t.i || 'list', 13) + '<span>' + H(t.l) + '</span></div><div class="grid mgrid">' + dModalTabFields(t.k, v).map(f => dModalCell(f, v, edit)).join('') + '</div></div>').join('');
-        return '<div class="mform"><div class="mform-c">' + L.map(g => dModalGroupHTML(g, v, edit)).join('') + '</div><div class="mform-c">' + R.map(g => dModalGroupHTML(g, v, edit)).join('') + '</div></div>' + extra
+          , extra = edit ? '' : dModalTabs(v).filter(t => t.k !== 'ov').map(t => '<div class="mform-g"><div class="sect">' + ic(t.i || 'list', 13) + '<span>' + H(t.l) + '</span></div><div class="grid mgrid">' + dModalTabFields(t.k, v).map(f => dModalCell(f, v, edit)).join('') + '</div></div>').join('')
+          , c = edit ? cardCtx(v) : null;
+        return '<div class="mform' + (c ? ' c3' : '') + '"><div class="mform-c">' + L.map(g => dModalGroupHTML(g, v, edit)).join('') + '</div><div class="mform-c">' + R.map(g => dModalGroupHTML(g, v, edit)).join('') + '</div>'
+            + (c ? '<div class="mform-c">' + ovSide(v, c, {
+                link: false
+            }) + '</div>' : '') + '</div>' + extra + (c ? ovKpi(c) : '')
     }
     return '<div class="grid mgrid">' + dModalTabFields(tab, v).map(f => dModalCell(f, v, edit)).join('') + '</div>'
 }

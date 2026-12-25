@@ -158,6 +158,12 @@ document.addEventListener('click', e => {
         S.tab = id;
         main();
         break;
+    case 'dcol':
+        /* M12.2: сворачивание секций правой колонки Overview (S.dcol — сессия, не в localStorage;
+           работает и в просмотре, и в правке: черновик полей остаётся в S.form.v) */
+        S.dcol[id] = !S.dcol[id];
+        main();
+        break;
     case 'mtab':
         /* вкладка формы устройства (M10.1/M12.1): перерисовывается тело формы на странице,
            черновик полей остаётся в S.form.v */
