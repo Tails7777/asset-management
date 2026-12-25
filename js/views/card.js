@@ -90,25 +90,19 @@ function kcdUI(a) {
 }
 const kcdCell = a => '<div class="fc full"><div class="fc-h"><span class="fk" data-tip="КЦД — конструктор определения критичности: требования к конфиденциальности (CR), целостности (IR) и доступности (AR)">КЦД</span></div>' + kcdUI(a) + '</div>';
 
-/* Мультизначное поле в карточке (M12.3): компактные чипсы и строки вместо вкладок.
-   o.kind: val — строка «значение + источник» (FQDN, домен, IP, MAC, DNS),
-   tag — чипсы тегов с «×» и полем ввода (data-mvnew), group — чипсы групп с «×»
-   и селектом добавления. Значение внешнего источника (mvLock) — только просмотр */
+/* Мультизначное поле в карточке (M12.3; M12.13 — просмотр read-only): компактные чипсы
+   и строки вместо вкладок. o.kind: val — строка «значение + источник» (FQDN, домен, IP,
+   MAC, DNS); group / tag — компактные чипсы без контролов (правка набора — в форме
+   устройства: мультиселект-список, js/schema/render.js: dModalGroups / dModalTags).
+   Значение внешнего источника (mvLock) — только просмотр */
 function mvt(a, k, o) {
     const arr = a[k] || []
       , kind = o.kind || mvKind(k)
       , lab = x => kind === 'group' ? GRP(x) ? GRP(x).n : x : x && x.v != null ? x.v : x || ''
       , del = (j, tip) => '<button type="button" class="ib gh xs" data-act="ed-mv-del" data-id="' + k + ':' + j + '" data-tip="' + H(tip) + '" aria-label="' + H(tip) + '">' + ic('x', 13) + '</button>'
       , none = '<span class="dim">не задано</span>';
-    if (kind === 'group') {
-        const free = S.grps.filter(g => !arr.includes(g.id));
-        return '<div class="mvc">' + (arr.length ? arr.map((x, j) => '<span class="tag"><b>' + H(lab(x)) + '</b>' + del(j, 'Убрать группу из устройства') + '</span>').join('') : none)
-            + '<select class="inp mv-new" data-mv="' + k + '" aria-label="' + H(o.l) + '"' + (free.length ? '' : ' disabled') + '>'
-            + opt('', free.length ? 'Добавить группу…' : 'Все группы добавлены', '') + free.map(g => opt(g.id, g.n, '')).join('') + '</select></div>'
-    }
-    if (kind === 'tag')
-        return '<div class="mvc">' + (arr.length ? arr.map((x, j) => '<span class="tag"><b>' + H(x) + '</b>' + del(j, 'Удалить тег') + '</span>').join('') : none)
-            + '<input class="inp mv-new" data-mvnew="' + k + '" placeholder="' + H(o.ph || 'Новый тег') + '" aria-label="' + H(o.l) + '" autocomplete="off"></div>';
+    if (kind === 'group' || kind === 'tag')
+        return '<div class="mvc">' + (arr.length ? arr.map(x => '<span class="tag"><b>' + H(lab(x)) + '</b></span>').join('') : none) + '</div>';
     /* kind === 'val' */
     return '<div class="mvl">' + arr.map((x, j) => {
         const lock = mvLock(k, x)

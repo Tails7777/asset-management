@@ -118,10 +118,10 @@ function fmKcd(id) {
     v['kcd' + p[0]] = p[1];
     main()
 }
-/* Новый тег из поля ввода формы (change по data-fmnew) */
+/* Новый тег из поля ввода формы/карточки (change по data-fmnew | data-msnew) */
 function fmMvTag(el) {
     const v = devDraft()
-      , k = el.dataset.fmnew
+      , k = el.dataset.fmnew || el.dataset.msnew
       , val = String(el.value == null ? '' : el.value).trim();
     if (!v || !k || !val)
         return;
@@ -133,6 +133,34 @@ function fmMvTag(el) {
     }
     arr.push(val);
     main()
+}
+/* Переключатель значения мультиселект-списка формы (M12.13, change по чекбоксу
+   data-ms): groups — id групп справочника S.grps, tags — значения тегов. Правка
+   черновика S.form.v без перерисовки: список остаётся раскрытым, точечно
+   обновляются счётчик выбранных и чипсы под списком (js/views/ui.js: msel) */
+function fmMsToggle(el) {
+    const v = devDraft()
+      , k = el.dataset.ms
+      , val = String(el.value == null ? '' : el.value);
+    if (!v || !k || !val)
+        return;
+    const arr = (Array.isArray(v[k]) ? v[k] : []).slice()
+      , i = arr.indexOf(val);
+    if (el.checked) {
+        if (i < 0)
+            arr.push(val);
+    } else if (i > -1)
+        arr.splice(i, 1);
+    v[k] = arr;
+    const w = el.closest('.msel-w');
+    if (!w)
+        return;
+    const n = w.querySelector('.msel-n');
+    if (n)
+        n.textContent = String(arr.length);
+    const c = w.querySelector('.msel-v');
+    if (c)
+        c.innerHTML = msChips(k === 'groups' ? arr.map(x => GRP(x) ? GRP(x).n : x) : arr);
 }
 
 document.addEventListener('click', e => {
@@ -1532,6 +1560,15 @@ document.addEventListener('change', e => {
         }
     }
     /* M12.4: списки и теги формы устройства (черновик S.form.v) */
+    /* M12.13: мультиселект-список групп/тегов формы (чекбоксы data-ms) */
+    if (el.dataset.ms) {
+        fmMsToggle(el);
+        return
+    }
+    if (el.dataset.msnew) {
+        fmMvTag(el);
+        return
+    }
     if (el.dataset.fmnew) {
         fmMvTag(el);
         return

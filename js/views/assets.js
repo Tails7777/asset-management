@@ -485,10 +485,15 @@ function pAsset() {
     }) : Object.assign({}, x));
     const tab = T.some(x => x.k === S.tab) ? S.tab : 'ov';
     const org = ORG(a.org)
-      , ou = ORG(a.ou);
+      , ou = ORG(a.ou)
+      /* M12.13: «Последнее обновление» — в шапке страницы устройства (в обзоре не дублируется).
+         Время — последняя инвентаризация (invAt), иначе последний ответ агента (seen);
+         источник — поле src записи (SRC, js/constants.js) */
+      , upT = a.invAt || a.seen || ''
+      , upS = SRC[a.src] || SRC.manual;
     /* Тело вкладки — js/views/card-tabs.js (cardTabs): ov/cfg/net/svc/vuln/aud/rel/dup/attrs */
     const body = cardTabs(T, tab, a, c);
-    return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + ' · ' + H(ou ? ou.n : a.own) + (org ? ' · ' + H(org.n) : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + B({
+    return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + (ou ? ' · ' + H(ou.n) : '') + (org ? ' · ' + H(org.n) : '') + ' · Последнее обновление: <span class="mono">' + H(dt(upT)) + '</span>' + (upT ? ' ' + chip(upS.c, upS.l) : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + B({
         act: 'edit-asset',
         id: a.id,
         i: 'edit',

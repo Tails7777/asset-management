@@ -223,3 +223,24 @@ document.addEventListener('focusout', e => {
 document.addEventListener('scroll', hideTip, true);
 window.addEventListener('resize', hideTip);
 const opt = (v, l, c) => '<option value="' + H(v) + '"' + (c === v ? ' selected' : '') + '>' + H(l) + '</option>';
+
+/* ===== Мультиселект-список значений (M12.13) =====
+   Выпадающий список <details> с чекбоксами (множественный выбор): в summary — подпись
+   и счётчик выбранных, под списком — чипсы выбранных (read-only). o: {k — ключ поля
+   (data-ms), l — подпись (aria-label), sl — текст в summary (по умолчанию
+   «Выбрать значение»), opt: [{v, l, on}] — значения списка, chips: [подписи
+   выбранных], add — подсказка поля «добавить значение» (data-msnew, необязательно)}.
+   Значения правятся обработчиком change (js/views/events.js: fmMsToggle) без
+   перерисовки — список остаётся раскрытым, счётчик и чипсы обновляются точечно */
+const msChips = arr => arr.length ? arr.map(x => '<span class="tag"><b>' + H(x) + '</b></span>').join('') : '<span class="dim">не задано</span>';
+function msel(o) {
+    const n = o.opt.filter(x => x.on).length;
+    return '<div class="msel-w"><details class="msel"><summary class="inp msel-s" aria-label="' + H(o.l) + '">'
+        + ic('chev', 12) + '<span class="msel-t">' + H(o.sl || 'Выбрать значение') + '</span><b class="msel-n mono">' + n + '</b><span class="dim">из ' + o.opt.length + '</span></summary>'
+        + '<div class="msel-p">'
+        + (o.opt.length ? o.opt.map(x => '<label class="msel-i"><input type="checkbox" data-ms="' + H(o.k) + '" value="' + H(x.v) + '"' + (x.on ? ' checked' : '') + '><span>' + H(x.l) + '</span></label>').join('')
+            : '<div class="msel-e">Значений нет</div>')
+        + (o.add ? '<input class="inp mv-new" data-msnew="' + H(o.k) + '" placeholder="' + H(o.add) + '" aria-label="' + H(o.l) + ': добавить значение" autocomplete="off">' : '')
+        + '</div></details>'
+        + '<div class="mvc msel-v" data-msv="' + H(o.k) + '">' + msChips(o.chips || []) + '</div></div>'
+}

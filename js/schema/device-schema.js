@@ -106,13 +106,16 @@ const DEVICE_TABS = [{
    tags, internet, invno, kcd); lifecycle/loc/room/contract вынесены в отдельную
    ov-группу legacy — в обзоре её нет (ovTab берёт только info/sys/collect), в форме
    правки она выводится (dModalTabHTML рендерит все ov-группы кроме info). Поля
-   остаются в модели (DEVICE_FIELDS), миграции и нормализации. */
+   остаются в модели (DEVICE_FIELDS), миграции и нормализации.
+   M12.13: «Владелец» (own) скрыт из UI — ровно 10 полей обзора (sub, crit, desc,
+   org, ou, groups, tags, internet, invno, kcd); поле остаётся в модели (DEVICE_FIELDS),
+   миграции и нормализации, чтобы не терять legacy-данные. */
 const DEVICE_FORM = [{
     tab: 'ov',
     k: 'info',
     l: 'Информация об активе',
     i: 'server',
-    f: ['sub', 'crit', 'desc', 'org', 'ou', 'own', 'groups', 'tags', 'internet', 'invno', 'kcd']
+    f: ['sub', 'crit', 'desc', 'org', 'ou', 'groups', 'tags', 'internet', 'invno', 'kcd']
 }, {
     /* M12.10: размещение и поддержка — только в форме правки, в обзоре не выводятся */
     tab: 'ov',

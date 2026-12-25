@@ -50,7 +50,7 @@ T('dRefRows', function () {
 });
 T('dModalForm', function () {
     var a = S.assets[0], h = dModalForm(Object.assign({}, a));
-    return has(h, 'data-f="sub"') && has(h, 'data-f="lifecycle"') && has(h, 'data-act="m-edr"') && has(h, 'data-act="m-grp"')
+    return has(h, 'data-f="sub"') && has(h, 'data-f="lifecycle"') && has(h, 'data-act="m-edr"') && has(h, 'data-ms="groups"')
 });
 T('pAsset: overview tab renders', function () {
     var a = S.assets[0];
@@ -253,7 +253,7 @@ T('pDevForm: страница правки устройства', function () {
     var h = page();
     S.form = null;
     S.amode = 'view';
-    return has(h, 'asset-save') && has(h, 'data-act="dclose"') && has(h, 'data-f="own"') && has(h, 'data-act="mtab"') && !has(h, 'mlg') ? true : 'len ' + h.length
+    return has(h, 'asset-save') && has(h, 'data-act="dclose"') && !has(h, 'data-f="own"') && has(h, 'data-ms="groups"') && has(h, 'data-act="mtab"') && !has(h, 'mlg') ? true : 'len ' + h.length
 });
 T('pDevForm: новое устройство', function () {
     S.page = 'asset-detail';
@@ -281,7 +281,7 @@ T('M12.4: страница правки — чипсы, КЦД и списки �
         v: Object.assign({}, a)
     };
     var h = page()
-      , ok = has(h, 'data-act="m-grp"') && has(h, 'data-fmnew="tags"') && has(h, 'data-act="fm-kcd"')
+      , ok = has(h, 'data-ms="groups"') && has(h, 'data-msnew="tags"') && has(h, 'data-act="fm-kcd"')
         && has(h, 'data-fm="fqdns"') && has(h, 'data-fms="fqdns"') && has(h, 'data-act="fm-mv-add"')
         && !has(h, '<select class="inp" data-f="kcd')
         && !has(h, 'class="sw" data-act="ed-bool" data-id="grp');
@@ -639,7 +639,7 @@ T('M10.1: вкладки формы + draft не сбрасывается', func
         v: Object.assign({}, a)
     };
     var h1 = page();
-    S.form.v.own = 'Draft Owner';
+    S.form.v.invno = 'INV-DRAFT-1';
     S.form.v['desc'] = 'черновик';
     S.tab = 'rel';
     var h2 = page();
@@ -647,7 +647,7 @@ T('M10.1: вкладки формы + draft не сбрасывается', func
     var h3 = page();
     S.form = null;
     S.amode = 'view';
-    return has(h1, 'data-act="mtab"') && has(h2, 'data-f="bp"') && has(h3, 'value="Draft Owner"') && has(h3, 'черновик') ? true : 'tabs=' + has(h1, 'data-act="mtab"') + ' rel=' + has(h2, 'data-f="bp"') + ' draft=' + has(h3, 'Draft Owner')
+    return has(h1, 'data-act="mtab"') && has(h2, 'data-f="bp"') && has(h3, 'value="INV-DRAFT-1"') && has(h3, 'черновик') ? true : 'tabs=' + has(h1, 'data-act="mtab"') + ' rel=' + has(h2, 'data-f="bp"') + ' draft=' + has(h3, 'INV-DRAFT-1')
 });
 T('M11: read-only по источнику + создание без вкладок', function () {
     var a = S.assets.filter(x => x.src === 'agent' && x.host)[0];
@@ -802,7 +802,7 @@ T('M12.3: обзор — левая колонка без скрытых пол�
         unit: has(h, 'Подразделение (наименование)')
     })
 });
-T('M12.3: «Группы» и «Теги» — чипсы с «×» и добавлением', function () {
+T('M12.3: «Группы» и «Теги» — чипсы в просмотре (M12.13: read-only)', function () {
     var res = DeviceRepo.create({
         host: 'smoke-m123-03.corp.local',
         ip: '10.98.0.3',
@@ -815,8 +815,8 @@ T('M12.3: «Группы» и «Теги» — чипсы с «×» и доба�
     var a = res.device
       , hg = dCell(a, dField('groups'))
       , ht = dCell(a, dField('tags'))
-      , ok = has(hg, 'class="mvc"') && has(hg, 'class="tag"') && has(hg, 'data-mv="groups"') && has(hg, 'data-act="ed-mv-del" data-id="groups:0"')
-        && has(ht, 'class="tag"') && has(ht, 'ПРОД') && has(ht, 'data-mvnew="tags"') && has(ht, 'data-act="ed-mv-del" data-id="tags:1"');
+      , ok = has(hg, 'class="mvc"') && has(hg, 'class="tag"') && has(hg, S.grps[0].n) && !has(hg, 'data-act="ed-mv-del"') && !has(hg, '<select')
+        && has(ht, 'class="mvc"') && has(ht, 'ПРОД') && has(ht, 'СКУД') && !has(ht, 'data-mvnew="tags"') && !has(ht, 'data-act="ed-mv-del"');
     DeviceRepo.remove(a.id);
     return ok ? true : JSON.stringify({
         g: hg.slice(0, 240),
@@ -886,8 +886,8 @@ T('M12.3: правка списка синхронизирует скаляр и
         tags: a.tags
     })
 });
-/* ===== M12.4: форма устройства — чипсы групп/тегов и списки значений ===== */
-T('M12.4: форма — чипсы групп, теги и строки списков', function () {
+/* ===== M12.4: форма устройства — группы/теги и списки значений ===== */
+T('M12.4: форма — группы/теги (M12.13: мультиселект-список) и строки списков', function () {
     var a = S.assets[0]
       , v = Object.assign({}, a, {
             groups: [S.grps[0].id],
@@ -900,8 +900,8 @@ T('M12.4: форма — чипсы групп, теги и строки спи�
       , hg = dModalCell(dField('groups'), v, true)
       , ht = dModalCell(dField('tags'), v, true)
       , hf = dModalCell(dField('fqdns'), v, true)
-      , ok = has(hg, 'class="tag mv-tog on" data-act="m-grp" data-id="' + S.grps[0].id + '"') && !has(hg, 'class="sw')
-        && has(ht, 'class="tag"') && has(ht, 'data-act="fm-mv-del" data-id="tags:0"') && has(ht, 'data-fmnew="tags"')
+      , ok = has(hg, 'data-ms="groups" value="' + S.grps[0].id + '" checked') && !has(hg, 'class="sw') && !has(hg, 'data-act="m-grp"')
+        && has(ht, 'data-ms="tags"') && has(ht, 'data-msnew="tags"') && !has(ht, 'data-act="fm-mv-del"')
         && has(hf, 'class="mvl"') && has(hf, 'data-fm="fqdns" data-fi="0"') && has(hf, 'data-fms="fqdns" data-fi="0"')
         && has(hf, 'readonly') && has(hf, 'data-act="fm-mv-add" data-id="fqdns"');
     return ok ? true : JSON.stringify({
@@ -1047,8 +1047,8 @@ T('M12.4: asset-save сохраняет списки и производные �
         dns: a.dns
     })
 });
-/* ===== M12.10: обзор — левая колонка (11 полей) и ovSide (3 секции) ===== */
-T('M12.10: левая колонка обзора — 11 полей, размещение и поддержка скрыты', function () {
+/* ===== M12.10: обзор — левая колонка и ovSide (3 секции); M12.13: 10 полей (own скрыт) ===== */
+T('M12.10: левая колонка обзора — 10 полей, own/размещение/поддержка скрыты', function () {
     var res = DeviceRepo.create({
         host: 'smoke-m1210-01.corp.local',
         ip: '10.99.0.1',
@@ -1070,8 +1070,8 @@ T('M12.10: левая колонка обзора — 11 полей, разме�
             .filter(function (l) {
                 return has(h, l)
             })
-      , ok = n === 11 && !miss.length && !hid.length && has(h, 'data-id="own"') && has(h, 'data-id="internet"')
-        && has(h, 'data-mv="groups"') && has(h, 'data-mvnew="tags"') && has(h, 'data-act="ed-kcd"');
+      , ok = n === 10 && !miss.length && !hid.length && !has(h, 'data-id="own"') && has(h, 'data-id="internet"')
+        && has(h, 'class="mvc"') && has(h, 'data-act="ed-kcd"');
     DeviceRepo.remove(a.id);
     return ok ? true : JSON.stringify({
         n: n,
@@ -1119,10 +1119,118 @@ T('M12.10: страница устройства — без скрытых по�
       , gone = ['Жизненный цикл', 'Расположение', 'Помещение', 'Контракт на поддержку', 'Результаты действий'].filter(function (l) {
             return has(h, l)
         });
-    return !gone.length && has(h, 'Данные по безопасности') && has(h, 'data-mv="groups"') && has(h, 'Критических CVE')
+    return !gone.length && has(h, 'Данные по безопасности') && has(h, 'class="mvc"') && has(h, 'Критических CVE')
         ? true : JSON.stringify({
             gone: gone
         })
+});
+/* ===== M12.13: группы/теги — мультиселект-список, «Владелец» скрыт, «Последнее обновление» в шапке ===== */
+T('M12.13: «Группы» и «Теги» в форме — мультиселект-список с чекбоксами', function () {
+    var a = S.assets[0]
+      , v = Object.assign({}, a, {
+            groups: [S.grps[0].id],
+            tags: ['ПРОД', 'СКУД']
+        })
+      , hg = dModalCell(dField('groups'), v, true)
+      , ht = dModalCell(dField('tags'), v, true)
+      , ok = has(hg, 'class="msel-w"') && has(hg, '<details class="msel">') && has(hg, 'type="checkbox" data-ms="groups"')
+        && has(hg, 'value="' + S.grps[0].id + '" checked') && has(hg, 'class="msel-n mono">1<') && has(hg, 'class="mvc msel-v"')
+        && has(ht, 'type="checkbox" data-ms="tags" value="ПРОД" checked') && has(ht, 'data-msnew="tags"') && has(ht, 'class="msel-n mono">2<');
+    return ok ? true : JSON.stringify({
+        g: hg.slice(0, 320),
+        t: ht.slice(0, 320)
+    })
+});
+T('M12.13: мультиселект-список правит черновик формы', function () {
+    var a = S.assets[0];
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.tab = 'ov';
+    S.amode = 'edit';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a, {
+            groups: [],
+            tags: ['ПРОД']
+        })
+    };
+    fmMsToggle({
+        dataset: {
+            ms: 'groups'
+        },
+        value: S.grps[0].id,
+        checked: true,
+        closest: function () {
+            return null
+        }
+    });
+    var ok1 = S.form.v.groups.length === 1 && S.form.v.groups[0] === S.grps[0].id;
+    fmMsToggle({
+        dataset: {
+            ms: 'tags'
+        },
+        value: 'ПРОД',
+        checked: false,
+        closest: function () {
+            return null
+        }
+    });
+    var ok2 = S.form.v.tags.length === 0;
+    fmMvTag({
+        dataset: {
+            msnew: 'tags'
+        },
+        value: 'ЯДРО'
+    });
+    var ok3 = S.form.v.tags.indexOf('ЯДРО') > -1;
+    S.form = null;
+    S.amode = 'view';
+    return ok1 && ok2 && ok3 ? true : JSON.stringify({
+        ok1: ok1,
+        ok2: ok2,
+        ok3: ok3
+    })
+});
+T('M12.13: «Владелец» скрыт в обзоре и форме, поле осталось в модели', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-m1213-01.corp.local',
+        ip: '10.97.0.1',
+        src: 'manual',
+        own: 'Скрытый владелец'
+    });
+    if (!res.ok)
+        return 'create: ' + JSON.stringify(res.errors);
+    var a = res.device
+      , ho = dForm('ov', a)
+      , hm = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        })
+      , ok = !has(ho, 'data-id="own"') && !has(ho, 'Владелец') && !has(hm, 'data-f="own"') && !has(hm, 'Владелец')
+        && !!dField('own') && a.own === 'Скрытый владелец';
+    DeviceRepo.remove(a.id);
+    return ok ? true : JSON.stringify({
+        ov: has(ho, 'data-id="own"'),
+        modal: has(hm, 'data-f="own"'),
+        model: a.own
+    })
+});
+T('M12.13: «Последнее обновление» (дата + источник) — в шапке карточки', function () {
+    var a = S.assets[0]
+      , up = a.invAt || a.seen
+      , sc = SRC[a.src] || SRC.manual;
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.tab = 'ov';
+    var h = page()
+      , ok = has(h, 'Последнее обновление: <span class="mono">' + dt(up) + '</span>') && has(h, sc.l)
+        && !has(ovTab(cardCtx(a)), 'Последнее обновление');
+    return ok ? true : JSON.stringify({
+        up: up,
+        sc: sc.l,
+        head: h.slice(0, 260)
+    })
 });
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');

@@ -214,13 +214,25 @@ function dModalList(f, v) {
         ).join('')
         + '<button type="button" class="mv-add" data-act="fm-mv-add" data-id="' + f.k + '">' + ic('plus', 12) + '<span>Добавить</span></button></div></div>'
 }
-/* Теги в форме: чипсы с «×» и поле добавления (data-fmnew — fmMvTag) */
+/* Теги в форме (M12.13): мультиселект-список значений (js/views/ui.js: msel) —
+   значениями списка служат текущие теги черновика (снятая галочка удаляет тег,
+   data-ms), добавление — поле в списке (data-msnew → fmMvTag). Ниже списка — чипсы
+   выбранных. Правка идёт в черновик (devDraft), запись — кнопкой формы (asset-save) */
 function dModalTags(f, v) {
-    const arr = fmList(v, 'tags')
-      , none = '<span class="dim">не задано</span>';
-    return '<div class="mg-full"><label class="fl">' + H(f.l) + '</label><div class="mvc">'
-        + (arr.length ? arr.map((x, j) => '<span class="tag"><b>' + H(x) + '</b><button type="button" class="ib gh xs" data-act="fm-mv-del" data-id="tags:' + j + '" data-tip="Удалить тег" aria-label="Удалить тег">' + ic('x', 13) + '</button></span>').join('') : none)
-        + '<input class="inp mv-new" data-fmnew="tags" placeholder="' + H(f.ph || 'Новый тег') + '" aria-label="' + H(f.l) + '" autocomplete="off"></div></div>'
+    const arr = fmList(v, 'tags');
+    return '<div class="mg-full"><label class="fl">' + H(f.l) + '</label>'
+        + msel({
+            k: 'tags',
+            l: f.l,
+            sl: 'Выбрать теги',
+            opt: arr.map(x => ({
+                v: String(x),
+                l: String(x),
+                on: true
+            })),
+            chips: arr,
+            add: f.ph || 'Новый тег'
+        }) + '</div>'
 }
 /* Поле формы модального окна: подпись + контрол ввода (data-f — имя поля в S.modal.v) */
 function dModalField(f, v, edit) {
@@ -266,11 +278,23 @@ function dModalSwitch(f, v) {
     const on = f.k === 'edr' ? v.edr !== false : !!dGet(v, f.k);
     return '<div class="sw mg-full mg-top' + (on ? ' on' : '') + '" data-act="' + (f.act || 'm-' + f.k) + '" role="switch" tabindex="0"><div class="swt"></div><span>' + H(f.l) + '</span></div>'
 }
-/* Группы устройств в форме: чипсы-переключатели по справочнику S.grps
-   (data-act="m-grp" — включение/выключение группы в черновике) */
+/* Группы устройств в форме (M12.13): мультиселект-список по справочнику S.grps
+   (js/views/ui.js: msel) — чекбоксы data-ms="groups" (значение — id группы), ниже
+   списка чипсы выбранных; правка идёт в черновик (devDraft) */
 function dModalGroups(f, v) {
     const g = Array.isArray(v.groups) ? v.groups : [];
-    return '<div class="mg-full"><label class="fl">' + H(f.l) + '</label><div class="mvc">' + S.grps.map(x => '<button type="button" class="tag mv-tog' + (g.indexOf(x.id) > -1 ? ' on' : '') + '" data-act="m-grp" data-id="' + x.id + '" data-tip="Группа устройства" aria-pressed="' + (g.indexOf(x.id) > -1 ? 'true' : 'false') + '"><b>' + H(x.n) + '</b></button>').join('') + '</div></div>'
+    return '<div class="mg-full"><label class="fl">' + H(f.l) + '</label>'
+        + msel({
+            k: 'groups',
+            l: f.l,
+            sl: 'Выбрать группы',
+            opt: S.grps.map(x => ({
+                v: x.id,
+                l: x.n,
+                on: g.indexOf(x.id) > -1
+            })),
+            chips: g.map(x => GRP(x) ? GRP(x).n : x)
+        }) + '</div>'
 }
 /* Применимость поля формы к подтипу записи (f.subs; M11) */
 function dModalFieldOk(f, v) {
