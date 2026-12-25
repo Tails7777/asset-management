@@ -301,8 +301,10 @@ function roUnlock(id) {
       , m = S.modal;
     if (!fd || isSysField(fd))
         return;
-    if (m && m.t === 'asset') {
-        const why = dRoReason(fd, m.v || {}, true);
+    /* M12.1: форма устройства живёт на странице (черновик S.form), а не в модальном окне */
+    const f = S.form;
+    if (f && f.v) {
+        const why = dRoReason(fd, f.v, true);
         if (!why)
             return;
         S.modal = {
@@ -310,9 +312,9 @@ function roUnlock(id) {
             k: fd.k,
             l: fd.l,
             why: why,
-            aid: m.id,
-            draft: m.v,
-            mtab: m.tab
+            aid: f.id,
+            draft: f.v,
+            mtab: S.tab
         };
         layers();
         return

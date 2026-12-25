@@ -25,8 +25,6 @@ function modal() {
     const m = S.modal;
     if (!m)
         return '';
-    if (m.t === 'asset')
-        return mAsset(m);
     if (m.t === 'svc') {
         const s = m.id ? SV(m.id) : null
           , v = m.v || {};
@@ -98,19 +96,6 @@ function modal() {
         return mw('db', C.ok, w.n + ' ' + w.v, desc([row('Издатель', H(w.vd)), row('Версия', '<span class="mono">' + H(w.v) + '</span>'), lf('Уязвимость', [w.cve ? LK('cve', w.cve, w.cve, 'CVSS ' + w.cvss) : null]), lf('Устройство', [LK('asset', w.a, A(w.a).host)]), lf('Службы на этом ПО', s.map(x => LK('svc', x.id, x.n)))]), 'x', 'Закрыть', 'mclose')
     }
     return ''
-}
-
-/* Модальное окно устройства (M10.1/M11): большая карточка (.mdl.mlg) с вкладками формы;
-   состав, порядок и подписи полей — по схеме устройства (DEVICE_FORM в
-   js/schema/device-schema.js), контролы ввода — dModalForm (js/schema/render.js).
-   Значения полей собираются в S.modal.v по data-f; активная вкладка — S.modal.tab. */
-function mAsset(m) {
-    const a = m.id ? A(m.id) : null
-      , v = m.v || {};
-    return mw('server', C.info, a ? 'Редактирование устройства' : 'Новое устройство', dModalForm(v, {
-        edit: !!a,
-        tab: m.tab
-    }), 'save', a ? 'Сохранить изменения' : 'Создать устройство', 'asset-save', false, 'mlg')
 }
 
 /* Модальное окно записи реестра сетей (M8.2): создание и правка сети сессии.

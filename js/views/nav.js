@@ -41,9 +41,14 @@ const bc = () => {
     }) + ch.map( (c, i) => i === ch.length - 1 ? '<span style="color:var(--txt)">' + H(c) + '</span>' : '<span class="lk" data-act="page" data-id="' + (CBK[c] || 'dash') + '">' + H(c) + '</span><span class="dim">/</span>').join('') + '</div>'
 }
 ;
-function go(p, id) {
+function go(p, id, amode) {
     S.page = p;
     S.pid = id || null;
+    /* M12.1: режим страницы устройства (view | edit | new); черновик формы живёт только
+       в режимах правки/создания и сбрасывается при любом другом переходе */
+    S.amode = p === 'asset-detail' ? (amode || (id ? 'view' : 'new')) : '';
+    if (S.amode !== 'edit' && S.amode !== 'new')
+        S.form = null;
     S.nav = false;
     S.res = false;
     S.gq = '';
@@ -58,11 +63,19 @@ function go(p, id) {
         'is-detail': 'hosts'
     }[p] || '';
     render();
+    /* M12.1: адрес раздела/устройства в hash — шаг истории для «Назад»/«Вперёд» */
+    hashSync(true);
     window.scrollTo({
         top: 0
     })
 }
 function back() {
+    /* из правки устройства «Назад» ведёт к карточке, из карточки — к списку узлов */
+    if (S.page === 'asset-detail' && S.amode === 'edit' && S.pid) {
+        S.form = null;
+        go('asset-detail', S.pid, 'view');
+        return
+    }
     const m = {
         'asset-detail': 'assets',
         'svc-detail': 'services',

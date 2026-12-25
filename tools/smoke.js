@@ -202,32 +202,103 @@ T('load(): миграция сохранённого снимка', function () 
         at: a0.discoveredAt
     })
 });
-T('mAsset: модальное окно', function () {
+/* M12.1: правка и создание устройства — страница (pDevForm, S.form), не модальное окно */
+T('pDevForm: страница правки устройства', function () {
     var a = S.assets[0];
-    S.modal = {
-        t: 'asset',
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    S.tab = 'ov';
+    S.form = {
         id: a.id,
-        v: Object.assign({}, a),
-        tab: 'ov'
+        isNew: false,
+        v: Object.assign({}, a)
     };
-    var h = modal();
-    S.modal = null;
-    return has(h, 'Редактирование устройства') && has(h, 'mlg') && has(h, 'data-f="own"') && has(h, 'asset-save') ? true : 'len ' + h.length
+    var h = page();
+    S.form = null;
+    S.amode = 'view';
+    return has(h, 'asset-save') && has(h, 'data-act="dclose"') && has(h, 'data-f="own"') && has(h, 'data-act="mtab"') && !has(h, 'mlg') ? true : 'len ' + h.length
 });
-T('mAsset: новое устройство', function () {
-    S.modal = {
-        t: 'asset',
-        v: {
-            edr: true,
-            sub: 'vm',
-            crit: 'high',
-            os: 'linux',
-            src: 'agent'
-        }
+T('pDevForm: новое устройство', function () {
+    S.page = 'asset-detail';
+    S.pid = null;
+    S.amode = 'new';
+    S.tab = 'ov';
+    S.form = null;
+    var h = page()
+      , f = S.form;
+    S.form = null;
+    S.amode = 'view';
+    S.pid = S.assets[0].id;
+    return has(h, 'Новое устройство') && has(h, 'data-f="sub"') && has(h, 'asset-save') && !has(h, 'data-act="mtab"') && !!f && f.isNew === true && f.v.edr === true ? true : 'len ' + h.length + ' form=' + !!f
+});
+/* M12.1: адреса страницы устройства (#/devices, #/device/new, #/device/<id>, #/device/<id>/edit) */
+T('M12.1: hash-маршрутизация устройства', function () {
+    var a = S.assets[0]
+      , p1 = hashParse('#/devices')
+      , p2 = hashParse('#/device/' + a.id)
+      , p3 = hashParse('#/device/' + a.id + '/edit')
+      , p4 = hashParse('#/device/new')
+      , bad = hashParse('#/no-such-page');
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    var h1 = hashOf();
+    S.amode = 'new';
+    S.pid = null;
+    var h2 = hashOf();
+    S.page = 'assets';
+    S.amode = '';
+    var h3 = hashOf();
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    var h4 = hashOf();
+    var ok = p1 && p1.page === 'assets' && p2 && p2.page === 'asset-detail' && p2.pid === a.id && p2.amode === 'view'
+        && p3 && p3.amode === 'edit' && p4 && p4.amode === 'new' && p4.pid === null && bad === null
+        && h1 === '#/device/' + a.id + '/edit' && h2 === '#/device/new' && h3 === '#/devices' && h4 === '#/device/' + a.id;
+    /* переход edit → карточка: go() сбрасывает черновик и режим */
+    S.amode = 'edit';
+    S.tab = 'ov';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a)
     };
-    var h = modal();
-    S.modal = null;
-    return has(h, 'Новое устройство') && has(h, 'data-f="sub"')
+    go('asset-detail', a.id, 'view');
+    var ok2 = S.amode === 'view' && S.form === null && S.pid === a.id;
+    /* devClose: из правки — к карточке устройства, из создания — к списку узлов */
+    S.amode = 'edit';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a)
+    };
+    devClose();
+    var ok3 = S.page === 'asset-detail' && S.amode === 'view' && S.form === null && S.pid === a.id;
+    S.page = 'asset-detail';
+    S.pid = null;
+    S.amode = 'new';
+    S.form = {
+        id: null,
+        isNew: true,
+        v: {}
+    };
+    devClose();
+    var ok4 = S.page === 'assets' && S.amode === '' && S.form === null;
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    return ok && ok2 && ok3 && ok4 ? true : JSON.stringify({
+        p1: p1,
+        p2: p2,
+        p3: p3,
+        p4: p4,
+        h: [h1, h2, h3, h4],
+        amode: S.amode,
+        form: !!S.form,
+        page: S.page
+    })
 });
 T('подтипы: vm/mobile/iot', function () {
     return SUBS.vm && SUBS.mobile && SUBS.iot && subOf({
@@ -369,8 +440,10 @@ T('assets список реестра', function () {
     return has(h, S.assets[0].host) ? true : 'len ' + h.length
 });
 T('события: asset-save создаёт устройство', function () {
-    S.modal = {
-        t: 'asset',
+    /* M12.1: черновик формы устройства — S.form (страница #/device/new) */
+    S.form = {
+        id: null,
+        isNew: true,
         v: {
             host: 'smoke-evt-01.corp.local',
             ip: '10.77.77.77',
@@ -404,9 +477,10 @@ T('события: asset-save создаёт устройство', function () 
     b.remove();
     var a = S.assets.filter(x => x.host === 'smoke-evt-01.corp.local')[0];
     if (!a)
-        return 'not created; modal=' + JSON.stringify(S.modal);
+        return 'not created; form=' + JSON.stringify(S.form);
     S.pid = a.id;
     S.page = 'asset-detail';
+    S.amode = 'view';
     return S.assets.length === before + 1 && a.sub === 'vm' && a.crit === 'high' && a.conn.p === 'ssh' && a.conn.port === 22 && a.lifecycle === 'active' && a.schemaVersion === 1 ? true : JSON.stringify({
         n: S.assets.length,
         sub: a.sub,
@@ -419,9 +493,9 @@ T('события: asset-save обновляет устройство', function
     var a = S.assets.filter(x => x.host === 'smoke-evt-01.corp.local')[0];
     if (!a)
         return 'no device';
-    S.modal = {
-        t: 'asset',
+    S.form = {
         id: a.id,
+        isNew: false,
         v: Object.assign({}, a, {
             /* M11.1: смена auto-поля host разрешена при источнике «вручную» */
             src: 'manual',
@@ -433,7 +507,7 @@ T('события: asset-save обновляет устройство', function
     document.body.appendChild(b);
     b.click();
     b.remove();
-    return a.host === 'smoke-evt-02.corp.local' && S.modal === null ? true : 'host=' + a.host + ' modal=' + !!S.modal
+    return a.host === 'smoke-evt-02.corp.local' && S.form === null ? true : 'host=' + a.host + ' form=' + !!S.form
 });
 T('события: инлайн-редактирование loc', function () {
     var a = S.assets.filter(x => x.host === 'smoke-evt-02.corp.local')[0];
@@ -498,47 +572,49 @@ T('события: удаление устройства', function () {
 /* M10.1/M11: вкладки формы устройства, draft и read-only поля */
 T('M10.1: вкладки формы + draft не сбрасывается', function () {
     var a = S.assets[0];
-    S.modal = {
-        t: 'asset',
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    S.tab = 'ov';
+    S.form = {
         id: a.id,
-        v: Object.assign({}, a),
-        tab: 'ov'
+        isNew: false,
+        v: Object.assign({}, a)
     };
-    var h1 = modal();
-    S.modal.v.own = 'Draft Owner';
-    S.modal.v['desc'] = 'черновик';
-    S.modal.tab = 'rel';
-    var h2 = modal();
-    S.modal.tab = 'ov';
-    var h3 = modal();
-    S.modal = null;
+    var h1 = page();
+    S.form.v.own = 'Draft Owner';
+    S.form.v['desc'] = 'черновик';
+    S.tab = 'rel';
+    var h2 = page();
+    S.tab = 'ov';
+    var h3 = page();
+    S.form = null;
+    S.amode = 'view';
     return has(h1, 'data-act="mtab"') && has(h2, 'data-f="bp"') && has(h3, 'value="Draft Owner"') && has(h3, 'черновик') ? true : 'tabs=' + has(h1, 'data-act="mtab"') + ' rel=' + has(h2, 'data-f="bp"') + ' draft=' + has(h3, 'Draft Owner')
 });
 T('M11: read-only по источнику + создание без вкладок', function () {
     var a = S.assets.filter(x => x.src === 'agent' && x.host)[0];
     if (!a)
         return 'no agent device';
-    S.modal = {
-        t: 'asset',
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    S.tab = 'ov';
+    S.form = {
         id: a.id,
-        v: Object.assign({}, a),
-        tab: 'ov'
+        isNew: false,
+        v: Object.assign({}, a)
     };
-    var h = modal()
+    var h = page()
       , ro = has(h, 'mo-ro') && has(h, 'Заполнено автоматически') && !has(h, 'data-f="host"');
-    S.modal = {
-        t: 'asset',
-        v: {
-            edr: true,
-            sub: 'vm',
-            crit: 'high',
-            os: 'linux',
-            src: 'agent'
-        },
-        tab: 'ov'
-    };
-    var hc = modal();
-    S.modal = null;
+    S.form = null;
+    S.amode = 'new';
+    S.pid = null;
+    S.form = null;
+    var hc = page();
+    S.form = null;
+    S.amode = 'view';
+    S.pid = S.assets[0].id;
     return ro && !has(hc, 'data-act="mtab"') && has(hc, 'data-f="host"') && has(hc, 'mform') ? true : 'ro=' + ro + ' createHost=' + has(hc, 'data-f="host"') + ' createTabs=' + has(hc, 'data-act="mtab"')
 });
 /* M11.1: read-only политика в репозитории, валидаторе и карточке */
@@ -586,16 +662,21 @@ T('M11.1: ручной ввод → src «вручную», затем поле 
         return 'create failed: ' + JSON.stringify(res.errors);
     var d = res.device
       , e0 = !isEditableField(dField('host'), d, true) && isEditableField(dField('osn'), d, true);
-    /* форма правки: auto-поле host — read-only с кнопкой «Изменить вручную» */
-    S.modal = {
-        t: 'asset',
+    /* форма правки (M12.1 — страница устройства): auto-поле host — read-only
+       с кнопкой «Изменить вручную» */
+    S.page = 'asset-detail';
+    S.pid = d.id;
+    S.amode = 'edit';
+    S.tab = 'ov';
+    S.form = {
         id: d.id,
-        v: Object.assign({}, d),
-        tab: 'ov'
+        isNew: false,
+        v: Object.assign({}, d)
     };
-    var hm = modal();
+    var hm = page();
+    S.form = null;
+    S.amode = 'view';
     /* карточка: «Изменить вручную» из ячейки открывает подтверждение */
-    S.modal = null;
     var h1 = dForm('ov', d)
       , e1 = has(h1, 'data-act="ro-m" data-id="host"');
     S.pid = d.id;

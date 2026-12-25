@@ -22,7 +22,7 @@
   - `data/`: `seed.js`, `rules.js`, `device-repository.js` (`DeviceRepo`)
   - `schema/`: `device-schema.js` (`DEVICE_FIELDS`, `DEVICE_TABS`, `DEVICE_SECTIONS`, `DEVICE_SCHEMA_VERSION`), `validators.js` (`dNorm`, `validate`), `render.js`
   - `ui/`: `badges.js` (`osbOf`), `primitives.js` (если используется)
-  - `views/`: `assets.js`, `card.js`, `card-tabs.js` (тела вкладок карточки, M2), `modals.js`, `events.js`, `shell.js`, `ui.js`, `services.js`, `compliance.js`, `tablelist.js`, `asset-card/*` (в процессе M2+)
+  - `views/`: `assets.js`, `card.js`, `card-tabs.js` (тела вкладок карточки, M2), `device-page.js` (страница устройства, M12.1), `route.js` (hash-маршруты, M12.1), `modals.js`, `events.js`, `shell.js`, `ui.js`, `services.js`, `compliance.js`, `tablelist.js`, `asset-card/*` (в процессе M2+)
   - `state.js`, `app.js`
 - `tools/`: `check_js.py`, `smoke_gen.py`, `smoke_run.ps1`, `smoke_show.py`, `smoke.js`, `dom_check.py`
 - `context/`:
@@ -336,11 +336,21 @@
     - `js/views/modals.js`: модалка подтверждения `rounlock`; `js/views/events.js`: `case 'ro-m'`, `case 'ro-unlock-ok'` (из формы — возврат с сохранённым draft и `src: 'manual'`; из карточки — `src = 'manual'` + `save()` + `edStart`), тост `asset-save` различает `ro` («Поле заполнено автоматически») и «Замечание по связям»;
     - `tools/smoke.js`: тест `события: asset-save обновляет устройство` дополнен `src: 'manual'` (смена `host` разрешена при ручном источнике); +2 теста (read-only изменение игнорируется + warn в `update` / `validate` + UI-подсказки карточки; ручной ввод в `osn` → `src='manual'`, затем `host` правится, `roUnlock` открывает подтверждение) — **тестов 40**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 40 ok, 0 FAIL`, `dom: ok`.
+26. **M12.1 — страница устройства + hash-маршрутизация, удаление большой модалки `mAsset`** (коммит `feat(asset-card): M12.1 — device page with hash routing, remove large modal` в `dev`; hash — `git log -1 --format=%h`):
+    - `js/views/route.js` (новый): `RTP` (список страниц), `hashOf()`, `hashParse(h)`, `hashSync(push)`, `hashApply()` + слушатели `hashchange` / `popstate`. Адреса: `#/devices`, `#/device/new`, `#/device/<id>`, `#/device/<id>/edit`, `#/<page>`; `pushState` на `file://` может бросать — запасной путь `location.hash`;
+    - `js/views/device-page.js` (новый): `pDevPage()` (диспетчер по `S.amode`: форма или `pAsset()`), `devFormInit()` (черновик `S.form` — создание по `def` из `DEVICE_FIELDS`, правка — копия записи), `pDevForm()` (шапка `.ph` + `bc()` + чип подтипа + `asset-save` / `dclose`, тело — `dModalForm(v, {edit, tab: S.tab})` в `.pnl-b`), `devClose()`;
+    - `js/state.js`: сессионные `S.amode` (`'' | view | edit | new`) и `S.form` (`{id, isNew, v}`) — в `save()` не входят;
+    - `js/views/nav.js`: `go(p, id, amode)` ставит режим, сбрасывает черновик вне правки/создания, пишет адрес (`hashSync(true)`); `back()` из правки ведёт к карточке;
+    - `js/views/events.js`: `mtab` → `S.tab` + `main()`; `new-asset` / `edit-asset` → `go('asset-detail', …, 'new' | 'edit')`; `dclose` → `devClose()`; `m-edr` / `m-strategic` / `m-internet` / `m-app` / `m-grp`, `input`/`change` по `data-f` и `asset-save` работают с черновиком через `devDraft()` (`S.form.v` или `S.modal.v`); `ro-unlock-ok` восстанавливает черновик в `S.form` + `S.tab`; Esc на форме — `devClose()`; `reset-ok` сбрасывает `S.form`;
+    - `js/views/card.js`: `roUnlock` — ветка формы по `S.form` (ветка `m.t === 'asset'` удалена);
+    - `js/views/modals.js`: `mAsset` и ветка `m.t === 'asset'` удалены (малые модалки не тронуты); `js/views/shell.js`: `case 'asset-detail'` → `pDevPage()`, заголовок каркаса зависит от `S.amode`; `js/app.js`: `hashApply()` до первой отрисовки; `index.html`: подключены `route.js` и `device-page.js`;
+    - `tools/smoke.js`: 2 теста `mAsset` → `pDevForm` (страница правки / создание), тесты `asset-save`, M10.1, M11, M11.1 переведены на `S.form` + `page()`; +1 тест `M12.1: hash-маршрутизация устройства` (hashOf / hashParse / go / devClose) — **тестов 41**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 41 ok, 0 FAIL`, `dom: ok`.
 
 
 ---
 
-## 5. Текущее промежуточное состояние после M11.1 (важно!)
+## 5. Текущее промежуточное состояние после M12.1 (важно!)
 - Каркас: `pAsset()` = шапка + `CNT` / `T` / `tab` + `tabs(T, tab)` + `cardTabs(T, tab, a, c)`;
   тела вкладок — в `js/views/card-tabs.js` (`cardCtx`, `ovTab … attrsTab`), счётчики — в `CNT` внутри `pAsset()`
   (единственное место расчёта).
@@ -399,13 +409,15 @@
   `attrs` = пары «ключ — значение»; у `ov` / `cfg` / `rel` — нет.
   Счётчиков в шапке нет (blueprint §9 M3 их не задаёт). KPI-плитки — M9 (сделано):
   `ovTab` — 4 плитки, `relTab` — 3 KPI, обе через `kpiGrid` из `cardCtx.kpi` (см. §8).
-- Модалка устройства (M10.1/M11): большая карточка `.mdl.mlg` (`min(1100px,100%)`); форма —
-  сплит `.mform` (2 колонки `.mform-c`: актив | системные настройки + сбор данных; ≤900px — 1 колонка);
-  вкладки формы — `tabs(list, tab, 'mtab')` только в режиме правки и при >1 доступной вкладке
-  (`ov` + вкладки `DEVICE_TABS` с полями `f.form`: сейчас `ov` + `rel`); создание — одна вкладка
-  без таб-бара, поля `rel` выводятся секцией под сплитом. Активная вкладка — `S.modal.tab`,
-  draft всех полей — `S.modal.v` (по `data-f`), переключение вкладок его не сбрасывает
-  (перерисовка только тела, `layers()`).
+- Страница устройства (M12.1): большая модалка `mAsset` удалена; создание/правка — страница
+  (`js/views/device-page.js`): `pAsset()` — просмотр `#/device/<id>`, `pDevForm()` — `#/device/<id>/edit`
+  и `#/device/new`; адреса — `js/views/route.js` (`hashOf` / `hashParse` / `hashSync` / `hashApply`).
+  Режим — `S.amode` (`'' | view | edit | new`), черновик формы — `S.form` (`{id, isNew, v}`,
+  поля по `data-f`, `devDraft()` в events.js), активная вкладка формы — `S.tab` (`mtab` → `main()`).
+  Форма: сплит `.mform` (2 колонки `.mform-c`: актив | системные настройки + сбор данных;
+  ≤900px — 1 колонка); вкладки — `tabs(list, tab, 'mtab')` только в правке и при >1 доступной
+  вкладке (`ov` + `DEVICE_TABS` с полями `f.form`: сейчас `ov` + `rel`); создание — без таб-бара,
+  поля `rel` — секцией под сплитом. Выход — `asset-save` (→ карточка) / `dclose` / Esc → `devClose()`.
 - Read-only политика (M11 / M11.1): единая точка — `js/schema/validators.js` (`dRoReason` /
   `isEditableField` / `dRoTip` / `dRoGuard`), `render.js` — только потребитель. Форма: `.mo-ro` —
   значение видно и копируется (не `disabled`), тултип «Заполнено автоматически: <источник> ·
@@ -429,7 +441,8 @@
     множественные `ips` / `macs` / `dns` — элементы с внешним источником только для чтения,
     ручной разблокировки у них нет (скалярный `ip` разблокируется через «Изменить вручную»);
   - `subs` в модалке — фильтр `f.subs` сделан (M11, `dModalFieldOk`), но полей с `subs` в схеме
-    пока нет; planned-поля и CRUD-вкладки карточки — M12,
+    пока нет; трёхколоночный обзор карточки (M12.2 — сворачиваемые боковые секции) ожидает
+    визуальной проверки страницы устройства в браузере; planned-поля и CRUD-вкладки карточки,
     правило DS 4.10 (M13), smoke по вкладкам (M14) — по порядку `M_TASKS.md` (см. §6);
   - в `dup` нет действий «объединить» / «игнорировать» — в `DeviceRepo` нет `merge` / `ignore`
     (только просмотр и переход к записям);
@@ -439,12 +452,15 @@
 
 ---
 
-## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M12
+## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M12.2
 **Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
-Следующая задача — **M12** — страница устройства / CRUD-вкладки карточки по одной
-(Службы и порты → Уязвимости и ПО → Аудит → Дубликаты → Связи) по подобию «Сети» (M8.2–M8.4),
-вместе с planned-полями схемы; см. §9.
-Сделано в M11.1 (см. §4 п. 25): read-only политика перенесена в `js/schema/validators.js`,
+Следующая задача — **M12.2** — трёхколоночный обзор карточки устройства (сворачиваемые боковые
+секции) на странице `#/device/<id>`; делать в НОВОЙ сессии Cline после визуальной проверки
+страницы устройства в браузере; см. §9.
+Сделано в M12.1 (см. §4 п. 26): страница устройства (`js/views/device-page.js`) и hash-маршрутизация
+(`js/views/route.js`: `#/devices`, `#/device/new`, `#/device/<id>`, `#/device/<id>/edit`),
+режим `S.amode`, черновик `S.form`, большая модалка `mAsset` удалена, тестов 41.
+Ранее M11.1 (см. §4 п. 25): read-only политика перенесена в `js/schema/validators.js`,
 гард `dRoGuard` в `validateDevice(rec, {prev})` / `DeviceRepo.update`, «Изменить вручную»
 (`ro-m` / `rounlock` / `ro-unlock-ok`), гарды инлайн-правки карточки, тестов 40.
 Ранее M10.1/M11 (`08633a1`): большая карточка создания/правки с вкладками формы,
@@ -688,38 +704,42 @@ python tools/verify.py
   «Системные настройки»; `seen` / `invAt` / `agentAt` — read-only, «система». Поля вкладки `rel`
   (`bp/ok/is/net/dev`) — вкладка «Связи» формы (правка), при создании — секцией под сплитом.
   Вкладка «Конфигурация» в форме не выводится: все её поля (`collect`) входят в группу «Сбор данных».
-- **Форма и вкладки (M10.1):** таб-бар `tabs(list, tab, 'mtab')` только при `edit` и >1 доступной
-  вкладке; переключение — `case 'mtab'` → `S.modal.tab` + `layers()` (перерисовка только модалки),
-  `S.modal.v` (draft) не трогается; `dModalValue` отдаёт приоритет значению по `f.form`
+- **Форма и вкладки (M10.1/M12.1):** таб-бар `tabs(list, tab, 'mtab')` только при `edit` и >1 доступной
+  вкладке; переключение — `case 'mtab'` → `S.tab` + `main()` (перерисовка страницы устройства),
+  `S.form.v` (draft) не трогается; `dModalValue` отдаёт приоритет значению по `f.form`
   (`connp` / `connport` / `account` и т.п.), затем запись, затем `def` схемы.
+- **Адреса (M12.1):** `location.hash` — `#/devices`, `#/device/new`, `#/device/<id>`, `#/device/<id>/edit`,
+  `#/<page>`; пишет только `go()` / `back()` / `asset-save` (`hashSync(true)`), читает `hashApply()` по
+  `hashchange` / `popstate` и при загрузке (`app.js`). `history.pushState` на `file://` может бросить —
+  запасной путь `location.hash`. Черновик `S.form` — сессионный, в `localStorage` не пишется.
 
 ---
 
-## 9. Шаблон промта для следующей задачи (M12)
+## 9. Шаблон промта для следующей задачи (M12.2)
 
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: серия M1–M11.1 завершена (read-only политика в js/schema/validators.js — dRoReason /
-    isEditableField / dRoTip / dRoGuard; «Изменить вручную» ro-m / rounlock / ro-unlock-ok; гарды
-    инлайн-правки карточки; см. PROJECT_STATE §4 п. 25, §8 — семантика ignore+warn).
+    Контекст: M12.1 завершена — устройство открывается страницей (js/views/device-page.js: pDevPage /
+    pDevForm / devClose; адреса #/devices, #/device/new, #/device/<id>, #/device/<id>/edit —
+    js/views/route.js: hashOf / hashParse / hashSync / hashApply), режим S.amode, черновик S.form,
+    большая модалка mAsset удалена; см. PROJECT_STATE §4 п. 26, §5, §8.
     Активный план — context/summaries/M_TASKS.md (M11–M15); трек M16–M23 отложен.
-    Текущее состояние — context/summaries/PROJECT_STATE.md (§4–§6, §8).
-    Задача: M12 — страница устройства / CRUD-вкладки карточки (Службы и порты → Уязвимости и ПО →
-    Аудит → Дубликаты → Связи) по одной, по подобию «Сети» (M8.2–M8.4) + planned-поля схемы.
+    Задача: M12.2 — трёхколоночный обзор карточки устройства (сворачиваемые боковые секции)
+    на странице #/device/<id> (ovTab в js/views/card-tabs.js), только токены DS, без новых цветов.
 
     Читай только:
-    - context/summaries/PROJECT_STATE.md → §5 (карточка и форма), §8 (read-only политика), этот шаблон;
+    - context/summaries/PROJECT_STATE.md → §5 (страница устройства и форма), §8 (адреса, read-only), этот шаблон;
     - context/summaries/M_TASKS.md → раздел M12;
-    - js/views/card-tabs.js → только нужная вкладка (по одной за задачу);
-    - js/views/modals.js / js/views/events.js → только модалки и обработчики этой вкладки;
-    - js/schema/device-schema.js → только поля и коллекции этой вкладки.
+    - js/views/card-tabs.js → только ovTab / cardCtx;
+    - js/views/device-page.js, js/views/assets.js (pAsset) → точка входа страницы;
+    - css/views.css → только .mform / .mgrid / сетки карточки.
     НЕ читай: blueprint целиком, context/summaries/field-components-audit.md, Concept, roadmap, _legacy/*.
 
-    Сделай M12 (одна вкладка = одна микрозадача): список + CRUD через DeviceRepo, пустые состояния,
-    счётчик CNT, read-only политика не ломается (dRoGuard / ro-m), ключ efros-am-ds21 и модель
-    записи не менять; обновить/добавить smoke-тесты (не меньше 40).
-    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 40 ok 0 FAIL, dom: ok).
+    Сделай M12.2: обзор в 3 колонки с сворачиваемыми боковыми секциями, счётчики CNT и read-only
+    политика не ломаются, ключ efros-am-ds21 и модель записи не менять; обновить/добавить
+    smoke-тесты (не меньше 41).
+    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 41 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 
     После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §8, §9).

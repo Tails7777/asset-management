@@ -30,6 +30,10 @@ const DSIM = {
                 let S = {
                     page: 'dash',
                     pid: null,
+                    /* M12.1: режим страницы устройства — '' (не устройство) / view / edit / new;
+                       form — черновик формы устройства ({id, isNew, v}), сессия, в localStorage не пишется */
+                    amode: '',
+                    form: null,
                     tab: '',
                     vm: {
                         assets: 'table',

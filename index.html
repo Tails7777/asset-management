@@ -19,6 +19,7 @@
         <div class="toasts" id="toasts"></div>
                 <!-- Критичный порядок подключения модели Device:
                      device-schema.js → validators.js → device-repository.js → render.js → state.js → views/* → app.js.
+                     Страница устройства (M12.1): nav.js → route.js (hash) → shell.js → assets.js → device-page.js.
                      js/ui/badges.js подключается после js/utils.js: osbOf читает chip/osb (js/views/ui.js) в момент вызова.
                      Не менять порядок без проверки smoke (python tools/smoke_gen.py + powershell -File tools/smoke_run.ps1). -->
                 <script src="js/icons.js"></script>
@@ -39,10 +40,12 @@
         <script src="js/views/card.js"></script>
         <script src="js/views/card-tabs.js"></script>
         <script src="js/views/nav.js"></script>
+        <script src="js/views/route.js"></script>
         <script src="js/views/shell.js"></script>
         <script src="js/views/dashboard.js"></script>
         <script src="js/views/kii.js"></script>
         <script src="js/views/assets.js"></script>
+        <script src="js/views/device-page.js"></script>
         <script src="js/views/dirs.js"></script>
         <script src="js/views/networks.js"></script>
         <script src="js/views/services.js"></script>

@@ -103,7 +103,8 @@ function render() {
         findings: ['Нарушения', 'Эвристики и комплаенс'],
         tasks: ['Задачи', 'Ремедиация и контроль']
     };
-    const t = T[S.page] || ['', ''];
+    /* M12.1: заголовок каркаса для страницы устройства зависит от режима (правка/создание) */
+    const t = S.page === 'asset-detail' && S.amode === 'new' ? ['Новое устройство', 'Создание записи реестра устройств'] : S.page === 'asset-detail' && S.amode === 'edit' ? ['Редактирование устройства', 'Схема полей, read-only по источнику данных'] : (T[S.page] || ['', '']);
     $('#app').innerHTML = '<div class="shell"><header class="head">' + B({
         act: 'nav',
         i: S.nav ? 'x' : 'menu',
@@ -183,7 +184,7 @@ function page() {
     case 'assets':
         return pAssets();
     case 'asset-detail':
-        return pAsset();
+        return pDevPage();
     case 'networks':
         return pNets();
     case 'net-detail':

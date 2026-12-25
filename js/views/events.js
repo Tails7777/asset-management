@@ -9,6 +9,11 @@ function kcdOf(v, k) {
     const old = (v.kcd || {})[k];
     return KCDL[old] ? old : 'X'
 }
+/* Черновик формы устройства (M12.1): страница устройства (S.form, js/views/device-page.js)
+   или форма малого модального окна (S.modal.v) */
+function devDraft() {
+    return S.form && S.form.v ? S.form.v : (S.modal && S.modal.v ? S.modal.v : null)
+}
 
 document.addEventListener('click', e => {
     if (S.rel && !e.target.closest('#rel') && !e.target.closest('.cntb'))
@@ -154,11 +159,11 @@ document.addEventListener('click', e => {
         main();
         break;
     case 'mtab':
-        /* вкладка формы устройства (M10.1): перерисовывается только тело модалки,
-           draft полей остаётся в S.modal.v */
-        if (S.modal && S.modal.t === 'asset') {
-            S.modal.tab = id;
-            layers()
+        /* вкладка формы устройства (M10.1/M12.1): перерисовывается тело формы на странице,
+           черновик полей остаётся в S.form.v */
+        if (S.form) {
+            S.tab = id;
+            main()
         }
         break;
     case 'ed':
@@ -174,16 +179,19 @@ document.addEventListener('click', e => {
             if (!m || m.t !== 'rounlock')
                 break;
             if (m.draft) {
-                /* из формы устройства: возврат к форме с источником «вручную» (черновик сохранён) */
-                S.modal = {
-                    t: 'asset',
-                    id: m.aid,
+                /* из формы устройства: возврат к форме на странице с источником «вручную»
+                   (M12.1: черновик остаётся в S.form.v, подтверждение — обычная модалка) */
+                S.form = {
+                    id: m.aid || null,
+                    isNew: !m.aid,
                     v: Object.assign({}, m.draft, {
                         src: 'manual'
-                    }),
-                    tab: m.mtab || 'ov'
+                    })
                 };
+                S.tab = m.mtab || S.tab || 'ov';
+                S.modal = null;
                 layers();
+                main();
                 toast('Поле доступно для правки', m.l + ' · источник данных устройства — «Вручную»', 's');
                 break
             }
@@ -393,58 +401,65 @@ document.addEventListener('click', e => {
         go('services');
         break;
     case 'new-asset':
-        {
-            /* стартовые значения полей формы — из схемы устройства (def в DEVICE_FIELDS) */
-            const v = {
-                edr: true
-            };
-            DEVICE_FIELDS.forEach(f => {
-                if (f.form && f.def !== undefined && v[f.form] === undefined)
-                    v[f.form] = f.def
-            });
-            S.modal = {
-                t: 'asset',
-                v: v,
-                tab: 'ov'
-            };
-            layers();
-            break
-        }
+        /* M12.1: создание — страница устройства (#/device/new); черновик формы
+           создаёт devFormInit (js/views/device-page.js) по def из DEVICE_FIELDS */
+        S.form = null;
+        go('asset-detail', null, 'new');
+        break;
     case 'edit-asset':
         {
+            /* M12.1: правка — страница устройства (#/device/<id>/edit), черновик — S.form */
             const a = A(id);
-            S.modal = {
-                t: 'asset',
-                id: id,
-                v: {
-                    ...a
-                },
-                tab: 'ov'
+            if (!a)
+                break;
+            S.form = {
+                id: a.id,
+                isNew: false,
+                v: Object.assign({}, a)
             };
-            layers();
+            S.ed = null;
+            go('asset-detail', a.id, 'edit');
             break
         }
-    case 'm-edr':
-        S.modal.v.edr = S.modal.v.edr === false;
-        t.classList.toggle('on');
+    case 'dclose':
+        devClose();
         break;
+    case 'm-edr':
+        {
+            /* переключатели формы устройства (страница S.form или модалка S.modal): draft — devDraft() */
+            const dv = devDraft();
+            if (!dv)
+                break;
+            dv.edr = dv.edr === false;
+            t.classList.toggle('on');
+            break
+        }
     case 'm-strategic':
     case 'm-internet':
         {
-            /* переключатели формы устройства: стратегическое, доступ из интернета */
+            const dv = devDraft();
+            if (!dv)
+                break;
             const k = act === 'm-strategic' ? 'strategic' : 'internet';
-            S.modal.v[k] = !S.modal.v[k];
+            dv[k] = !dv[k];
             t.classList.toggle('on');
             break
         }
     case 'm-app':
-        S.modal.v.app = !S.modal.v.app;
-        t.classList.toggle('on');
-        break;
+        {
+            const dv = devDraft();
+            if (!dv)
+                break;
+            dv.app = !dv.app;
+            t.classList.toggle('on');
+            break
+        }
     case 'm-grp':
         {
-            const v = S.modal.v
-              , arr = Array.isArray(v.groups) ? v.groups.slice() : []
+            const v = devDraft();
+            if (!v)
+                break;
+            const arr = Array.isArray(v.groups) ? v.groups.slice() : []
               , i = arr.indexOf(id);
             if (i > -1)
                 arr.splice(i, 1);
@@ -456,8 +471,14 @@ document.addEventListener('click', e => {
         }
     case 'asset-save':
         {
-            const v = S.modal.v
-              , host = (v.host || '').trim()
+            /* M12.1: форма устройства — на странице (#/device/<id>/edit, #/device/new);
+               черновик полей — S.form.v, запись реестра — через DeviceRepo */
+            const f = S.form
+              , v = f && f.v ? f.v : null
+              , fid = f ? f.id : null;
+            if (!v)
+                break;
+            const host = (v.host || '').trim()
               , ip = (v.ip || '').trim()
               , sub = SUBS[v.sub] ? v.sub : 'server'
               , dev = sub === 'network_device' ? (v.dev || '') : '';
@@ -526,7 +547,7 @@ document.addEventListener('click', e => {
             };
             snap();
             /* сохранение через репозиторий устройств: нормализация по схеме + проверка */
-            const res = S.modal.id ? DeviceRepo.update(S.modal.id, rec) : DeviceRepo.create(rec);
+            const res = fid ? DeviceRepo.update(fid, rec) : DeviceRepo.create(rec);
             S.lastErrors = res.errors || [];
             if (!res.ok) {
                 const e0 = S.lastErrors.filter(e => e.lvl !== 'w')[0] || S.lastErrors[0] || {};
@@ -534,19 +555,14 @@ document.addEventListener('click', e => {
                 break
             }
             const warn = S.lastErrors.filter(e => e.lvl === 'w');
-            if (S.modal.id)
-                toast('Устройство обновлено', host, 's', true);
-            else {
-                S.pid = res.device.id;
-                S.page = 'asset-detail';
-                toast('Устройство создано', host, 's', true)
-            }
+            toast(fid ? 'Устройство обновлено' : 'Устройство создано', host, 's', true);
             if (warn.length)
                 toast(warn[0].ro ? 'Поле заполнено автоматически' : 'Замечание по связям', warn[0].msg, 'w');
             calc();
             save();
-            S.modal = null;
-            render();
+            /* M12.1: после сохранения — карточка устройства (#/device/<id>), черновик сброшен */
+            S.form = null;
+            go('asset-detail', fid || res.device.id, 'view');
             break
         }
     case 'del-asset':
@@ -1261,6 +1277,7 @@ document.addEventListener('click', e => {
             ...DSIM
         };
         S.modal = null;
+        S.form = null;
         seedViews();
         calc();
         save();
@@ -1288,9 +1305,14 @@ document.addEventListener('click', e => {
 );
 document.addEventListener('input', e => {
     const el = e.target;
-    if (el.dataset.f && S.modal && S.modal.v) {
-        S.modal.v[el.dataset.f] = el.value;
-        return
+    /* M12.1: значения полей формы устройства собираются по data-f в черновик
+       (страница — S.form.v, малое модальное окно — S.modal.v) */
+    if (el.dataset.f) {
+        const dv = devDraft();
+        if (dv) {
+            dv[el.dataset.f] = el.value;
+            return
+        }
     }
     if (el.id === 'gq') {
         S.gq = el.value;
@@ -1344,9 +1366,12 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
     const el = e.target
       , id = el.id;
-    if (el.dataset.f && S.modal && S.modal.v) {
-        S.modal.v[el.dataset.f] = el.value;
-        return
+    if (el.dataset.f) {
+        const dv = devDraft();
+        if (dv) {
+            dv[el.dataset.f] = el.value;
+            return
+        }
     }
     if (el.dataset.mv) {
         if (el.dataset.src)
@@ -1446,6 +1471,9 @@ document.addEventListener('keydown', e => {
             layers();
             if (back)
                 main()
+        } else if (S.form) {
+            /* M12.1: Esc на странице формы устройства — выход без сохранения */
+            devClose()
         } else if (S.rel) {
             closeRel()
         } else if (Object.keys(S.tl).some(k => S.tl[k] && S.tl[k].addingView)) {

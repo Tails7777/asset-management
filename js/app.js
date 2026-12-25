@@ -116,6 +116,9 @@ ev('sys', 'i', 'Реестр загружен: <b>' + S.svc.length + '</b> сл�
 ev('scan', 's', 'Инвентаризация завершена, конфигурации подтверждены');
 ev('risk', 'w', 'Обнаружено нарушений: <b>' + openF().length + '</b>');
 S.seen = 0;
+/* M12.1: адрес из hash (#/device/<id>, #/device/<id>/edit, #/device/new, #/devices)
+   применяется до первой отрисовки — F5 и ссылка открывают тот же экран */
+hashApply();
 render();
 timer = setInterval(tick, 320);
 window.addEventListener('beforeunload', () => {
