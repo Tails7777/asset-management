@@ -346,14 +346,27 @@
     - `js/views/modals.js`: `mAsset` и ветка `m.t === 'asset'` удалены (малые модалки не тронуты); `js/views/shell.js`: `case 'asset-detail'` → `pDevPage()`, заголовок каркаса зависит от `S.amode`; `js/app.js`: `hashApply()` до первой отрисовки; `index.html`: подключены `route.js` и `device-page.js`;
     - `tools/smoke.js`: 2 теста `mAsset` → `pDevForm` (страница правки / создание), тесты `asset-save`, M10.1, M11, M11.1 переведены на `S.form` + `page()`; +1 тест `M12.1: hash-маршрутизация устройства` (hashOf / hashParse / go / devClose) — **тестов 41**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 41 ok, 0 FAIL`, `dom: ok`.
+27. **M12.2 — Overview страницы устройства в 3 колонки + сворачиваемые секции** (коммит `feat(asset-card): M12.2 — 3-column Overview + collapsible side sections (view & edit)` в `dev`; hash — `8804f35`):
+    - `js/views/card-tabs.js`: `ovKpi(c)` (4 плитки KPI — один расчёт для просмотра и правки), `ovGroups(a, keys)` (группы `DEVICE_FORM` → ячейки `dCell`, фильтр `dModalFieldOk`), `ovBlock(g)` (`.sect` + `.fgrid`), `ovSec(k, i, l, body, cnt)` (сворачиваемая секция; заголовок — `button` с `data-act="dcol"`, `aria-expanded`, `data-tip` / `aria-label`), `ovSide(a, c, o)` (7 секций: жизненный цикл, связи, дубликаты, данные по безопасности, данные по сети, агент, результаты действий), `ovTab(c)` — `.grid.ovg` из 3 `.ovc` (актив + унаследованное `unit` | `sys` + `collect` | `ovSide`) + `ovKpi`; `dForm('ov', …)` в карточке больше не используется;
+    - `js/schema/render.js`: `dModalTabHTML('ov', v, edit)` при `edit` — `.mform.c3` + третья колонка `ovSide(v, cardCtx(v), {link: false})` + `ovKpi(c)`; создание (`edit: false`, `#/device/new`) — прежние 2 колонки без боковой колонки и плиток;
+    - `js/state.js`: сессионное `S.dcol = {}` (свёрнутые секции; в `save()` не пишется); `js/views/events.js`: `case 'dcol'` → toggle `S.dcol[id]` + `main()` (черновик `S.form.v` сохраняется);
+    - `js/icons.js`: иконка `chev`; `css/views.css`: `.ovg / .ovc / .ovb / .ovs / .ovs-h / .ovs-t / .ovs-c / .ovs-b` + `.ovs.off` (поворот `chev`), адаптив 3 → 2 (`1100px`) → 1 (`760px`), только токены DS;
+    - `tools/smoke.js`: +3 теста (`pAsset: overview 3 columns + side sections`, `… collapse via S.dcol`, `dModalForm ov: edit 3 columns, create compact`) — **тестов 44**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 44 ok, 0 FAIL`, `dom: ok`.
 
 
 ---
 
-## 5. Текущее промежуточное состояние после M12.1 (важно!)
+## 5. Текущее промежуточное состояние после M12.2 (важно!)
 - Каркас: `pAsset()` = шапка + `CNT` / `T` / `tab` + `tabs(T, tab)` + `cardTabs(T, tab, a, c)`;
   тела вкладок — в `js/views/card-tabs.js` (`cardCtx`, `ovTab … attrsTab`), счётчики — в `CNT` внутри `pAsset()`
   (единственное место расчёта).
+- Overview (M12.2): вкладка `ov` — `.grid.ovg` из 3 колонок (`.ovc`): «Информация об активе»
+  (группа `info` + унаследованное `unit`), «Системные настройки» + «Сбор данных» (`sys` / `collect`),
+  правая — 7 сворачиваемых секций `ovSide` (`.ovs`, заголовок — `button` `data-act="dcol"`,
+  `aria-expanded`, состояние — `S.dcol`), ниже — 4 плитки KPI (`ovKpi`). Тот же Overview в правке
+  (`dModalTabHTML('ov', v, true)` → `.mform.c3` + `ovSide` + `ovKpi`); создание (`#/device/new`) —
+  компактное: 2 колонки без боковой колонки и плиток.
 - Вкладка `svc` (M4): секция «Сетевые порты» (таблица портов, протокол зашит `TCP`) **сверху** →
   секция «Службы ОС» (таблица служб) ниже; пусто → `empty('Открытых портов нет')` /
   `empty('Службы не обнаружены', 'Запустите сбор данных узла')`.
@@ -452,12 +465,14 @@
 
 ---
 
-## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M12.2
+## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M13
 **Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
-Следующая задача — **M12.2** — трёхколоночный обзор карточки устройства (сворачиваемые боковые
-секции) на странице `#/device/<id>`; делать в НОВОЙ сессии Cline после визуальной проверки
-страницы устройства в браузере; см. §9.
-Сделано в M12.1 (см. §4 п. 26): страница устройства (`js/views/device-page.js`) и hash-маршрутизация
+Следующая задача — **M13** — правило в `.clinerules`: таблицы внутри карточки устройства —
+исключение из DS 4.10 (не требуют `TL(cfg)` + `tlBar(cfg)`); см. §9.
+Сделано в M12.2 (см. §4 п. 27): Overview страницы устройства в 3 колонки + правая колонка из 7
+сворачиваемых секций (`ovSide`, `S.dcol`) — в просмотре (`ovTab`) и в правке (`dModalTabHTML`),
+плитки KPI (`ovKpi`), создание (`#/device/new`) компактное, тестов 44.
+Ранее M12.1 (см. §4 п. 26): страница устройства (`js/views/device-page.js`) и hash-маршрутизация
 (`js/views/route.js`: `#/devices`, `#/device/new`, `#/device/<id>`, `#/device/<id>/edit`),
 режим `S.amode`, черновик `S.form`, большая модалка `mAsset` удалена, тестов 41.
 Ранее M11.1 (см. §4 п. 25): read-only политика перенесена в `js/schema/validators.js`,
@@ -708,6 +723,15 @@ python tools/verify.py
   вкладке; переключение — `case 'mtab'` → `S.tab` + `main()` (перерисовка страницы устройства),
   `S.form.v` (draft) не трогается; `dModalValue` отдаёт приоритет значению по `f.form`
   (`connp` / `connport` / `account` и т.п.), затем запись, затем `def` схемы.
+- **Overview 3 колонки (M12.2) — трактовки данных:** «Последний ответ» агента = поле `a.seen`
+  (отдельного «последнего ответа» в модели Device нет); «Межсетевой экран», «Uptime», «Последний
+  пользователь» в модели отсутствуют → в секции «Данные по безопасности» выводится «—»
+  (значения не выдумываются); «Шлюз» — `n.gw` привязанной сети через `relVal('dev', …)`;
+  унаследованное поле `unit` (`tab: null`) выводится только в левой колонке Overview просмотра
+  (в форму ввода не входит — в схеме `DEVICE_FORM` его нет); `S.dcol` — сессионное, в `localStorage`
+  не пишется; ссылка «Совпадения» на вкладку `dup` — только в просмотре (у формы такой вкладки нет);
+  «Результаты действий» читают `S.jobs` (`targets` содержит `a.id`), `S.tasks` (по службам узла `c.sv`)
+  и `S.acc` (принятые риски) — при отсутствии данных секция показывает «—»-текст.
 - **Адреса (M12.1):** `location.hash` — `#/devices`, `#/device/new`, `#/device/<id>`, `#/device/<id>/edit`,
   `#/<page>`; пишет только `go()` / `back()` / `asset-save` (`hashSync(true)`), читает `hashApply()` по
   `hashchange` / `popstate` и при загрузке (`app.js`). `history.pushState` на `file://` может бросить —
@@ -715,31 +739,29 @@ python tools/verify.py
 
 ---
 
-## 9. Шаблон промта для следующей задачи (M12.2)
+## 9. Шаблон промта для следующей задачи (M13)
 
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: M12.1 завершена — устройство открывается страницей (js/views/device-page.js: pDevPage /
-    pDevForm / devClose; адреса #/devices, #/device/new, #/device/<id>, #/device/<id>/edit —
-    js/views/route.js: hashOf / hashParse / hashSync / hashApply), режим S.amode, черновик S.form,
-    большая модалка mAsset удалена; см. PROJECT_STATE §4 п. 26, §5, §8.
+    Контекст: M12.2 завершена — Overview страницы устройства в 3 колонки + правая колонка из 7
+    сворачиваемых секций (js/views/card-tabs.js: ovKpi / ovGroups / ovBlock / ovSec / ovSide / ovTab;
+    js/schema/render.js: dModalTabHTML('ov', v, edit); S.dcol — сессия; js/views/events.js: case 'dcol';
+    css/views.css: .ovg / .ovc / .ovs*), тестов 44; см. PROJECT_STATE §4 п. 27, §5, §8.
     Активный план — context/summaries/M_TASKS.md (M11–M15); трек M16–M23 отложен.
-    Задача: M12.2 — трёхколоночный обзор карточки устройства (сворачиваемые боковые секции)
-    на странице #/device/<id> (ovTab в js/views/card-tabs.js), только токены DS, без новых цветов.
+    Задача: M13 — правило в .clinerules: таблицы внутри карточки устройства — исключение из DS 4.10
+    (не требуют TL(cfg) + tlBar(cfg)). Кода не менять.
 
     Читай только:
-    - context/summaries/PROJECT_STATE.md → §5 (страница устройства и форма), §8 (адреса, read-only), этот шаблон;
-    - context/summaries/M_TASKS.md → раздел M12;
-    - js/views/card-tabs.js → только ovTab / cardCtx;
-    - js/views/device-page.js, js/views/assets.js (pAsset) → точка входа страницы;
-    - css/views.css → только .mform / .mgrid / сетки карточки.
-    НЕ читай: blueprint целиком, context/summaries/field-components-audit.md, Concept, roadmap, _legacy/*.
+    - context/summaries/M_TASKS.md → раздел M13;
+    - .clinerules → раздел «Правила правок» (пункт про табличные реестры DS 4.10);
+    - context/summaries/PROJECT_STATE.md → §5 / §8 (что уже работает), этот шаблон.
+    НЕ читай: blueprint целиком, context/summaries/*blueprint*.md, field-components-audit.md,
+    Concept, roadmap, _legacy/*, js/**, css/**.
 
-    Сделай M12.2: обзор в 3 колонки с сворачиваемыми боковыми секциями, счётчики CNT и read-only
-    политика не ломаются, ключ efros-am-ds21 и модель записи не менять; обновить/добавить
-    smoke-тесты (не меньше 41).
-    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 41 ok 0 FAIL, dom: ok).
+    Сделай M13: добавить пункт-исключение в .clinerules, не противоречащий остальным правилам
+    (реестры-страницы по-прежнему только через TL(cfg) + tlBar(cfg)).
+    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 44 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 
     После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §8, §9).
