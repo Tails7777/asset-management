@@ -312,10 +312,16 @@
     - `css/views.css`: блок `.kpig` (`.c4` / `.c3`, `.kv` 22px, `@media` 900 / 560) — новых цветов и токенов нет;
     - `CNT` (`js/views/assets.js`), ключ `efros-am-ds21`, `tools/smoke.js` — не менялись;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 36 ok, 0 FAIL`, `dom: ok`.
+23. **M10 — инлайновые `grid-template-columns` → классы CSS (модалка устройства)** (коммит `feat(asset-card): M10` в `dev`; hash — `git log -1 --format=%h -- js/schema/render.js`):
+    - `js/schema/render.js`: `dModalForm` — `<div class="grid mgrid">` (вместо `style="grid-template-columns:1fr 1fr"`); `dModalField` (textarea) — `class="mg-full"`; `dModalSwitch` — `class="sw mg-full mg-top[ on]"`; `dModalGroups` — `<div class="mg-full mg-top">`; метка группы — `class="kl mg-full mg-label"`; инлайновых `style="…grid…"` в `render.js` больше нет (`style="width:100%"` у полей модалки оставлены — это не сетка); `data-f` / `data-act` / gap (`grid`) / порядок полей не менялись;
+    - `css/views.css`: блок после `.kpig` — `.mgrid{grid-template-columns:1fr 1fr}`, `.mg-full{grid-column:1/-1}`, `.mg-top{margin-top:12px}`, `.mg-label{margin-top:4px}`, `@media(max-width:760px){.mgrid{grid-template-columns:1fr}}` (узкий экран — одна колонка; `.mg-full` в одну колонку остаётся полноширинным); значения прежние, новых цветов/токенов нет; `views.css` подключается последним — `.mg-*` перекрывает одноимённые свойства `.sw` / `.kl`;
+    - `js/views/card-tabs.js` — не менялся: инлайновых `grid-template-columns` там уже нет (сняты в M9 — `kpiGrid`, `.kpig.c4/c3`); инлайновые `style="color:CH…"` оставлены — мелкая семантика ≤400 px², `CH` — JS-константа (решение — §8);
+    - `CNT` / KPI / `cardCtx` / ключ `efros-am-ds21` / `tools/smoke.js` — не менялись (тесты модалки проверяют только `data-f` / `data-act`), тестов 36;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 36 ok, 0 FAIL`, `dom: ok`.
 
 ---
 
-## 5. Текущее промежуточное состояние после M9 (важно!)
+## 5. Текущее промежуточное состояние после M10 (важно!)
 - Каркас: `pAsset()` = шапка + `CNT` / `T` / `tab` + `tabs(T, tab)` + `cardTabs(T, tab, a, c)`;
   тела вкладок — в `js/views/card-tabs.js` (`cardCtx`, `ovTab … attrsTab`), счётчики — в `CNT` внутри `pAsset()`
   (единственное место расчёта).
@@ -374,10 +380,15 @@
   `attrs` = пары «ключ — значение»; у `ov` / `cfg` / `rel` — нет.
   Счётчиков в шапке нет (blueprint §9 M3 их не задаёт). KPI-плитки — M9 (сделано):
   `ovTab` — 4 плитки, `relTab` — 3 KPI, обе через `kpiGrid` из `cardCtx.kpi` (см. §8).
-- Что ещё НЕ реализовано (ожидаемо до M15; следующая — M10):
+- Модалка устройства (M10): сетка полей — классы `css/views.css` (`.grid.mgrid` — 2 колонки,
+  `@media(max-width:760px)` → 1 колонка; `.mg-full` — полноширинная ячейка, `.mg-top` / `.mg-label` —
+  отступы 12px / 4px); инлайновых `style="grid-template-columns…"` в разметке карточки и модалки нет;
+  инлайновые `style="color:CH…"` — только мелкая семантика (значения плиток KPI, CVSS, иконка
+  проверки), см. §8.
+- Что ещё НЕ реализовано (ожидаемо до M15; следующая — M11):
   - 14 полей секции `collect` не выводятся ни на одной вкладке (M1 перенёс их на `tab: 'cfg'`) —
     закрывается M15 (`dForm` по `sec: 'collect'` + сводка «Сетевые интерфейсы узла», blueprint §4.2);
-  - инлайновые `grid-template-columns` → CSS (M10), `subs` в модалке (M11), planned-поля (M12),
+  - `subs` в модалке (M11), planned-поля (M12),
     правило DS 4.10 (M13), smoke по вкладкам (M14) — по порядку `M_TASKS.md` (см. §6);
   - в `dup` нет действий «объединить» / «игнорировать» — в `DeviceRepo` нет `merge` / `ignore`
     (только просмотр и переход к записям);
@@ -387,11 +398,12 @@
 
 ---
 
-## 6. Что дальше: активный план M9–M15 (M_TASKS.md); следующая — M10
-**Активный план — `context/summaries/M_TASKS.md` (M10–M15).**
-Следующая задача — **M10** — инлайновые `grid-template-columns` → классы `css/views.css`
-(плитки карточки уже на классах: `.kpig.c4` / `.kpig.c3`, см. §4 п. 22; остальные инлайны —
-`dForm` / `dModalForm`, таблицы `attrs` и прочие), без новых цветов; см. §9.
+## 6. Что дальше: активный план M10–M15 (M_TASKS.md); следующая — M11
+**Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
+Следующая задача — **M11** — `subs`: фильтр полей модального окна устройства по подтипу
+(`dModalField` / `dModalForm` в `js/schema/render.js`, по той же логике, что в карточке); см. §9.
+Инлайновые сетки закрыты в M10 (`render.js` → `.mgrid` / `.mg-full` / `.mg-top` / `.mg-label`,
+`css/views.css`; см. §4 п. 23).
 
 - **Трек M16–M23 — ОТЛОЖЕНО** (`context/summaries/field-components-audit.md`): вернуться после
   M15 или по отдельной команде. Не выполнять в рамках серии M8–M15.
@@ -414,11 +426,14 @@
   в две строки (наименование + IP), колонки фиксированной ширины `tbl(..., 'fx')`,
   см. §4 п. 21)**, **M9 (выполнено: `cardCtx.kpi` — один расчёт KPI, хелпер `kpiGrid`
   (`.grid.kpig.c4/c3`), `ov` — 4 плитки, `rel` — 3 KPI, `.al`-тексты в `cfg` / `net` / `vuln` /
-  `rel` / `dup`, `CNT` не менялся, см. §4 п. 22)**.
-- Оставшиеся задачи плана (для памяти): **M10** — инлайновые `grid-template-columns` →
-  `css/views.css`; **M11** — `subs` в модалке; **M12** — planned-поля; **M13** — правило DS 4.10;
-  **M14** — smoke по `dup`/`attrs`/`svc`/`vuln`/счётчикам; **M15** — `cfg` (профиль сбора,
-  секция `collect`, blueprint §4.2).
+  `rel` / `dup`, `CNT` не менялся, см. §4 п. 22)**, **M10 (выполнено: инлайновые grid-стили
+  модалки устройства → классы `.mgrid` / `.mg-full` / `.mg-top` / `.mg-label`, адаптив
+  `@media(max-width:760px)`, см. §4 п. 23)**.
+- Оставшиеся задачи плана (для памяти): **M11** — `subs` в модалке; **M12** — planned-поля;
+  **M13** — правило DS 4.10; **M14** — smoke по `dup`/`attrs`/`svc`/`vuln`/счётчикам;
+  **M15** — `cfg` (профиль сбора, секция `collect`, blueprint §4.2).
+- Трек M16–M23 (`field-components-audit.md`) — по-прежнему **отложен**; merge `dev → main` —
+  после M15 и по явной команде.
 
 После M15 (когда всё готово и проверено):
 - визуальная проверка → merge `dev → main` по явной команде.
@@ -570,38 +585,48 @@ python tools/verify.py
   Guard допустимости `tab` остался в `pAsset()` (`js/views/assets.js`: `const tab = T.some(x => x.k === S.tab)
   ? S.tab : 'ov'`), поэтому неизвестный `S.tab` даёт вкладку `ov`, а не пустую карточку. Если guard
   когда-либо уберут — вернуть fallback `relTab`.
-- Инлайн-стили `style="grid-template-columns:…"` в `ovTab` / `relTab` — вынос в `css/views.css` (M10).
-  Сделано в M9: плитки карточки — классы `.kpig.c4` / `.kpig.c3` + `.kpig .kv {font-size:22px}`;
-  цвет значения по-прежнему инлайновый `style="color:CH…"` (значение `CH` из `js/constants.js`,
-  не токен CSS) — при M10 решить, оставлять ли инлайн цвета.
+- **Инлайн-сетки закрыты (M9 + M10):** плитки карточки — классы `.kpig.c4` / `.kpig.c3` + `.kpig .kv`
+  (`font-size:22px`, M9); модалка устройства — `.grid.mgrid` + `.mg-full` / `.mg-top` / `.mg-label`
+  (`css/views.css`, M10) с адаптивом `@media(max-width:760px){.mgrid{grid-template-columns:1fr}}`
+  (на узких экранах одна колонка; `.mg-full` = `grid-column:1/-1` остаётся полноширинным и в одну
+  колонку, отступы `.mg-top` 12px / `.mg-label` 4px сохраняются). Новые сетки карточки и модалки —
+  только классами `css/views.css`; инлайновый `style="grid-template-columns…"` не добавлять.
+- **Инлайн цвета `style="color:CH…"` (решение M10 — оставить):** только мелкая семантика ≤400 px² —
+  значения плиток KPI (`kpiGrid`), CVSS в таблице `vuln`, иконка результата проверки в `aud`
+  (`js/views/card-tabs.js`); `CH` — JS-константа (`js/constants.js`), не CSS-токен, в `css/tokens.css`
+  не переносится. Полноширинных цветных заливок/блоков нет; если появится цветной блок >400 px² —
+  нарушение DS п.6, переносить в токены/классы.
+- **Инлайновые `grid-template-columns` вне карточки** (`js/views/assets.js` — сетка карточек реестра,
+  `kii.js`, `networks.js`, `services.js`, `compliance.js`, `modals.js`, `dirs.js`, `simulator.js`,
+  `dashboard.js`) — не входят в M10 (карточка актива) и не трогались; при необходимости — отдельной
+  задачей.
 - `pAsset()` передаёт готовый `cardCtx(a)` в `cardTabs`, поэтому коллекции считаются один раз
   на рендер; новые тела вкладок должны брать данные только из контекста.
 
 ---
 
-## 9. Шаблон промта для следующей задачи (M10)
+## 9. Шаблон промта для следующей задачи (M11)
 
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: серия M1–M9 завершена (M9 — плитки KPI `ov` 4 / `rel` 3, хелпер `kpiGrid`
-    (`.grid.kpig.c4/c3`), `cardCtx.kpi` — один расчёт, тексты `.al` в cfg / net / vuln / rel / dup;
-    см. PROJECT_STATE §4 п. 22).
-    Активный план — context/summaries/M_TASKS.md (M10–M15); трек M16–M23 (field-components-audit.md) отложен.
-    Текущее состояние — context/summaries/PROJECT_STATE.md (§4–§6, §8: KPI vs CNT, `.kpig` в views.css).
-    Задача: M10 — инлайновые `grid-template-columns` → классы css/views.css (без новых цветов);
-    плитки KPI уже на классах `.kpig.c4` / `.kpig.c3` — не дублировать.
+    Контекст: серия M1–M10 завершена (M10 — инлайновые grid-стили модалки устройства →
+    `.mgrid` / `.mg-full` / `.mg-top` / `.mg-label` + адаптив 760px; см. PROJECT_STATE §4 п. 23).
+    Активный план — context/summaries/M_TASKS.md (M11–M15); трек M16–M23 отложен.
+    Текущее состояние — context/summaries/PROJECT_STATE.md (§4–§6, §8: KPI vs CNT, `.kpig`, `.mgrid`).
+    Задача: M11 — `subs`: фильтр полей модального окна устройства по подтипу (как в карточке).
 
     Читай только:
-    - context/summaries/M_TASKS.md → только раздел M10;
-    - js/schema/render.js → только dForm / dModalForm (инлайновые grid-template-columns);
-    - js/views/card-tabs.js → только места с inline grid-template-columns (если остались);
-    - js/views/card.js → только attrs (сетка `.att`);
-    - css/views.css → только блок `.kpig` и новые классы сеток.
+    - context/summaries/M_TASKS.md → только раздел M11;
+    - js/schema/render.js → только dModalField / dModalForm / dModalValue;
+    - js/schema/device-schema.js → только DEVICE_FIELDS (f.subs) и DEVICE_FORM;
+    - js/constants.js → только SUBS / subOf;
+    - js/views/card-tabs.js → только как карточка фильтрует поля по sub (образец).
     НЕ читай: blueprint целиком, context/summaries/field-components-audit.md, Concept, roadmap, _legacy/*.
 
-    Сделай M10: вынести инлайновые grid-template-columns в классы css/views.css; вёрстку и данные не менять;
-    CNT и KPI не менять; ключ efros-am-ds21 не менять; при изменении разметки — обновить ожидания smoke (тестов 36).
+    Сделай M11: dModalField / dModalForm фильтруют DEVICE_FIELDS по f.subs с учётом a.sub
+    (как делает карточка); вкладки/секции модалки — по той же логике; модель, CNT и KPI не менять;
+    ключ efros-am-ds21 не менять; при изменении разметки — обновить ожидания smoke (тестов 36).
     Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 36 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 

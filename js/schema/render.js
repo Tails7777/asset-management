@@ -161,7 +161,7 @@ function dModalField(f, v) {
     if (f.comp === 'time')
         return '<div>' + lab + '<input class="inp" data-f="' + f.form + '" type="time" style="width:100%" value="' + H(cur || '') + '"></div>';
     if (f.comp === 'textarea')
-        return '<div style="grid-column:1/-1">' + lab + '<textarea class="inp" data-f="' + f.form + '" rows="3" style="width:100%">' + H(cur == null ? '' : cur) + '</textarea></div>';
+        return '<div class="mg-full">' + lab + '<textarea class="inp" data-f="' + f.form + '" rows="3" style="width:100%">' + H(cur == null ? '' : cur) + '</textarea></div>';
     const ph = f.ph ? ' placeholder="' + H(f.ph) + '"' : ''
       , list = f.comp === 'mv' ? ' placeholder="prod, pci, db"' : ph;
     return '<div>' + lab + '<input class="inp" data-f="' + f.form + '" style="width:100%" value="' + H(cur == null ? '' : cur) + '"' + list + '></div>'
@@ -169,19 +169,19 @@ function dModalField(f, v) {
 /* Переключатель модального окна (EDR, стратегическое, доступ из интернета) */
 function dModalSwitch(f, v) {
     const on = f.k === 'edr' ? v.edr !== false : !!dGet(v, f.k);
-    return '<div class="sw' + (on ? ' on' : '') + '" data-act="' + (f.act || 'm-' + f.k) + '" style="margin-top:12px;grid-column:1/-1" role="switch" tabindex="0"><div class="swt"></div><span>' + H(f.l) + '</span></div>'
+    return '<div class="sw mg-full mg-top' + (on ? ' on' : '') + '" data-act="' + (f.act || 'm-' + f.k) + '" role="switch" tabindex="0"><div class="swt"></div><span>' + H(f.l) + '</span></div>'
 }
 /* Группы устройств в модальном окне: переключатели по справочнику S.grps */
 function dModalGroups(f, v) {
     const g = Array.isArray(v.groups) ? v.groups : [];
-    return '<div style="margin-top:12px;grid-column:1/-1"><label class="fl">' + H(f.l) + '</label>' + S.grps.map(x => '<div class="sw' + (g.indexOf(x.id) > -1 ? ' on' : '') + '" data-act="m-grp" data-id="' + x.id + '" role="switch" tabindex="0"><div class="swt"></div><span>' + H(x.n) + '</span></div>').join('') + '</div>'
+    return '<div class="mg-full mg-top"><label class="fl">' + H(f.l) + '</label>' + S.grps.map(x => '<div class="sw' + (g.indexOf(x.id) > -1 ? ' on' : '') + '" data-act="m-grp" data-id="' + x.id + '" role="switch" tabindex="0"><div class="swt"></div><span>' + H(x.n) + '</span></div>').join('') + '</div>'
 }
 /* Форма модального окна устройства по составу DEVICE_FORM */
 function dModalForm(v) {
     v = v || {};
     const out = [];
     DEVICE_FORM.forEach(g => {
-        out.push('<div class="kl" style="grid-column:1/-1;margin-top:4px">' + H(g.l) + '</div>');
+        out.push('<div class="kl mg-full mg-label">' + H(g.l) + '</div>');
         g.f.forEach(k => {
             const f = dField(k);
             if (!f)
@@ -198,6 +198,6 @@ function dModalForm(v) {
         )
     }
     );
-    return '<div class="grid" style="grid-template-columns:1fr 1fr">' + out.join('') + '</div>'
+    return '<div class="grid mgrid">' + out.join('') + '</div>'
 }
 

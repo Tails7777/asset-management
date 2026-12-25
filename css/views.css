@@ -585,3 +585,30 @@ table.fx {
                 }
             }
 
+/* модальное окно устройства (M10): сетка полей — .mgrid (2 колонки, на узких экранах 1),
+   полноширинные ячейки — .mg-full, отступы — .mg-top (12px) / .mg-label (4px).
+   Прежние инлайновые grid-template-columns / grid-column:1/-1 / margin-top из
+   dModalForm / dModalField / dModalSwitch / dModalGroups (js/schema/render.js) перенесены сюда;
+   значения и токены прежние, новых цветов нет */
+.mgrid {
+                grid-template-columns: 1fr 1fr
+            }
+
+.mg-full {
+                grid-column: 1/-1
+            }
+
+.mg-top {
+                margin-top: 12px
+            }
+
+.mg-label {
+                margin-top: 4px
+            }
+
+@media(max-width: 760px) {
+                .mgrid {
+                    grid-template-columns: 1fr
+                }
+            }
+
