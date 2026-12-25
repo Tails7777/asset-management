@@ -329,9 +329,7 @@ function dModalTabHTML(tab, v, edit) {
           , extra = edit ? '' : dModalTabs(v).filter(t => t.k !== 'ov').map(t => '<div class="mform-g"><div class="sect">' + ic(t.i || 'list', 13) + '<span>' + H(t.l) + '</span></div><div class="grid mgrid">' + dModalTabFields(t.k, v).map(f => dModalCell(f, v, edit)).join('') + '</div></div>').join('')
           , c = edit ? cardCtx(v) : null;
         return '<div class="mform' + (c ? ' c3' : '') + '"><div class="mform-c">' + L.map(g => dModalGroupHTML(g, v, edit)).join('') + '</div><div class="mform-c">' + R.map(g => dModalGroupHTML(g, v, edit)).join('') + '</div>'
-            + (c ? '<div class="mform-c">' + ovSide(v, c, {
-                link: false
-            }) + '</div>' : '') + '</div>' + extra + (c ? ovKpi(c) : '')
+            + (c ? '<div class="mform-c">' + ovSide(v, c) + '</div>' : '') + '</div>' + extra + (c ? ovKpi(c) : '')
     }
     return '<div class="grid mgrid">' + dModalTabFields(tab, v).map(f => dModalCell(f, v, edit)).join('') + '</div>'
 }

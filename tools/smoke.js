@@ -76,12 +76,12 @@ T('pAsset: overview side sections collapse via S.dcol', function () {
       , h;
     S.tab = 'ov';
     S.dcol = {
-        dup: true,
-        act: true
+        net: true,
+        agent: true
     };
     h = page();
     S.dcol = old;
-    return has(h, 'class="ovs off"') && has(h, 'aria-expanded="false"') && has(h, 'data-id="dup"') ? true : 'collapse state not rendered'
+    return has(h, 'class="ovs off"') && has(h, 'aria-expanded="false"') && has(h, 'data-id="net"') ? true : 'collapse state not rendered'
 });
 T('dModalForm ov: edit 3 columns, create compact', function () {
     var a = S.assets[0]
@@ -1046,6 +1046,83 @@ T('M12.4: asset-save сохраняет списки и производные �
         macs: a.macs,
         dns: a.dns
     })
+});
+/* ===== M12.10: обзор — левая колонка (11 полей) и ovSide (3 секции) ===== */
+T('M12.10: левая колонка обзора — 11 полей, размещение и поддержка скрыты', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-m1210-01.corp.local',
+        ip: '10.99.0.1',
+        src: 'manual'
+    });
+    if (!res.ok)
+        return 'create: ' + JSON.stringify(res.errors);
+    var a = res.device
+      , G = ovGroups(a, ['info'])
+      , h = G.map(ovBlock).join('')
+      , n = G.reduce(function (s, g) {
+            return s + g.cells.length
+        }, 0)
+      , keep = ['Тип устройства', 'Критичность', 'Описание', 'Организация', 'Подразделение-владелец', 'Группы', 'Теги', 'Инвентарный номер']
+      , miss = keep.filter(function (l) {
+            return !has(h, l)
+        })
+      , hid = ['Жизненный цикл', 'Расположение', 'Помещение', 'Контракт на поддержку', 'Роль устройства', 'Владелец хоста', 'Стратегическое устройство', 'Окончание поддержки']
+            .filter(function (l) {
+                return has(h, l)
+            })
+      , ok = n === 11 && !miss.length && !hid.length && has(h, 'data-id="own"') && has(h, 'data-id="internet"')
+        && has(h, 'data-mv="groups"') && has(h, 'data-mvnew="tags"') && has(h, 'data-act="ed-kcd"');
+    DeviceRepo.remove(a.id);
+    return ok ? true : JSON.stringify({
+        n: n,
+        miss: miss,
+        hid: hid
+    })
+});
+T('M12.10: размещение и поддержка — в модели и форме правки', function () {
+    var a = S.assets[0]
+      , he = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        })
+      , flds = ['lifecycle', 'loc', 'room', 'contract']
+      , missF = flds.filter(function (k) {
+            return !dField(k)
+        })
+      , missE = flds.filter(function (k) {
+            return !has(he, 'data-f="' + k + '"')
+        });
+    return !missF.length && !missE.length && has(he, 'Размещение и поддержка') ? true : JSON.stringify({
+        missF: missF,
+        missE: missE
+    })
+});
+T('M12.10: правая колонка обзора — 3 секции', function () {
+    var a = S.assets[0]
+      , h = ovSide(a, cardCtx(a))
+      , gone = ['Жизненный цикл', 'Связи', 'Дубликаты', 'Результаты действий'].filter(function (l) {
+            return has(h, l)
+        })
+      , secs = (h.match(/ovs-h/g) || []).length;
+    return !gone.length && secs === 3 && has(h, 'Данные по безопасности') && has(h, 'Данные по сети') && has(h, 'Агент')
+        ? true : JSON.stringify({
+            gone: gone,
+            secs: secs
+        })
+});
+T('M12.10: страница устройства — без скрытых полей и убранных секций', function () {
+    var a = S.assets[0];
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.tab = 'ov';
+    var h = page()
+      , gone = ['Жизненный цикл', 'Расположение', 'Помещение', 'Контракт на поддержку', 'Результаты действий'].filter(function (l) {
+            return has(h, l)
+        });
+    return !gone.length && has(h, 'Данные по безопасности') && has(h, 'data-mv="groups"') && has(h, 'Критических CVE')
+        ? true : JSON.stringify({
+            gone: gone
+        })
 });
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');

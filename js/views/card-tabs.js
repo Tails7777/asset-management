@@ -112,11 +112,12 @@ function kpiGrid(cols, list) {
         + '</div>';
 }
 
-/* ===== Overview страницы устройства (M12.2) =====
+/* ===== Overview страницы устройства (M12.2; состав колонок — M12.10) =====
    Один и тот же Overview используется в просмотре (ovTab) и в правке (dModalTabHTML):
-   левая колонка — «Информация об активе» (группа info DEVICE_FORM + унаследованное unit),
+   левая колонка — «Информация об активе»: 11 полей группы info DEVICE_FORM (M12.10 —
+   без lifecycle/loc/room/contract, они в группе legacy и видны только в форме правки),
    центр — «Системные настройки» и «Сбор данных» (группы sys/collect), правая — ovSide
-   (7 сворачиваемых секций, состояние — S.dcol, сессия). Плитки KPI — ovKpi (kpiGrid(4), M9).
+   (3 сворачиваемые секции, состояние — S.dcol, сессия). Плитки KPI — ovKpi (kpiGrid(4), M9).
    Создание устройства (edit: false) — прежние 2 колонки формы, без ovSide и плиток. */
 
 /* Плитки KPI «Общей информации» (M9; M12.2 — общие для просмотра и правки):
@@ -156,37 +157,20 @@ function ovSec(k, i, l, body, cnt) {
         + ic('chev', 13) + '<span class="ovs-t">' + H(l) + '</span>' + (cnt != null ? '<b class="ovs-c mono">' + cnt + '</b>' : '') + '</button>'
         + (off ? '' : '<div class="ovs-b">' + body + '</div>') + '</div>'
 }
-/* Правая колонка Overview (M12.2): 7 сворачиваемых секций — жизненный цикл, связи,
-   дубликаты, данные по безопасности, данные по сети, агент, результаты действий.
-   o.link — ссылка на вкладку «Дубликаты» (только просмотр: у формы такой вкладки нет).
+/* Правая колонка Overview (M12.10): 3 сворачиваемые секции — данные по безопасности,
+   данные по сети, агент. Жизненный цикл, связи, дубликаты и результаты действий из
+   Overview убраны (ЖЦ-тег и кнопки статуса — в шапке карточки, M12.11); вкладки
+   «Связи» и «Дубликаты» остаются на своих табах.
    Данные — только из модели и cardCtx (c); чего в модели нет (МЭ, uptime, последний
    пользователь) — «—». «Последний ответ» агента — поле seen (DEVICE_PROV.lastSeen). */
-function ovSide(a, c, o) {
+function ovSide(a, c) {
     c = c || cardCtx(a);
-    o = o || {};
     const k = c.kpi
       , n = c.n
-      , relN = [a.bp, a.ok, a.is, a.net, c.sub === 'network_device' ? a.dev : null].filter(Boolean).length
-      , jobs = (S.jobs || []).filter(j => (j.targets || []).indexOf(a.id) > -1)
-      , tasks = (S.tasks || []).filter(t => c.sv.some(s => s.id === t.svc))
-      , acc = c.f.filter(x => S.acc[x.id]).length
       , macs = ovVals(a.macs)
       , dns = ovVals(a.dns)
-      , mask = n && n.cidr && n.cidr.indexOf('/') > -1 ? '/' + n.cidr.split('/')[1] : ''
-      , JST = {
-            done: ['ok', 'Завершено'],
-            partial: ['warn', 'Частично'],
-            running: ['info', 'Выполняется']
-        };
-    return ovSec('life', 'hist', 'Жизненный цикл', desc([
-        row('Создан', a.discoveredAt ? dmy(a.discoveredAt) : ovNo),
-        row('Обновлён', a.seen ? dt(a.seen) : ovNo, a.seen ? rel(a.seen) + ' назад' : ''),
-        row('Инвентаризация', a.invAt ? dmy(a.invAt) : ovNo)
-    ])) + ovSec('rel', 'link', 'Связи', desc(dRefRows(a)), relN || null)
-      + ovSec('dup', 'copy', 'Дубликаты', c.dup.length
-        ? desc(c.dup.map(x => row(DUPK[x.kind] || x.kind, ovMon(x.v)))) + (o.link ? '<div class="mg-top"><span class="lk" data-act="tab" data-id="dup" role="link" tabindex="0">Совпадения: ' + c.dup.length + '</span></div>' : '')
-        : '<span class="dim">Совпадений в реестре нет</span>', c.dup.length || null)
-      + ovSec('sec', 'shield', 'Данные по безопасности', desc([
+      , mask = n && n.cidr && n.cidr.indexOf('/') > -1 ? '/' + n.cidr.split('/')[1] : '';
+    return ovSec('sec', 'shield', 'Данные по безопасности', desc([
         row('Статус защиты', a.edr ? chip(CH.ok, 'Агент активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')),
         row('Межсетевой экран', ovNo),
         row('Uptime', ovNo),
@@ -208,25 +192,19 @@ function ovSide(a, c, o) {
         row('Порт агента', ovMon(a.cport)),
         row('Установлен', a.agentAt ? dmy(a.agentAt) : ovNo)
     ]))
-      + ovSec('act', 'task', 'Результаты действий', (jobs.length || tasks.length || acc)
-        ? desc(jobs.map(j => {
-            const s = JST[j.st] || ['info', j.st || '—'];
-            return row(j.id, chip(CH[s[0]], s[1]) + ' <span class="mono">+' + (j.found || 0) + '</span>', 'служб')
-        }).concat(tasks.length ? [row('Задач по узлу', '<span class="mono">' + tasks.length + '</span>', 'открытых: ' + tasks.filter(t => t.st !== 'closed').length)] : []).concat(acc ? [row('Принятых рисков', '<span class="mono">' + acc + '</span>')] : []))
-        : '<span class="dim">Заданий сбора, задач и принятых рисков по узлу нет</span>', (jobs.length + tasks.length) || null)
 }
 
 /* Вкладка «Общая информация» = Overview страницы устройства (M12.2): 3 колонки
    (актив | системные настройки + сбор данных | сворачиваемые секции) + плитки KPI (ovKpi).
    M12.3: левая колонка — только поля группы info (без унаследованного unit и без
-   role/hostOwn/strategic/suppEnd): состав задаёт DEVICE_FORM, вёрстка — схема (dCell) */
+   role/hostOwn/strategic/suppEnd): состав задаёт DEVICE_FORM, вёрстка — схема (dCell).
+   M12.10: группа info — 11 полей (lifecycle/loc/room/contract — в группе legacy,
+   только форма правки); ovSide — 3 секции (без ЖЦ, связей, дубликатов, результатов) */
 function ovTab(c) {
     const a = c.a
       , L = ovGroups(a, ['info'])
       , R = ovGroups(a, ['sys', 'collect']);
-    return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + R.map(ovBlock).join('') + '</div><div class="ovc">' + ovSide(a, c, {
-        link: true
-    }) + '</div></div>' + ovKpi(c)
+    return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + R.map(ovBlock).join('') + '</div><div class="ovc">' + ovSide(a, c) + '</div></div>' + ovKpi(c)
 }
 
 /* Вкладка «Конфигурация»: до M15 — только .al (таблицы ушли: порты — на svc в M4,

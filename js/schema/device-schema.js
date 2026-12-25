@@ -101,13 +101,25 @@ const DEVICE_TABS = [{
    В форме выводятся только поля этих групп и поля с f.form из вкладок DEVICE_TABS.
    M12.3: левая колонка — без role/hostOwn/strategic/suppEnd (в модели поля остались),
    «Системные настройки» — мультисписки FQDN / домен / IP / MAC / DNS (скаляры ip,
-   fqdn, domain в обзоре не выводятся: они производные от первых строк списков). */
+   fqdn, domain в обзоре не выводятся: они производные от первых строк списков).
+   M12.10: группа info — ровно 11 полей обзора (sub, crit, desc, org, ou, own, groups,
+   tags, internet, invno, kcd); lifecycle/loc/room/contract вынесены в отдельную
+   ov-группу legacy — в обзоре её нет (ovTab берёт только info/sys/collect), в форме
+   правки она выводится (dModalTabHTML рендерит все ov-группы кроме info). Поля
+   остаются в модели (DEVICE_FIELDS), миграции и нормализации. */
 const DEVICE_FORM = [{
     tab: 'ov',
     k: 'info',
     l: 'Информация об активе',
     i: 'server',
-    f: ['sub', 'lifecycle', 'crit', 'desc', 'org', 'ou', 'own', 'groups', 'tags', 'internet', 'invno', 'loc', 'room', 'contract', 'kcd']
+    f: ['sub', 'crit', 'desc', 'org', 'ou', 'own', 'groups', 'tags', 'internet', 'invno', 'kcd']
+}, {
+    /* M12.10: размещение и поддержка — только в форме правки, в обзоре не выводятся */
+    tab: 'ov',
+    k: 'legacy',
+    l: 'Размещение и поддержка',
+    i: 'hist',
+    f: ['lifecycle', 'loc', 'room', 'contract']
 }, {
     tab: 'ov',
     k: 'sys',
