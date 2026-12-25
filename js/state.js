@@ -77,13 +77,6 @@ const DSIM = {
                        состояние сессии, в localStorage не пишется */
                     atg: 'ALL',
                     ate: null,
-                    /* вкладка «Сети» (M8.3): поиск и фильтры сегмента/зоны — состояние сессии,
-                       в localStorage не пишется */
-                    netq: '',
-                    netf: {
-                        seg: 'ALL',
-                        z: 'ALL'
-                    },
                     lastErrors: [],
                     mvi: {},
                     nav: false,

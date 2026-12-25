@@ -292,10 +292,12 @@ function tlViews(cfg) {
         sz: 'sm'
     })) + '</div>'
 }
-/* Панель быстрого поиска со счётчиком «найдено / всего» */
-function tlSearch(cfg, n, total) {
-    const st = tlState(cfg.id);
-    return '<div class="pnl"><div class="fb"><div class="srch"><i>' + ic('search', 14) + '</i><input class="inp" id="tlq" data-list="' + cfg.id + '" placeholder="' + H(cfg.ph || 'Поиск…') + '" value="' + H(st.q) + '" aria-label="Быстрый поиск" autocomplete="off"></div><span class="dim mono" style="font-size:11px;margin-left:auto">' + n + ' / ' + total + '</span></div></div>'
+/* Панель быстрого поиска со счётчиком «найдено / всего».
+   bare = true — без внешней панели .pnl (для вкладок карточки, где .pnl уже есть) */
+function tlSearch(cfg, n, total, bare) {
+    const st = tlState(cfg.id)
+      , fb = '<div class="fb' + (bare ? '" style="padding:0 0 10px' : '') + '"><div class="srch"><i>' + ic('search', 14) + '</i><input class="inp" id="tlq" data-list="' + cfg.id + '" placeholder="' + H(cfg.ph || 'Поиск…') + '" value="' + H(st.q) + '" aria-label="Быстрый поиск" autocomplete="off"></div><span class="dim mono" style="font-size:11px;margin-left:auto">' + n + ' / ' + total + '</span></div>';
+    return bare ? fb : '<div class="pnl">' + fb + '</div>'
 }
 /* Полоса тегов активных фильтров: «Поле: Значение» + правка/удаление/сброс */
 function tlTags(cfg) {

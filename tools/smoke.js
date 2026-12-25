@@ -262,27 +262,50 @@ T('render: полный проход всех разделов и вкладок
 T('pAsset: вкладка «Сети» — таблица сетей устройства', function () {
     var a = S.assets.filter(x => devNets(x).length)[0] || S.assets[0],
         dn = devNets(a),
-        many = dn.length > 0;
+        many = dn.length > 0,
+        st = tlState('netcard'),
+        seg0 = many ? netSegId(dn[0]) : '',
+        h = ''
+      , hz = ''
+      , ht = ''
+      , hm = '';
     S.page = 'asset-detail';
     S.pid = a.id;
     S.tab = 'net';
-    var h = page()
-      , hz = '';
-    /* M8.3: запрос без совпадений → empty('Ничего не найдено'), состояние сессии S.netq */
+    h = page();
+    /* M8.4: фильтры вкладки — как в реестре активов (поиск #tlq + полоса тегов .tags,
+       состояние S.tl.netcard): запрос без совпадений → empty('Ничего не найдено'),
+       активный тег «Сегмент» → полоса .tags, модалка «Новый фильтр» — из TLC.netcard */
     if (many) {
-        S.netq = 'smoke-none-zzz';
+        st.q = 'smoke-none-zzz';
         hz = page();
-        S.netq = ''
+        st.q = '';
+        if (seg0) {
+            st.tags = [{
+                id: 'F1',
+                field: 'seg',
+                value: seg0
+            }];
+            ht = page();
+            st.tags = []
+        }
+        tlFilterOpen('netcard');
+        hm = modal();
+        S.modal = null
     }
     S.tab = 'ov';
     var okBar = has(h, 'data-act="net-add"') && has(h, 'data-tip="Создать сеть"')
         && !has(h, 'Сети устройства') && !has(h, 'Интерфейсы устройства') && !has(h, 'Другие устройства в обслуживаемых сетях')
         && !has(h, '>СЕТЬ<'),
-        okBody = many ? has(h, 'id="netq"') && has(h, 'id="netseg"') && has(h, 'id="netz"')
+        okBody = many ? has(h, 'id="tlq"') && has(h, 'data-act="tl-filter-open"') && has(h, 'data-tip="Добавить фильтр"')
+            && !has(h, 'id="netq"') && !has(h, 'id="netseg"') && !has(h, 'id="netz"')
             && has(h, '>' + dn.length + ' / ' + dn.length + '<')
+            && has(h, 'class="fx"') && has(h, 'class="ts mono"') && !has(h, 'первичная')
             && has(h, 'VLAN') && has(h, 'Сетевое оборудование') && !has(h, '>Шлюз<') && !has(h, '>Оборудование<')
             && has(h, 'data-act="net-edit"') && has(h, 'data-act="net-del"') && has(h, 'data-act="nt-unlink"')
-            && has(hz, 'Ничего не найдено') : has(h, 'Сеть не указана');
+            && has(hz, 'Ничего не найдено')
+            && (!seg0 || has(ht, 'class="tags"') && has(ht, 'Сегмент:'))
+            && has(hm, 'Новый фильтр') && has(hm, '>Зона<') : has(h, 'Сеть не указана');
     return okBar && okBody ? true : 'many=' + many + ' len=' + h.length + ' dn=' + dn.length
 });
 T('события: реестр сетей — создание, отвязка, удаление (сессия)', function () {

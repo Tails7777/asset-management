@@ -33,8 +33,9 @@ const LK = (kind, id, label, sub, plain) => {
 }
 ;
 const lf = (k, arr) => row(k, '<div class="lf">' + (arr.filter(Boolean).length ? arr.filter(Boolean).join('') : '<span class="dim">—</span>') + '</div>');
-function tbl(head, rows) {
-    return '<div class="tw"><table><thead><tr>' + head.map(h => '<th' + (h.w ? ' style="width:' + h.w + 'px"' : '') + '><span class="th">' + H(h.l) + (h.s ? B({
+/* cls — необязательный класс таблицы (напр. 'fx' — фиксированные ширины колонок, css/views.css) */
+function tbl(head, rows, cls) {
+    return '<div class="tw"><table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + head.map(h => '<th' + (h.w ? ' style="width:' + h.w + 'px"' : '') + '><span class="th">' + H(h.l) + (h.s ? B({
         act: 'sort',
         id: h.s,
         i: S.sort.k === h.s ? (S.sort.d > 0 ? 'sortA' : 'sortD') : 'sortD',
