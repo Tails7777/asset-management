@@ -98,19 +98,22 @@ const DEVICE_TABS = [{
    tab — вкладка формы (ov — «Общая информация», cfg/rel — вкладки карточки);
    k — ключ группы (для сплит-раскладки ov: info — левая колонка, sys + collect — правая);
    l — подпись группы, i — иконка заголовка, f — поля (ссылки на k из DEVICE_FIELDS).
-   В форме выводятся только поля этих групп и поля с f.form из вкладок DEVICE_TABS. */
+   В форме выводятся только поля этих групп и поля с f.form из вкладок DEVICE_TABS.
+   M12.3: левая колонка — без role/hostOwn/strategic/suppEnd (в модели поля остались),
+   «Системные настройки» — мультисписки FQDN / домен / IP / MAC / DNS (скаляры ip,
+   fqdn, domain в обзоре не выводятся: они производные от первых строк списков). */
 const DEVICE_FORM = [{
     tab: 'ov',
     k: 'info',
     l: 'Информация об активе',
     i: 'server',
-    f: ['sub', 'lifecycle', 'crit', 'desc', 'org', 'ou', 'own', 'hostOwn', 'role', 'groups', 'tags', 'strategic', 'internet', 'invno', 'loc', 'room', 'contract', 'suppEnd', 'kcd']
+    f: ['sub', 'lifecycle', 'crit', 'desc', 'org', 'ou', 'own', 'groups', 'tags', 'internet', 'invno', 'loc', 'room', 'contract', 'kcd']
 }, {
     tab: 'ov',
     k: 'sys',
     l: 'Системные настройки',
     i: 'net',
-    f: ['seen', 'fqdn', 'host', 'domain', 'os', 'osn', 'ip', 'ips', 'macs', 'dns']
+    f: ['seen', 'host', 'os', 'osn', 'fqdns', 'domains', 'ips', 'macs', 'dns']
 }, {
     tab: 'ov',
     k: 'collect',
@@ -147,7 +150,7 @@ const DEVICE_FIELDS = [
         k: 'fqdn',
         l: 'FQDN',
         sec: 'ident',
-        tab: 'ov',
+        tab: null,
         comp: 'text',
         view: 'text',
         form: 'fqdn',
@@ -158,12 +161,40 @@ const DEVICE_FIELDS = [
         k: 'domain',
         l: 'Домен',
         sec: 'ident',
-        tab: 'ov',
+        tab: null,
         comp: 'text',
         view: 'text',
         form: 'domain',
         auto: true,
         api: 'domain'
+    }, {
+        /* M12.3: FQDN и домены — настоящие списки [{v, s}] (как ips/macs/dns).
+           Скалярные fqdn/domain — производные: первое значение списка (dNorm) */
+        k: 'fqdns',
+        l: 'FQDN',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'val',
+        fmts: 'fqdn',
+        auto: true,
+        view: 'mv',
+        ph: 'host.corp.local',
+        tip: 'Полные доменные имена узла: строка — значение и источник. Первое значение — основное (поле FQDN)',
+        api: 'fqdns'
+    }, {
+        k: 'domains',
+        l: 'Домены',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'val',
+        fmts: 'domain',
+        auto: true,
+        view: 'mv',
+        ph: 'corp.local',
+        tip: 'Домены (зоны) узла: строка — значение и источник. Первое значение — основной домен',
+        api: 'domains'
     }, {
         k: 'sub',
         l: 'Тип устройства',

@@ -1379,6 +1379,11 @@ document.addEventListener('change', e => {
             return
         }
     }
+    /* M12.3: тег из поля ввода карточки (чипсы тегов вместо вкладок) */
+    if (el.dataset.mvnew) {
+        edMvTag(el);
+        return
+    }
     if (el.dataset.mv) {
         if (el.dataset.src)
             edMvSrc(el);

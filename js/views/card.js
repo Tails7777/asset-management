@@ -1,7 +1,7 @@
 /* ===== Efros AM · views: карточка устройства (конструктор критичности) =====
    Ячейки полей fcell/fgrid, инлайн-редактирование (edStart/edCommit/edCancel),
-   сегментированный КЦД (kcdUI), мультизначные поля вкладками слева (mvt)
-   с источником значения. Зависимости: constants.js, utils.js, state.js, ui.js. */
+   компактный сегментированный КЦД (kcdUI), мультизначные поля чипсами и строками
+   «значение + источник» (mvt). Зависимости: constants.js, utils.js, state.js, ui.js. */
 
 /* Режимы инлайн-редактирования строятся из схемы устройства (js/schema/device-schema.js,
    js/schema/render.js): t — текст, a — многострочный, n — число, d — дата,
@@ -79,48 +79,48 @@ const fgrid = arr => '<div class="fgrid">' + arr.filter(Boolean).join('') + '</d
 const boolCell = (a, k, l, tip) => '<div class="fc"><div class="fc-h"><span class="fk"' + (tip ? ' data-tip="' + H(tip) + '"' : '') + '>' + H(l) + '</span></div>'
     + '<div class="fv"><button type="button" class="sw' + (a[k] ? ' on' : '') + '" data-act="ed-bool" data-id="' + k + '" aria-pressed="' + !!a[k] + '">'
     + '<span class="swt"></span><span>' + (a[k] ? 'Да' : 'Нет') + '</span></button></div></div>';
-/* Конструктор КЦД: три требования (CR/IR/AR) по четыре уровня (X/L/M/H) */
+/* Конструктор КЦД (M12.3): компактные сегменты — строка на требование (CR/IR/AR),
+   кнопки X/L/M/H; полные подписи требований и уровней — в тултипах */
 function kcdUI(a) {
     const k = a.kcd || {};
-    return '<div class="kcd">' + KCDA.map(g => '<div class="kcd-r"><div class="kcd-l" data-tip="' + H(g.t) + '">' + H(g.l) + '</div>'
+    return '<div class="kcd">' + KCDA.map(g => '<div class="kcd-r"><div class="kcd-l" data-tip="' + H(g.l + ' — ' + g.t) + '">' + H(g.k.toUpperCase()) + '</div>'
         + '<div class="seg" role="group" aria-label="' + H(g.l) + '">'
-        + Object.keys(KCDL).map(v => '<button type="button" class="sg' + (k[g.k] === v ? ' on' : '') + '" data-act="ed-kcd" data-id="' + g.k + ':' + v + '" aria-pressed="' + (k[g.k] === v) + '">' + H(KCDL[v].l) + '</button>').join('')
+        + Object.keys(KCDL).map(v => '<button type="button" class="sg' + (k[g.k] === v ? ' on' : '') + '" data-act="ed-kcd" data-id="' + g.k + ':' + v + '" aria-pressed="' + (k[g.k] === v) + '" data-tip="' + H(KCDL[v].l) + '">' + H(v) + '</button>').join('')
         + '</div></div>').join('') + '</div>'
 }
-const kcdCell = a => '<div class="fc full"><div class="fc-h"><span class="fk" data-tip="КЦД: требования к конфиденциальности (CR), целостности (IR) и доступности (AR)">КЦД · конструктор определения критичности</span></div>' + kcdUI(a) + '</div>';
+const kcdCell = a => '<div class="fc full"><div class="fc-h"><span class="fk" data-tip="КЦД — конструктор определения критичности: требования к конфиденциальности (CR), целостности (IR) и доступности (AR)">КЦД</span></div>' + kcdUI(a) + '</div>';
 
-/* Мультизначное поле: вкладки значений слева внутри ячейки.
-   o.kind: val — значение + источник (IP/MAC/DNS), tag — свободный текст,
-   group — ссылка на группу из справочника S.grps */
+/* Мультизначное поле в карточке (M12.3): компактные чипсы и строки вместо вкладок.
+   o.kind: val — строка «значение + источник» (FQDN, домен, IP, MAC, DNS),
+   tag — чипсы тегов с «×» и полем ввода (data-mvnew), group — чипсы групп с «×»
+   и селектом добавления. Значение внешнего источника (mvLock) — только просмотр */
 function mvt(a, k, o) {
     const arr = a[k] || []
-      , n = arr.length
-      , i = clamp(S.mvi[k] | 0, 0, Math.max(0, n - 1))
-      , lab = x => o.kind === 'group' ? GRP(x) ? GRP(x).n : x : x && x.v != null ? x.v : x || ''
-      , src = x => o.kind === 'val' && x && x.s ? SRC[x.s] ? SRC[x.s].l : '' : ''
-      , tabs = arr.map((x, j) => '<button type="button" class="mv-b' + (j === i ? ' on' : '') + '" data-act="ed-mv" data-id="' + k + ':' + j + '" role="tab" aria-selected="' + (j === i) + '">'
-            + '<span>' + H(lab(x) || '—') + '</span>' + (src(x) ? '<i>' + H(src(x)) + '</i>' : '') + '</button>').join('')
-      , del = '<button type="button" class="ib gh sm" data-act="ed-mv-del" data-id="' + k + ':' + i + '" data-tip="Удалить значение" aria-label="Удалить значение">' + ic('x', 15) + '</button>'
-      , add = '<button type="button" class="mv-add" data-act="ed-mv-add" data-id="' + k + '">' + ic('plus', 12) + '<span>Добавить</span></button>';
-    let ctl = '';
-    if (o.kind === 'group') {
+      , kind = o.kind || mvKind(k)
+      , lab = x => kind === 'group' ? GRP(x) ? GRP(x).n : x : x && x.v != null ? x.v : x || ''
+      , del = (j, tip) => '<button type="button" class="ib gh xs" data-act="ed-mv-del" data-id="' + k + ':' + j + '" data-tip="' + H(tip) + '" aria-label="' + H(tip) + '">' + ic('x', 13) + '</button>'
+      , none = '<span class="dim">не задано</span>';
+    if (kind === 'group') {
         const free = S.grps.filter(g => !arr.includes(g.id));
-        ctl = '<select class="inp" data-mv="' + k + '" data-i="' + i + '" aria-label="' + H(o.l) + '"' + (free.length ? '' : ' disabled') + '>'
-            + opt('', free.length ? 'Добавить группу…' : 'Все группы добавлены', '') + free.map(g => opt(g.id, g.n, '')).join('') + '</select>'
-            + (n ? del : '')
-    } else if (o.kind === 'val') {
-        /* M11.1: значение из внешнего источника — только просмотр (без удаления и смены источника) */
-        const cur = arr[i] || {
-            v: '',
-            s: 'manual'
-        }
-          , lock = n ? mvLock(k, cur) : false
-          , why = lock ? 'Заполнено автоматически: ' + ((SRC[cur.s] || {}).l || cur.s) : '';
-        ctl = (n ? '<input class="inp" data-mv="' + k + '" data-i="' + i + '" value="' + H(cur.v) + '" placeholder="' + H(o.ph || '') + '" aria-label="' + H(o.l) + '" autocomplete="off"' + (lock ? ' readonly data-tip="' + H(why) + '"' : '') + '>'
-                + (lock ? '' : '<select class="inp mv-src" data-mv="' + k + '" data-src="1" data-i="' + i + '" aria-label="Источник значения">' + Object.keys(SRC).map(x => opt(x, SRC[x].l, cur.s)).join('') + '</select>' + del) : '') + add
-    } else
-        ctl = (n ? '<input class="inp" data-mv="' + k + '" data-i="' + i + '" value="' + H(arr[i] || '') + '" placeholder="' + H(o.ph || '') + '" aria-label="' + H(o.l) + '" autocomplete="off">' + del : '') + add;
-    return '<div class="mvt">' + (n ? '<div class="mv-t" role="tablist" aria-label="' + H(o.l) + '">' + tabs + '</div>' : '') + '<div class="mv-c">' + ctl + '</div></div>'
+        return '<div class="mvc">' + (arr.length ? arr.map((x, j) => '<span class="tag"><b>' + H(lab(x)) + '</b>' + del(j, 'Убрать группу из устройства') + '</span>').join('') : none)
+            + '<select class="inp mv-new" data-mv="' + k + '" aria-label="' + H(o.l) + '"' + (free.length ? '' : ' disabled') + '>'
+            + opt('', free.length ? 'Добавить группу…' : 'Все группы добавлены', '') + free.map(g => opt(g.id, g.n, '')).join('') + '</select></div>'
+    }
+    if (kind === 'tag')
+        return '<div class="mvc">' + (arr.length ? arr.map((x, j) => '<span class="tag"><b>' + H(x) + '</b>' + del(j, 'Удалить тег') + '</span>').join('') : none)
+            + '<input class="inp mv-new" data-mvnew="' + k + '" placeholder="' + H(o.ph || 'Новый тег') + '" aria-label="' + H(o.l) + '" autocomplete="off"></div>';
+    /* kind === 'val' */
+    return '<div class="mvl">' + arr.map((x, j) => {
+        const lock = mvLock(k, x)
+          , why = lock ? 'Заполнено автоматически: ' + ((SRC[x.s] || {}).l || x.s) : ''
+          , sc = SRC[x && x.s] || SRC.manual;
+        return '<div class="mv-c">'
+            + '<input class="inp" data-mv="' + k + '" data-i="' + j + '" value="' + H(lab(x)) + '" placeholder="' + H(o.ph || '') + '" aria-label="' + H(o.l) + '" autocomplete="off"' + (lock ? ' readonly data-tip="' + H(why) + '"' : '') + '>'
+            + (lock ? chip(sc.c, sc.l, 'lock')
+                : '<select class="inp mv-src" data-mv="' + k + '" data-src="1" data-i="' + j + '" aria-label="Источник значения">' + Object.keys(SRC).map(y => opt(y, SRC[y].l, x && x.s ? x.s : 'manual')).join('') + '</select>' + del(j, 'Удалить значение'))
+            + '</div>'
+    }).join('')
+    + '<button type="button" class="mv-add" data-act="ed-mv-add" data-id="' + k + '">' + ic('plus', 12) + '<span>Добавить</span></button></div>'
 }
 /* Ячейка мультизначного поля */
 const mvCell = (a, k, o) => '<div class="fc"><div class="fc-h"><span class="fk"' + (o.tip ? ' data-tip="' + H(o.tip) + '"' : '') + '>' + H(o.l) + '</span></div>' + mvt(a, k, o) + '</div>';
@@ -458,15 +458,27 @@ function mvCheck(k, v) {
     const err = dCheckMv(k, v);
     return err === 'значение не заполнено' ? '' : err
 }
-/* Фокус на поле значения мультизначного поля (вкладка выбрана) */
-function focusMv(k) {
-    const x = document.querySelector('input[data-mv="' + k + '"]');
+/* Фокус на поле значения мультизначного поля (строка i списка; M12.3) */
+function focusMv(k, i) {
+    const x = document.querySelector('input[data-mv="' + k + '"][data-i="' + (i == null ? 0 : i) + '"]') || document.querySelector('input[data-mv="' + k + '"]');
     if (!x)
         return;
     x.focus();
     try {
         x.select()
     } catch (e) {}
+}
+/* Скалярные «основные» значения, производные от первой строки списка (M12.3):
+   ip ← ips[0], fqdn ← fqdns[0], domain ← domains[0] (как в dNorm) */
+function mvSync(a, k) {
+    const arr = a[k] || []
+      , v = arr.length && arr[0] ? String(arr[0].v == null ? '' : arr[0].v) : '';
+    if (k === 'ips' && v)
+        a.ip = v;
+    if (k === 'fqdns')
+        a.fqdn = v;
+    if (k === 'domains')
+        a.domain = v
 }
 function edMvSel(id) {
     const p = String(id).split(':');
@@ -486,7 +498,7 @@ function edMvAdd(k) {
     S.mvi[k] = arr.length - 1;
     save();
     main();
-    focusMv(k)
+    focusMv(k, arr.length - 1)
 }
 function edMvDel(id) {
     const a = A(S.pid)
@@ -505,11 +517,32 @@ function edMvDel(id) {
     }
     snap();
     arr.splice(i, 1);
+    mvSync(a, k);
     if ((S.mvi[k] | 0) >= arr.length)
         S.mvi[k] = Math.max(0, arr.length - 1);
     save();
     main();
     toast('Удалено', mvKind(k) === 'group' ? 'Группа убрана из устройства' : mvKind(k) === 'tag' ? 'Тег удалён' : 'Значение удалено', 's')
+}
+/* Добавление тега из поля ввода карточки (data-mvnew, M12.3): чипсы вместо вкладок */
+function edMvTag(el) {
+    const a = A(S.pid)
+      , k = el.dataset.mvnew
+      , v = String(el.value == null ? '' : el.value).trim();
+    if (!a || !k || !v)
+        return;
+    const arr = mvArr(a, k);
+    if (arr.some(x => String(x).toLowerCase() === v.toLowerCase())) {
+        toast('Тег уже есть', v, 'w');
+        el.value = '';
+        return
+    }
+    snap();
+    arr.push(v);
+    S.mvi[k] = arr.length - 1;
+    save();
+    main();
+    toast('Сохранено', 'Теги устройства', 's')
 }
 function edMvPick(el) {
     const a = A(S.pid)
@@ -594,8 +627,7 @@ function edMvCommit(el) {
     snap();
     cur.v = v;
     arr[i] = cur;
-    if (i === 0 && k === 'ips')
-        a.ip = v;
+    mvSync(a, k);
     save();
     main();
     toast('Сохранено', k.toUpperCase(), 's')

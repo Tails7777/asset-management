@@ -741,6 +741,130 @@ T('M11.1: ручной ввод → src «вручную», затем поле 
         u2: u2.errors
     })
 });
+/* ===== M12.3: обзор карточки — левая колонка, чипсы «Группы»/«Теги», компактный КЦД, списки ===== */
+T('M12.3: dNorm переносит legacy fqdn/domain в списки', function () {
+    var a = dNorm({
+        host: 'smoke-m123-01.corp.local',
+        fqdn: 'smoke-m123-01.corp.local',
+        domain: 'corp.local',
+        src: 'agent'
+    });
+    var ok = Array.isArray(a.fqdns) && a.fqdns.length === 1 && a.fqdns[0].v === 'smoke-m123-01.corp.local' && a.fqdns[0].s === 'agent'
+        && Array.isArray(a.domains) && a.domains.length === 1 && a.domains[0].v === 'corp.local' && a.domains[0].s === 'agent'
+        && a.fqdn === 'smoke-m123-01.corp.local' && a.domain === 'corp.local'
+        && dCheckMv('fqdns', 'host.corp.local') === '' && dCheckMv('domains', 'corp.local') === ''
+        && dCheckMv('fqdns', 'не домен') !== '';
+    return ok ? true : JSON.stringify({
+        fqdns: a.fqdns,
+        domains: a.domains,
+        fqdn: a.fqdn,
+        domain: a.domain
+    })
+});
+T('M12.3: обзор — левая колонка без скрытых полей и unit', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-m123-02.corp.local',
+        ip: '10.98.0.2',
+        src: 'manual'
+    });
+    if (!res.ok)
+        return 'create: ' + JSON.stringify(res.errors);
+    var a = res.device
+      , h = dForm('ov', a)
+      , hid = ['role', 'hostOwn', 'strategic', 'suppEnd'].filter(function (k) {
+            return has(h, 'data-id="' + k + '"')
+        });
+    var ok = !hid.length && !has(h, 'Подразделение (наименование)') && has(h, 'data-id="loc"');
+    DeviceRepo.remove(a.id);
+    return ok ? true : JSON.stringify({
+        hid: hid,
+        unit: has(h, 'Подразделение (наименование)')
+    })
+});
+T('M12.3: «Группы» и «Теги» — чипсы с «×» и добавлением', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-m123-03.corp.local',
+        ip: '10.98.0.3',
+        src: 'manual',
+        groups: [S.grps[0].id],
+        tags: ['ПРОД', 'СКУД']
+    });
+    if (!res.ok)
+        return 'create: ' + JSON.stringify(res.errors);
+    var a = res.device
+      , hg = dCell(a, dField('groups'))
+      , ht = dCell(a, dField('tags'))
+      , ok = has(hg, 'class="mvc"') && has(hg, 'class="tag"') && has(hg, 'data-mv="groups"') && has(hg, 'data-act="ed-mv-del" data-id="groups:0"')
+        && has(ht, 'class="tag"') && has(ht, 'ПРОД') && has(ht, 'data-mvnew="tags"') && has(ht, 'data-act="ed-mv-del" data-id="tags:1"');
+    DeviceRepo.remove(a.id);
+    return ok ? true : JSON.stringify({
+        g: hg.slice(0, 240),
+        t: ht.slice(0, 320)
+    })
+});
+T('M12.3: КЦД — компактные сегменты X/L/M/H', function () {
+    var h = kcdUI(S.assets[0])
+      , ok = has(h, 'data-act="ed-kcd" data-id="cr:X"') && has(h, '>X</button>') && has(h, 'data-tip="Не определено (X)"')
+        && !has(h, 'Не определено (X)</button>') && has(h, 'class="kcd-l" data-tip="Требования к конфиденциальности (CR)');
+    return ok ? true : h.slice(0, 320)
+});
+T('M12.3: системные списки FQDN/домен/IP/MAC/DNS в обзоре', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-m123-04.corp.local',
+        ip: '10.98.0.4',
+        src: 'manual'
+    });
+    if (!res.ok)
+        return 'create: ' + JSON.stringify(res.errors);
+    var a = res.device
+      , h = dForm('ov', a)
+      , keys = ['fqdns', 'domains', 'ips', 'macs', 'dns']
+      , miss = keys.filter(function (k) {
+            return !has(h, 'ed-mv-add" data-id="' + k + '"')
+        });
+    var ok = !miss.length && has(h, 'class="mvl"') && has(h, 'data-mv="fqdns" data-i="0"') && has(h, 'data-mv="domains" data-i="0"') && !has(h, 'data-id="ip"');
+    DeviceRepo.remove(a.id);
+    return ok ? true : JSON.stringify({
+        miss: miss,
+        head: h.slice(0, 200)
+    })
+});
+T('M12.3: правка списка синхронизирует скаляр и теги', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-m123-05.corp.local',
+        ip: '10.98.0.5',
+        src: 'manual'
+    });
+    if (!res.ok)
+        return 'create: ' + JSON.stringify(res.errors);
+    var a = res.device;
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    edMvCommit({
+        dataset: {
+            mv: 'fqdns',
+            i: '0'
+        },
+        value: 'smoke-m123-05a.corp.local'
+    });
+    var ok1 = a.fqdn === 'smoke-m123-05a.corp.local';
+    edMvDel('domains:0');
+    var ok2 = a.domains.length === 0 && a.domain === '';
+    edMvTag({
+        dataset: {
+            mvnew: 'tags'
+        },
+        value: 'ЯДРО'
+    });
+    var ok3 = a.tags.indexOf('ЯДРО') > -1;
+    DeviceRepo.remove(a.id);
+    return ok1 && ok2 && ok3 ? true : JSON.stringify({
+        fqdn: a.fqdn,
+        domains: a.domains,
+        domain: a.domain,
+        tags: a.tags
+    })
+});
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');
     if (pre)

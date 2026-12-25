@@ -218,14 +218,12 @@ function ovSide(a, c, o) {
 
 /* Вкладка «Общая информация» = Overview страницы устройства (M12.2): 3 колонки
    (актив | системные настройки + сбор данных | сворачиваемые секции) + плитки KPI (ovKpi).
-   Унаследованное поле unit (tab: null) показывается в левой колонке, если задано */
+   M12.3: левая колонка — только поля группы info (без унаследованного unit и без
+   role/hostOwn/strategic/suppEnd): состав задаёт DEVICE_FORM, вёрстка — схема (dCell) */
 function ovTab(c) {
     const a = c.a
       , L = ovGroups(a, ['info'])
-      , R = ovGroups(a, ['sys', 'collect'])
-      , u = dField('unit');
-    if (u && a.unit && L.length)
-        L[0].cells.push(dCell(a, u));
+      , R = ovGroups(a, ['sys', 'collect']);
     return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + R.map(ovBlock).join('') + '</div><div class="ovc">' + ovSide(a, c, {
         link: true
     }) + '</div></div>' + ovKpi(c)

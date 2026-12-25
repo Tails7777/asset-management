@@ -144,6 +144,20 @@ function dNorm(a) {
     a.dns = mv(a.dns);
     if (!a.ip && a.ips.length)
         a.ip = a.ips[0].v;
+    /* FQDN и домены (M12.3): канон — списки [{v, s}], как ips/macs/dns.
+       Legacy-скаляры fqdn/domain переносятся в списки (источник — источник данных
+       записи, иначе «вручную»); сами скаляры — производные от первого значения */
+    const msrc = a.src && SRC[a.src] ? a.src : 'manual';
+    a.fqdns = mv(a.fqdns && a.fqdns.length ? a.fqdns : a.fqdn ? [{
+        v: a.fqdn,
+        s: msrc
+    }] : []);
+    a.domains = mv(a.domains && a.domains.length ? a.domains : a.domain ? [{
+        v: a.domain,
+        s: msrc
+    }] : []);
+    a.fqdn = a.fqdns.length ? a.fqdns[0].v : host;
+    a.domain = a.domains.length ? a.domains[0].v : '';
     return a
 }
 /* Прежнее имя нормализации (используется в state.js и events.js) */
@@ -326,7 +340,7 @@ function dCheckMv(k, v) {
         return vIp4(s) || vIp6(s) ? '' : 'ожидается IPv4 или IPv6';
     if (f.fmts === 'mac')
         return vMac(s) ? '' : 'формат AA:BB:CC:DD:EE:FF';
-    if (f.fmts === 'dns')
+    if (f.fmts === 'dns' || f.fmts === 'fqdn' || f.fmts === 'domain')
         return vRx.dns.test(s) ? '' : 'ожидается доменное имя';
     return ''
 }

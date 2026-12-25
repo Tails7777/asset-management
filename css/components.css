@@ -1300,13 +1300,16 @@ table.tbl thead th .th {
 
 .kcd-r {
                 display: flex;
-                flex-direction: column;
-                gap: 4px
+                flex-direction: row;
+                align-items: center;
+                gap: 8px
             }
 
 .kcd-l {
+                min-width: 24px;
                 font-size: 11px;
                 font-weight: 700;
+                letter-spacing: .02em;
                 color: var(--label)
             }
 
@@ -1339,65 +1342,41 @@ table.tbl thead th .th {
                 color: var(--indigo-hi)
             }
 
-/* Мультизначные поля: вкладки значений слева, значение и источник справа */
-.mvt {
+/* Мультизначные поля (M12.3): чипсы групп/тегов и строки «значение + источник» */
+.mvl {
                 display: flex;
-                align-items: flex-start;
-                gap: 8px;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
                 min-width: 0
             }
 
-.mv-t {
+.mvl .mv-add {
+                align-self: flex-start
+            }
+
+.mvc {
                 display: flex;
-                flex-direction: column;
-                gap: 2px;
-                flex: none;
-                max-width: 48%;
-                max-height: 128px;
-                overflow: auto
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                min-width: 0
             }
 
-.mv-b {
-                display: flex;
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 1px;
-                max-width: 100%;
-                padding: 5px 8px;
-                border: 1px solid var(--line);
-                border-radius: var(--r-chip);
-                background: var(--surface2);
-                color: var(--txt2);
-                font: 600 11.5px/1.25 var(--mono);
-                text-align: left;
-                cursor: pointer;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                transition: background var(--dur) ease-out, color var(--dur) ease-out, border-color var(--dur) ease-out
+.mvc .tag {
+                padding-right: 3px
             }
 
-.mv-b:hover {
-                color: var(--txt);
-                border-color: var(--line2)
+.mvc .tag .ib {
+                border: none;
+                background: none
             }
 
-.mv-b.on {
-                background: var(--btn-soft);
-                border-color: var(--accent-line);
-                color: var(--txt)
-            }
-
-.mv-b i {
-                font-style: normal;
-                font-family: var(--sans);
-                font-size: 11px;
-                font-weight: 600;
-                color: var(--label)
-            }
-
-.mv-b.on i {
-                color: var(--indigo-hi)
+.mvc .mv-new {
+                flex: 1 1 132px;
+                min-width: 110px;
+                height: 28px;
+                font-size: 11.5px
             }
 
 .mv-c {
