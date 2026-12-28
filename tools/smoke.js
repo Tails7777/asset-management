@@ -15,6 +15,16 @@ window.onerror = function (m, s, l) {
 function has(s, sub) {
     return String(s).indexOf(sub) > -1
 }
+/* Клик по действию (M12.14a): кнопка с data-act/data-id в body — дальше общий обработчик */
+function clickAct(act, id) {
+    var b = document.createElement('button');
+    b.setAttribute('data-act', act);
+    if (id)
+        b.setAttribute('data-id', id);
+    document.body.appendChild(b);
+    b.click();
+    b.remove()
+}
 T('schema loaded', function () {
     return typeof DEVICE_SCHEMA_VERSION === 'number' && DEVICE_FIELDS.length > 20 && DEVICE_SECTIONS.length > 2
 });
@@ -253,7 +263,7 @@ T('pDevForm: страница правки устройства', function () {
     var h = page();
     S.form = null;
     S.amode = 'view';
-    return has(h, 'asset-save') && has(h, 'data-act="dclose"') && !has(h, 'data-f="own"') && has(h, 'data-ms="groups"') && has(h, 'data-act="mtab"') && !has(h, 'mlg') ? true : 'len ' + h.length
+    return has(h, 'asset-save') && has(h, 'data-act="dclose"') && !has(h, 'data-f="own"') && has(h, 'data-ms="groups"') && !has(h, 'data-act="mtab"') && !has(h, 'mlg') ? true : 'len ' + h.length
 });
 T('pDevForm: новое устройство', function () {
     S.page = 'asset-detail';
@@ -313,7 +323,8 @@ T('M12.1: hash-маршрутизация устройства', function () {
     var h4 = hashOf();
     var ok = p1 && p1.page === 'assets' && p2 && p2.page === 'asset-detail' && p2.pid === a.id && p2.amode === 'view'
         && p3 && p3.amode === 'edit' && p4 && p4.amode === 'new' && p4.pid === null && bad === null
-        && h1 === '#/device/' + a.id + '/edit' && h2 === '#/device/new' && h3 === '#/devices' && h4 === '#/device/' + a.id;
+        /* M12.14a: правка идёт на месте — адрес правки равен адресу просмотра */
+        && h1 === '#/device/' + a.id && h2 === '#/device/new' && h3 === '#/devices' && h4 === '#/device/' + a.id;
     /* переход edit → карточка: go() сбрасывает черновик и режим */
     S.amode = 'edit';
     S.tab = 'ov';
@@ -1097,14 +1108,14 @@ T('M12.10: размещение и поддержка — в модели и ф�
         missE: missE
     })
 });
-T('M12.10: правая колонка обзора — 3 секции', function () {
+T('M12.10: правая колонка обзора — 2 секции (M12.14a)', function () {
     var a = S.assets[0]
       , h = ovSide(a, cardCtx(a))
       , gone = ['Жизненный цикл', 'Связи', 'Дубликаты', 'Результаты действий'].filter(function (l) {
             return has(h, l)
         })
       , secs = (h.match(/ovs-h/g) || []).length;
-    return !gone.length && secs === 3 && has(h, 'Данные по безопасности') && has(h, 'Данные по сети') && has(h, 'Агент')
+    return !gone.length && secs === 2 && has(h, 'Средства безопасности') && !has(h, 'Данные по сети') && has(h, 'Агент')
         ? true : JSON.stringify({
             gone: gone,
             secs: secs
@@ -1119,7 +1130,7 @@ T('M12.10: страница устройства — без скрытых по�
       , gone = ['Жизненный цикл', 'Расположение', 'Помещение', 'Контракт на поддержку', 'Результаты действий'].filter(function (l) {
             return has(h, l)
         });
-    return !gone.length && has(h, 'Данные по безопасности') && has(h, 'class="mvc"') && has(h, 'Критических CVE')
+    return !gone.length && has(h, 'Средства безопасности') && has(h, 'class="mvc"') && has(h, 'Критических CVE')
         ? true : JSON.stringify({
             gone: gone
         })
@@ -1230,6 +1241,90 @@ T('M12.13: «Последнее обновление» (дата + источн�
         up: up,
         sc: sc.l,
         head: h.slice(0, 260)
+    })
+});
+/* ===== M12.14a: правка на месте (in-place), чистый Overview, перечень средств безопасности ===== */
+T('M12.14a: «Изменить» — правка на месте, адрес не меняется', function () {
+    var a = S.assets[0];
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    S.tab = 'ov';
+    S.form = null;
+    var hv = hashOf();
+    clickAct('edit-asset', a.id);
+    var ok = S.amode === 'edit' && !!S.form && S.form.id === a.id && hashOf() === hv && hv === '#/device/' + a.id;
+    clickAct('dclose');
+    var ok2 = S.amode === 'view' && S.form === null && S.pid === a.id && hashOf() === hv;
+    return ok && ok2 ? true : JSON.stringify({
+        amode: S.amode,
+        hash: hashOf(),
+        hv: hv,
+        form: !!S.form
+    })
+});
+T('M12.14a: вкладка «Связи» скрыта в форме, поля связей на месте', function () {
+    var a = S.assets[0]
+      , v = Object.assign({}, a)
+      , tl = dModalTabs(v).map(function (t) {
+            return t.k
+        })
+      , he = dModalForm(v, {
+            edit: true,
+            tab: 'ov'
+        })
+      , hn = dModalForm(v, {
+            edit: false
+        })
+      , keys = ['bp', 'ok', 'is', 'net', 'dev']
+      , missE = keys.filter(function (k) {
+            return !has(he, 'data-f="' + k + '"')
+        })
+      , missN = keys.filter(function (k) {
+            return !has(hn, 'data-f="' + k + '"')
+        });
+    return tl.indexOf('rel') < 0 && tl.indexOf('ov') > -1 && !missE.length && !missN.length
+        && !has(he, 'data-act="mtab"') && has(he, 'Связи и положение в модели КИИ')
+        ? true : JSON.stringify({
+            tabs: tl,
+            missE: missE,
+            missN: missN,
+            mtab: has(he, 'data-act="mtab"')
+        })
+});
+T('M12.14a: перечень средств безопасности — 5 строк', function () {
+    var a = S.assets[0]
+      , h = ovSide(a, cardCtx(a))
+      , p = h.split('Средства безопасности')[1] || ''
+      , need = ['EDR', 'Агент', 'Антивирус', 'SIEM', 'Сканер уязвимостей']
+      , miss = need.filter(function (l) {
+            return !has(p, '<div class="dk">' + l + '</div>')
+        });
+    return !miss.length && (has(p, 'Активен') || has(p, 'Не покрыт')) && has(p, 'нет данных')
+        ? true : JSON.stringify({
+            miss: miss
+        })
+});
+T('M12.14a: Overview — без «Данных по сети» и счётчиков секции', function () {
+    var a = S.assets[0]
+      , h = ovSide(a, cardCtx(a))
+      , gone = ['Данные по сети', 'Межсетевой экран', 'Uptime', 'Последний пользователь', 'Провалено проверок', 'Открытых нарушений', 'Статус защиты'].filter(function (l) {
+            return has(h, l)
+        });
+    return !gone.length && has(h, 'Средства безопасности') ? true : JSON.stringify({
+        gone: gone
+    })
+});
+T('M12.14a: карточка-просмотр — без disabled-инпутов (H)', function () {
+    var a = S.assets[0];
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    S.tab = 'ov';
+    var h = page()
+      , ok = !has(h, ' disabled') && has(h, 'Критических CVE') && has(h, 'Средства безопасности') && !has(h, 'Данные по сети');
+    return ok ? true : JSON.stringify({
+        dis: has(h, ' disabled')
     })
 });
 document.addEventListener('DOMContentLoaded', function () {

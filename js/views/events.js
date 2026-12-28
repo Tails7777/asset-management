@@ -572,7 +572,8 @@ document.addEventListener('click', e => {
         break;
     case 'edit-asset':
         {
-            /* M12.1: правка — страница устройства (#/device/<id>/edit), черновик — S.form */
+            /* M12.14a: правка — на месте (in-place): адрес остаётся #/device/<id>, шаг истории
+               не создаётся (hashSync(false)); режим — S.amode = 'edit', черновик — S.form */
             const a = A(id);
             if (!a)
                 break;
@@ -582,7 +583,17 @@ document.addEventListener('click', e => {
                 v: Object.assign({}, a)
             };
             S.ed = null;
-            go('asset-detail', a.id, 'edit');
+            S.page = 'asset-detail';
+            S.pid = a.id;
+            S.amode = 'edit';
+            S.tab = 'ov';
+            S.gq = '';
+            S.nav = false;
+            S.res = false;
+            S.sel = [];
+            closeRel();
+            render();
+            hashSync(false);
             break
         }
     case 'dclose':

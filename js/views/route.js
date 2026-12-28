@@ -1,5 +1,7 @@
-/* ===== Efros AM · views: hash-маршрутизация (M12.1) =====
-   Адреса: #/devices, #/device/new, #/device/<id>, #/device/<id>/edit, #/<page>.
+/* ===== Efros AM · views: hash-маршрутизация (M12.1; правка на месте — M12.14a) =====
+   Адреса: #/devices, #/device/new, #/device/<id>, #/<page>. Правка устройства идёт на
+   месте, в том же адресе #/device/<id> (режим — S.amode, шаг истории не создаётся);
+   легаси-адрес #/device/<id>/edit по-прежнему принимается hashParse.
    Состояние маршрута — S.page / S.pid / S.amode (js/state.js); переходы — go()/back()
    (js/views/nav.js). Адрес пишется hashSync() (переход = шаг истории), читается
    hashApply() по hashchange/popstate (F5, «Назад»/«Вперёд»). Черновик формы (S.form)
@@ -14,7 +16,8 @@ function hashOf() {
             return '#/device/new';
         if (!S.pid)
             return '#/devices';
-        return '#/device/' + encodeURIComponent(S.pid) + (S.amode === 'edit' ? '/edit' : '')
+        /* M12.14a: правка — тот же адрес, что и просмотр (in-place, режим в S.amode) */
+        return '#/device/' + encodeURIComponent(S.pid)
     }
     if (S.page === 'assets')
         return '#/devices';

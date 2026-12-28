@@ -147,6 +147,7 @@ const ovBlock = g => '<div class="ovb"><div class="sect">' + ic(g.i || 'list', 1
 /* Значения мультизначного поля ([{v, s}] или строки) → массив строк; пусто → «—» */
 const ovVals = v => (Array.isArray(v) ? v : []).map(x => x && typeof x === 'object' ? x.v : x).filter(Boolean)
   , ovNo = '<span class="dim">—</span>'
+  , ovNd = '<span class="dim">нет данных</span>'
   , ovMon = v => v ? '<span class="mono">' + H(v) + '</span>' : ovNo;
 /* Сворачиваемая секция правой колонки Overview: заголовок — button (data-act="dcol",
    aria-expanded, data-tip/aria-label), тело .ovs-b; свёрнутое состояние — S.dcol[k] */
@@ -157,34 +158,22 @@ function ovSec(k, i, l, body, cnt) {
         + ic('chev', 13) + '<span class="ovs-t">' + H(l) + '</span>' + (cnt != null ? '<b class="ovs-c mono">' + cnt + '</b>' : '') + '</button>'
         + (off ? '' : '<div class="ovs-b">' + body + '</div>') + '</div>'
 }
-/* Правая колонка Overview (M12.10): 3 сворачиваемые секции — данные по безопасности,
-   данные по сети, агент. Жизненный цикл, связи, дубликаты и результаты действий из
-   Overview убраны (ЖЦ-тег и кнопки статуса — в шапке карточки, M12.11); вкладки
-   «Связи» и «Дубликаты» остаются на своих табах.
-   Данные — только из модели и cardCtx (c); чего в модели нет (МЭ, uptime, последний
-   пользователь) — «—». «Последний ответ» агента — поле seen (DEVICE_PROV.lastSeen). */
+/* Правая колонка Overview (M12.10; M12.14a — чистый Overview): 2 сворачиваемые секции —
+   средства безопасности (перечень: EDR, агент, антивирус, SIEM, сканер уязвимостей) и агент.
+   «Данные по сети» (IP/MAC/маска/шлюз/DNS — они в полях карточки), ЖЦ, связи, дубликаты,
+   результаты действий и счётчики KPI из Overview убраны (счётчики — в плитках ovKpi);
+   вкладки «Связи» и «Дубликаты» остаются на своих табах.
+   Данные — только из модели и cardCtx (c); чего в модели нет (антивирус, SIEM, сканер) —
+   «нет данных». «Последний ответ» агента — поле seen (DEVICE_PROV.lastSeen). */
 function ovSide(a, c) {
     c = c || cardCtx(a);
-    const k = c.kpi
-      , n = c.n
-      , macs = ovVals(a.macs)
-      , dns = ovVals(a.dns)
-      , mask = n && n.cidr && n.cidr.indexOf('/') > -1 ? '/' + n.cidr.split('/')[1] : '';
-    return ovSec('sec', 'shield', 'Данные по безопасности', desc([
-        row('Статус защиты', a.edr ? chip(CH.ok, 'Агент активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')),
-        row('Межсетевой экран', ovNo),
-        row('Uptime', ovNo),
-        row('Последний пользователь', ovNo),
-        row('Провалено проверок', '<span class="mono">' + k.fail + '</span>', 'из ' + c.chk.length),
-        row('Открытых нарушений', '<span class="mono">' + k.fnd + '</span>')
-    ]), k.fail || null)
-      + ovSec('net', 'net', 'Данные по сети', desc([
-        row('IPv4', ovMon(a.ip)),
-        row('MAC', macs.length ? ovMon(macs.slice(0, 2).join(', ')) : ovNo, macs.length > 2 ? 'ещё ' + (macs.length - 2) : ''),
-        row('Маска', ovMon(mask)),
-        row('Шлюз', n && n.gw ? relVal('dev', [n.gw]) : ovNo),
-        row('DNS', dns.length ? ovMon(dns.join(', ')) : ovNo)
-    ]), c.nets.length || null)
+    return ovSec('sec', 'shield', 'Средства безопасности', desc([
+        row('EDR', a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')),
+        row('Агент', a.agent ? ovMon(a.agent) : ovNd),
+        row('Антивирус', ovNd),
+        row('SIEM', ovNd),
+        row('Сканер уязвимостей', ovNd)
+    ]))
       + ovSec('agent', 'radar', 'Агент', desc([
         row('Статус', a.edr ? chip(CH.ok, 'Активен', 'check') : ovNo),
         row('Версия / сбор', ovMon(a.agent)),
