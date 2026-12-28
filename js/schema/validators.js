@@ -65,6 +65,9 @@ function dNorm(a) {
     if (!a)
         return a;
     const host = String(a.host || '')
+      /* M12.16: исходные скаляры ОС — до значений по умолчанию (для переноса в список oses) */
+      , osRaw = a.os
+      , osnRaw = a.osn
       , def = {
         desc: '',
         org: '',
@@ -158,6 +161,34 @@ function dNorm(a) {
     }] : []);
     a.fqdn = a.fqdns.length ? a.fqdns[0].v : host;
     a.domain = a.domains.length ? a.domains[0].v : '';
+    /* ОС узла (M12.16): канон — список [{v: {platform, version}, s}], как fqdns.
+       Legacy-скаляры os/osn переносятся в список (источник — источник данных записи);
+       сами скаляры — производные от первой строки */
+    const omv = x => {
+        const o = x && typeof x === 'object' && x.v && typeof x.v === 'object' ? x.v : {}
+          , p = String(o.platform == null ? '' : o.platform).trim()
+          , n = String(o.version == null ? '' : o.version).trim();
+        return {
+            v: {
+                platform: p,
+                version: n
+            },
+            s: x && x.s && SRC[x.s] ? x.s : 'manual'
+        }
+    }
+      , oLeg = osRaw || osnRaw ? [{
+            v: {
+                /* платформа — исходный скаляр, иначе значение по умолчанию поля os (def) */
+                platform: osRaw || a.os || '',
+                version: osnRaw || ''
+            },
+            s: msrc
+        }] : [];
+    a.oses = (Array.isArray(a.oses) && a.oses.length ? a.oses : oLeg).map(omv);
+    if (a.oses.length) {
+        a.os = a.oses[0].v.platform || a.os;
+        a.osn = a.oses[0].v.version || a.osn
+    }
     return a
 }
 /* Прежнее имя нормализации (используется в state.js и events.js) */
@@ -210,7 +241,7 @@ function dCmpVal(v) {
     if (dRoBlank(v))
         return '';
     if (Array.isArray(v))
-        return JSON.stringify(v.map(x => x && typeof x === 'object' ? String(x.v == null ? '' : x.v) : String(x)));
+        return JSON.stringify(v.map(x => x && typeof x === 'object' ? (x.v && typeof x.v === 'object' ? x.v : String(x.v == null ? '' : x.v)) : String(x)));
     if (typeof v === 'object')
         return JSON.stringify(v);
     return String(v).trim()
@@ -328,10 +359,24 @@ function dCheckField(k, v, rec) {
         return 'обязательное поле';
     return ''
 }
-/* Проверка значения мультизначного поля (IP / MAC / DNS) */
+/* Проверка значения мультизначного поля (IP / MAC / DNS / список ОС) */
 function dCheckMv(k, v) {
-    const f = dField(k)
-      , s = v == null ? '' : String(v).trim();
+    const f = dField(k);
+    /* M12.16: строка списка ОС — {platform, version}: платформа из справочника OS_LIST,
+       версия — свободный текст (может быть пустой) */
+    if (f && f.kind === 'os') {
+        const o = v && typeof v === 'object' ? v : {}
+          , p = String(o.platform == null ? '' : o.platform).trim()
+          , n = String(o.version == null ? '' : o.version).trim();
+        if (!p && !n)
+            return 'значение не заполнено';
+        if (!p)
+            return 'не указана платформа ОС';
+        if (!OS_LIST.some(x => x[0] === p))
+            return 'платформа отсутствует в справочнике: ' + OS_LIST.map(x => x[1]).join(', ');
+        return ''
+    }
+    const s = v == null ? '' : String(v).trim();
     if (!s)
         return 'значение не заполнено';
     if (!f || f.kind !== 'val')
@@ -371,7 +416,7 @@ function validateDevice(rec, o) {
             return;
         if (f.comp === 'mv') {
             const arr = Array.isArray(a[f.k]) ? a[f.k] : [];
-            if (f.kind === 'val')
+            if (f.kind === 'val' || f.kind === 'os')
                 arr.forEach((x, i) => {
                     const val = x && x.v != null ? x.v : typeof x === 'string' ? x : ''
                       , e = dCheckMv(f.k, val);

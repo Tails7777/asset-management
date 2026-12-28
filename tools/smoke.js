@@ -114,9 +114,10 @@ T('dModalForm ov: edit 3 columns, create compact', function () {
             edit: false,
             tab: 'ov'
         });
-    /* M12.2: правка — .mform.c3 + ovSide (dcol); создание — без них.
+    /* M12.2: правка — .mform.c3 (3 колонки) + ovSide, создание — 2 колонки без .c3.
+       M12.15: секции — сворачиваемые панели ovSec (data-act="dcol") в обеих формах.
        M12.14b: плитки KPI (ovKpi) из тела формы убраны — их рендерит pDevForm над формой */
-    return has(he, 'mform c3') && has(he, 'data-act="dcol"') && !has(he, 'kpig') && !has(hn, 'mform c3') && !has(hn, 'data-act="dcol"') && !has(hn, 'kpig') ? true : 'edit/create markup mismatch'
+    return has(he, 'mform c3') && has(he, 'data-act="dcol"') && has(hn, 'data-act="dcol"') && !has(he, 'kpig') && !has(hn, 'mform c3') && !has(hn, 'kpig') ? true : 'edit/create markup mismatch'
 });
 T('pAsset: relations tab renders', function () {
     var a = S.assets[0];
@@ -814,11 +815,12 @@ T('M12.3: обзор — левая колонка без скрытых пол�
     if (!res.ok)
         return 'create: ' + JSON.stringify(res.errors);
     var a = res.device
-      , h = dForm('ov', a)
-      , hid = ['role', 'hostOwn', 'strategic', 'suppEnd'].filter(function (k) {
+      /* M12.15: левая колонка обзора — группы info + os (ovGroups/ovBlock), не dForm */
+      , h = ovGroups(a, ['info', 'os']).map(ovBlock).join('')
+      , hid = ['role', 'hostOwn', 'strategic', 'suppEnd', 'own'].filter(function (k) {
             return has(h, 'data-id="' + k + '"')
         });
-    var ok = !hid.length && !has(h, 'Подразделение (наименование)') && has(h, 'data-id="loc"');
+    var ok = !hid.length && !has(h, 'Подразделение (наименование)') && has(h, 'data-act="ed-kcd"') && has(h, 'Операционная система');
     DeviceRepo.remove(a.id);
     return ok ? true : JSON.stringify({
         hid: hid,
@@ -971,32 +973,39 @@ T('M12.4: правка списков идёт в черновик формы, �
         v: Object.assign({}, a)
     };
     var v = S.form.v;
+    /* M11.1: значение внешнего источника — только просмотр, поэтому список черновика
+       приводится к ручному вводу (новый массив черновика, запись не меняется) */
+    v.macs = [{
+        v: '00:50:56:8A:12:02',
+        s: 'manual'
+    }];
+    var n0 = a.macs.length;
     fmMvAdd('macs');
-    var ok1 = v.macs.length === 1 && a.macs !== v.macs;
+    var ok1 = v.macs.length === 2 && a.macs !== v.macs && a.macs.length === n0;
     fmMvCommit({
         dataset: {
             fm: 'macs',
-            fi: '0'
+            fi: '1'
         },
         value: '00:1B:44:11:3A:B7'
     });
-    var ok2 = v.macs[0].v === '00:1B:44:11:3A:B7' && v.macs[0].s === 'manual';
+    var ok2 = v.macs[1].v === '00:1B:44:11:3A:B7' && v.macs[1].s === 'manual';
     fmMvCommit({
         dataset: {
             fm: 'macs',
-            fi: '0'
+            fi: '1'
         },
         value: 'кривой мак'
     });
-    var ok3 = v.macs[0].v === '00:1B:44:11:3A:B7';
+    var ok3 = v.macs[1].v === '00:1B:44:11:3A:B7';
     fmMvSrc({
         dataset: {
             fms: 'macs',
-            fi: '0'
+            fi: '1'
         },
         value: 'ssh'
     });
-    var ok4 = v.macs[0].s === 'ssh';
+    var ok4 = v.macs[1].s === 'ssh';
     fmMvTag({
         dataset: {
             fmnew: 'tags'
@@ -1004,8 +1013,8 @@ T('M12.4: правка списков идёт в черновик формы, �
         value: 'ЯДРО'
     });
     var ok5 = v.tags.indexOf('ЯДРО') > -1;
-    fmMvDel('macs:0');
-    var ok6 = v.macs.length === 0;
+    fmMvDel('macs:1');
+    var ok6 = v.macs.length === 1;
     fmMvDel('tags:' + v.tags.indexOf('ЯДРО'));
     var ok7 = v.tags.indexOf('ЯДРО') < 0 && before === JSON.stringify([a.macs, a.tags, a.fqdns]);
     return ok1 && ok2 && ok3 && ok4 && ok5 && ok6 && ok7 ? true : JSON.stringify({
@@ -1070,8 +1079,9 @@ T('M12.4: asset-save сохраняет списки и производные �
         dns: a.dns
     })
 });
-/* ===== M12.10: обзор — левая колонка и ovSide (3 секции); M12.13: 10 полей (own скрыт) ===== */
-T('M12.10: левая колонка обзора — 10 полей, own/размещение/поддержка скрыты', function () {
+/* ===== M12.10: обзор — левая колонка и ovSide (3 секции); M12.13: 10 полей (own скрыт);
+   M12.16: +«Наследовать критичность» (inheritCrit) — 11 полей ===== */
+T('M12.10: левая колонка обзора — 11 полей, own/размещение/поддержка скрыты', function () {
     var res = DeviceRepo.create({
         host: 'smoke-m1210-01.corp.local',
         ip: '10.99.0.1',
@@ -1093,7 +1103,7 @@ T('M12.10: левая колонка обзора — 10 полей, own/раз�
             .filter(function (l) {
                 return has(h, l)
             })
-      , ok = n === 10 && !miss.length && !hid.length && !has(h, 'data-id="own"') && has(h, 'data-id="internet"')
+      , ok = n === 11 && !miss.length && !hid.length && !has(h, 'data-id="own"') && has(h, 'data-id="internet"')
         && has(h, 'class="mvc"') && has(h, 'data-act="ed-kcd"');
     DeviceRepo.remove(a.id);
     return ok ? true : JSON.stringify({
@@ -1225,7 +1235,8 @@ T('M12.13: «Владелец» скрыт в обзоре и форме, пол
     if (!res.ok)
         return 'create: ' + JSON.stringify(res.errors);
     var a = res.device
-      , ho = dForm('ov', a)
+      /* M12.15: обзор карточки — ovTab (секции ovSec), не dForm */
+      , ho = ovTab(cardCtx(a))
       , hm = dModalForm(Object.assign({}, a), {
             edit: true,
             tab: 'ov'
@@ -1307,7 +1318,7 @@ T('M12.14a: вкладка «Связи» скрыта в форме, поля �
 T('M12.14a: перечень средств безопасности — 5 строк', function () {
     var a = S.assets[0]
       , h = ovSide(a, cardCtx(a))
-      , p = h.split('Средства безопасности')[1] || ''
+      , p = h.split('Средства безопасности').pop() || ''
       , need = ['EDR', 'Агент', 'Антивирус', 'SIEM', 'Сканер уязвимостей']
       , miss = need.filter(function (l) {
             return !has(p, '<div class="dk">' + l + '</div>')
@@ -1481,14 +1492,15 @@ T('M12.14b: «Запустить сбор» из вкладки — задани
     })
 });
 /* ===== M12.15: «Общая информация» — панели-секции по макету: все секции сворачиваются
-   (S.dcol), колонки — актив + ОС | системные настройки | секции + сбор данных ===== */
-T('M12.15: секции обзора — 6 сворачиваемых панелей ovSec в порядке колонок', function () {
+   (S.dcol), колонки — актив + ОС | системные настройки + техпараметры (M12.16) | секции +
+   сбор данных ===== */
+T('M12.15: секции обзора — 7 сворачиваемых панелей ovSec в порядке колонок', function () {
     var a = S.assets[0]
       , h = ovTab(cardCtx(a))
       , keys = (h.match(/data-act="dcol" data-id="[a-z]+"/g) || []).map(function (x) {
             return x.replace('data-act="dcol" data-id="', '').replace('"', '');
         });
-    return keys.join(',') === 'info,os,sys,sec,agent,collect' && !has(h, 'class="ovb"') && has(h, 'Операционная система')
+    return keys.join(',') === 'info,os,sys,tech,sec,agent,collect' && !has(h, 'class="ovb"') && has(h, 'Операционная система')
         ? true : JSON.stringify({
             keys: keys
         })
@@ -1504,7 +1516,7 @@ T('M12.15: «Операционная система» — отдельная с
             sys: hSys.length
         })
 });
-T('M12.15: форма правки — 7 панелей, создание — 5, сворачивание общее с просмотром', function () {
+T('M12.15: форма правки — 8 панелей, создание — 7, сворачивание общее с просмотром', function () {
     var a = S.assets[0]
       , old = S.dcol
       , he = dModalForm(Object.assign({}, a), {
@@ -1526,13 +1538,325 @@ T('M12.15: форма правки — 7 панелей, создание — 5,
     S.dcol = old;
     var ne = (he.match(/ovs-h/g) || []).length
       , nn = (hn.match(/ovs-h/g) || []).length;
-    return ne === 7 && nn === 5 && has(he, 'data-f="lifecycle"') && has(he, 'Платформа')
-        && !has(hn, 'data-act="dcol" data-id="sec"') && has(hn, 'Операционная система')
+    return ne === 8 && nn === 7 && has(he, 'data-f="lifecycle"') && has(he, 'Платформа')
+        && has(hn, 'data-act="dcol" data-id="sec"') && has(hn, 'Операционная система')
         && has(hc, 'data-act="dcol" data-id="sys" aria-expanded="false"') && !has(hc, 'Имя узла') && has(hc, 'Версия ОС')
         ? true : JSON.stringify({
             edit: ne,
             create: nn
         })
+});
+/* ===== M12.16: новые поля модели Device — список ОС (oses), техпараметры (cpus/ramGb/hdds/
+   diskGb), источники СЗИ (av/siem/scanner), наследование критичности (inheritCrit),
+   имена хостов (hostnames); плитка «Средства защиты» = сумма пяти флагов ===== */
+T('M12.16: 10 новых полей модели в схеме', function () {
+    var keys = ['oses', 'hostnames', 'cpus', 'ramGb', 'hdds', 'diskGb', 'av', 'siem', 'scanner', 'inheritCrit']
+      , miss = keys.filter(function (k) {
+            return !dField(k)
+        });
+    return !miss.length && dField('oses').kind === 'os' && dField('oses').comp === 'mv' && dField('oses').view === 'mv'
+        && dField('hostnames').fmts === 'dns' && dField('ramGb').comp === 'num' && dField('diskGb').comp === 'num'
+        && dField('av').comp === 'switch' && dField('siem').comp === 'switch' && dField('scanner').comp === 'switch'
+        && dField('inheritCrit').comp === 'switch' ? true : JSON.stringify({
+            miss: miss
+        })
+});
+T('M12.16: osLabel — «платформа · версия»', function () {
+    var ok = osLabel({
+        platform: 'linux',
+        version: '22.04'
+    }) === 'Linux · 22.04'
+      && osLabel({
+            platform: 'windows'
+        }) === 'Windows'
+      && osLabel({
+            platform: 'linux',
+            version: ''
+        }) === 'Linux'
+      && osLabel({}) === '';
+    return ok ? true : JSON.stringify({
+        a: osLabel({
+            platform: 'linux',
+            version: '22.04'
+        }),
+        b: osLabel({})
+    })
+});
+T('M12.16: dNorm переносит legacy os/osn в список oses и синхронизирует скаляры', function () {
+    var l1 = dNorm({
+            host: 'm1216-l1.corp.local',
+            os: 'windows',
+            osn: 'Server 2022',
+            src: 'agent'
+        })
+      , l2 = dNorm({
+            host: 'm1216-l2.corp.local',
+            osn: 'Ubuntu 22.04 LTS'
+        })
+      , l3 = dNorm({
+            host: 'm1216-l3.corp.local',
+            oses: [{
+                v: {
+                    platform: 'linux',
+                    version: 'Astra Linux 1.7'
+                },
+                s: 'manual'
+            }]
+        });
+    var ok = l1.oses.length === 1 && l1.oses[0].v.platform === 'windows' && l1.oses[0].v.version === 'Server 2022'
+        && l1.oses[0].s === 'agent' && l1.os === 'windows' && l1.osn === 'Server 2022'
+        && l2.oses.length === 1 && l2.oses[0].v.platform === 'linux' && l2.oses[0].v.version === 'Ubuntu 22.04 LTS'
+        && l3.oses.length === 1 && l3.os === 'linux' && l3.osn === 'Astra Linux 1.7';
+    return ok ? true : JSON.stringify({
+        l1: l1.oses,
+        l2: l2.oses,
+        l3: [l3.os, l3.osn, l3.oses]
+    })
+});
+T('M12.16: dCheckMv oses — платформа из справочника OS_LIST', function () {
+    var ok1 = dCheckMv('oses', {
+        platform: 'linux',
+        version: '22.04'
+    }) === ''
+      , ok2 = dCheckMv('oses', {
+            platform: 'windows'
+        }) === ''
+      , ok3 = dCheckMv('oses', {
+            platform: '',
+            version: ''
+        }) !== ''
+      , ok4 = dCheckMv('oses', {
+            platform: 'amiga',
+            version: '1.0'
+        }) !== '';
+    return ok1 && ok2 && ok3 && ok4 ? true : JSON.stringify({
+        ok: [ok1, ok2, ok3, ok4]
+    })
+});
+T('M12.16: строка списка ОС в форме — селект платформы + версия + источник; внешний источник — только просмотр', function () {
+    var h1 = dModalOsList(dField('oses'), {
+            oses: [{
+                v: {
+                    platform: 'linux',
+                    version: '22.04'
+                },
+                s: 'manual'
+            }]
+        })
+      , h2 = dModalOsList(dField('oses'), {
+            oses: [{
+                v: {
+                    platform: 'windows',
+                    version: 'Server 2022'
+                },
+                s: 'agent'
+            }]
+        });
+    var ok = has(h1, 'data-fmf="platform"') && has(h1, 'data-fmf="version"') && has(h1, 'data-fms="oses"')
+        && has(h1, '>Linux<') && has(h1, 'value="22.04"') && has(h1, 'data-act="fm-mv-add"')
+        && !has(h2, 'data-fmf=') && has(h2, 'Windows · Server 2022') && has(h2, 'Агент') && !has(h2, 'mv-src');
+    return ok ? true : JSON.stringify({
+        edit: has(h1, 'data-fmf="platform"'),
+        ver: has(h1, 'value="22.04"'),
+        lock: has(h2, 'Windows · Server 2022')
+    })
+});
+T('M12.16: техпараметры (tech) — центр обзора и обе формы; секция sec в правке одна', function () {
+    var a = S.assets[0]
+      , h = ovTab(cardCtx(a))
+      , he = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        })
+      , hn = dModalForm({}, {
+            edit: false,
+            tab: 'ov'
+        })
+      , nsec = (he.match(/data-act="dcol" data-id="sec"/g) || []).length
+      , gk = ovGroups(a, ['tech']).map(function (g) {
+            return g.cells.length
+        })[0];
+    return has(h, 'Технические параметры') && has(h, 'Процессоры') && has(h, 'Оперативная память, ГБ')
+        && has(h, 'Объём дисков, ГБ') && gk === 4
+        && has(he, 'data-act="dcol" data-id="tech"') && has(hn, 'data-act="dcol" data-id="tech"')
+        && nsec === 1 && has(he, 'data-act="m-av"') && has(hn, 'data-act="m-av"')
+        && has(hn, 'data-act="m-siem"') && has(hn, 'data-act="m-scanner"') ? true : JSON.stringify({
+            gk: gk,
+            nsec: nsec,
+            tech: has(h, 'Технические параметры')
+        })
+});
+T('M12.16: «Средства безопасности» — поля модели в просмотре (Обнаружен / Не обнаружен / нет данных) и переключатели в правке', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-m1216-02.corp.local',
+        ip: '10.95.0.2',
+        src: 'manual',
+        av: true,
+        siem: false
+    });
+    if (!res.ok)
+        return 'create: ' + JSON.stringify(res.errors);
+    var a = res.device
+      , hv = ovSide(a, cardCtx(a))
+      , he = ovSide(Object.assign({}, a), cardCtx(a), {
+            edit: true
+        });
+    var ok = has(hv, 'Обнаружен') && has(hv, 'Не обнаружен') && has(hv, 'нет данных')
+        && has(he, 'data-act="m-av"') && has(he, 'data-act="m-siem"') && has(he, 'data-act="m-scanner"')
+        && !has(he, '<div class="dk">Антивирус</div>') && has(he, 'Антивирус');
+    DeviceRepo.remove(a.id);
+    return ok ? true : JSON.stringify({
+        av: a.av,
+        siem: a.siem,
+        nd: has(hv, 'нет данных'),
+        ed: has(he, 'data-act="m-av"')
+    })
+});
+T('M12.16: переключатели СЗИ и наследования критичности меняют черновик', function () {
+    var a = S.assets[0]
+      , old = S.form;
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a, {
+            av: undefined,
+            siem: undefined,
+            scanner: undefined,
+            inheritCrit: undefined
+        })
+    };
+    var v = S.form.v;
+    clickAct('m-av');
+    var ok1 = v.av === true;
+    clickAct('m-av');
+    var ok2 = v.av === false;
+    clickAct('m-siem');
+    var ok3 = v.siem === true;
+    clickAct('m-scanner');
+    var ok4 = v.scanner === true;
+    clickAct('m-inheritCrit');
+    var ok5 = v.inheritCrit === true;
+    S.form = old;
+    return ok1 && ok2 && ok3 && ok4 && ok5 ? true : JSON.stringify({
+        ok: [ok1, ok2, ok3, ok4, ok5],
+        av: v.av,
+        siem: v.siem,
+        scanner: v.scanner,
+        inheritCrit: v.inheritCrit
+    })
+});
+T('M12.16: asset-save сохраняет новые поля модели', function () {
+    var res = DeviceRepo.create({
+        host: 'smoke-m1216-01.corp.local',
+        ip: '10.95.0.1',
+        src: 'manual'
+    });
+    if (!res.ok)
+        return 'create: ' + JSON.stringify(res.errors);
+    var a = res.device;
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a, {
+            oses: [{
+                v: {
+                    platform: 'linux',
+                    version: 'Astra Linux 1.7'
+                },
+                s: 'manual'
+            }],
+            hostnames: [{
+                v: 'smoke-m1216-01.corp.local',
+                s: 'manual'
+            }],
+            cpus: [{
+                v: 'Intel Xeon Silver 4314',
+                s: 'manual'
+            }],
+            ramGb: '64',
+            hdds: [{
+                v: 'Samsung PM9A3 1.92 ТБ',
+                s: 'manual'
+            }],
+            diskGb: '3840',
+            av: true,
+            siem: false,
+            scanner: true,
+            inheritCrit: true
+        })
+    };
+    var b = document.createElement('div');
+    b.setAttribute('data-act', 'asset-save');
+    document.body.appendChild(b);
+    b.click();
+    b.remove();
+    var ok = a.oses.length === 1 && a.oses[0].v.platform === 'linux' && a.oses[0].v.version === 'Astra Linux 1.7'
+        && a.os === 'linux' && a.osn === 'Astra Linux 1.7'
+        && a.hostnames.length === 1 && a.cpus.length === 1 && String(a.ramGb) === '64'
+        && a.hdds.length === 1 && String(a.diskGb) === '3840'
+        && a.av === true && a.siem === false && a.scanner === true && a.inheritCrit === true;
+    DeviceRepo.remove(a.id);
+    return ok ? true : JSON.stringify({
+        oses: a.oses,
+        os: a.os,
+        osn: a.osn,
+        hostnames: a.hostnames,
+        cpus: a.cpus,
+        ramGb: a.ramGb,
+        hdds: a.hdds,
+        diskGb: a.diskGb,
+        av: a.av,
+        siem: a.siem,
+        scanner: a.scanner,
+        inheritCrit: a.inheritCrit
+    })
+});
+T('M12.16: плитка «Средства защиты» — сумма пяти флагов модели', function () {
+    var mk = function (o) {
+        return cardCtx(Object.assign({
+            host: 'm1216-szi.corp.local',
+            ip: '10.95.0.9',
+            src: 'manual',
+            edr: true
+        }, o)).kpi.szi
+    }
+      , ok = mk({}) === 1 && mk({
+            av: true
+        }) === 2 && mk({
+            av: true,
+            siem: true,
+            scanner: true
+        }) === 4 && mk({
+            edr: false,
+            av: true,
+            siem: true,
+            scanner: true,
+            agent: '2.1.0'
+        }) === 4;
+    return ok ? true : JSON.stringify({
+        base: mk({}),
+        av: mk({
+            av: true
+        }),
+        all: mk({
+            av: true,
+            siem: true,
+            scanner: true
+        }),
+        noEdr: mk({
+            edr: false,
+            av: true,
+            siem: true,
+            scanner: true,
+            agent: '2.1.0'
+        })
+    })
 });
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');

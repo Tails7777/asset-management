@@ -410,6 +410,16 @@
     - `js/views/events.js`, `js/state.js`: только комментарии к `case 'dcol'` / `S.dcol` (обработчик не менялся);
     - `tools/smoke.js`: тест сворачивания переведён на реальные ключи (`info/os/sys/collect/agent` — тела секций не рендерятся), +3 теста M12.15 (6 панелей обзора в порядке колонок; «Операционная система» — отдельная секция, `os`/`osn` ушли из `sys`; правка — 7 панелей, создание — 5, сворачивание общее с просмотром) — **тестов 77**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 77 ok, 0 FAIL`, `dom: ok`.
+35. **M12.16 — новые поля модели Device под макет «Общая информация»** (коммит `feat(schema): M12.16 — Device model fields for Overview (oses, hostnames, tech, SZI, inheritCrit)` в `dev`; hash — см. `git log`):
+    - `js/schema/device-schema.js`: +10 полей `DEVICE_FIELDS` (аддитивно, `DEVICE_SCHEMA_VERSION` не менялся): `oses` (`comp: 'mv', kind: 'os', view: 'mv', tab: 'ov'` — список ОС `{platform, version}` с источниками), `hostnames` (`comp: 'mv', fmts: 'dns'`), `cpus` (`mv`), `ramGb` (`num`), `hdds` (`mv`), `diskGb` (`num`), `av` / `siem` / `scanner` (`comp: 'switch'`, `auto: true` — три состояния: да / нет / не задано), `inheritCrit` (`switch` — наследование критичности). `DEVICE_FORM`: `info` += `inheritCrit` (11 полей), `os` += `oses`, `sys` += `hostnames`, новая ov-группа `tech` («Технические параметры», иконка `cpu`: `cpus, ramGb, hdds, diskGb`), новая ov-группа `sec` («Средства безопасности», `shield`: `av, siem, scanner` — в правке рендерится переключателями `ovSide`, при создании — панелью);
+    - `js/schema/validators.js`: `dNorm` переносит legacy-скаляры `os`/`osn` в `oses` (одна строка, источник — `src` записи иначе `manual`) и обратно синхронизирует `os`/`osn` из первой строки; `dCheckMv('oses', …)` — платформа из `OS_LIST`; три состояния `av/siem/scanner/inheritCrit` (`true`/`false`/`undefined`) допускаются валидацией;
+    - `js/schema/render.js`: `dModalOsList` — строка списка ОС в форме (селект платформы `data-fmf="platform"`, поле версии `data-fmf="version"`, селект источника `data-fms`, `fm-mv-del`); значение внешнего источника — только просмотр (`osLabel` + чип-замок); `dModalTabHTML('ov')` — `tech` в центре, `sec` при создании панелью во второй колонке (в правке — без дубля, только `ovSide`);
+    - `js/views/card-tabs.js`: `ovSide` — секция `sec` строится из модели (`av/siem/scanner` → «Обнаружен / Не обнаружен / нет данных», в правке — переключатели);
+    - `js/views/card.js`, `js/views/events.js`: `osLabel`, правка списка ОС в черновике (`data-fmf`), `m-av` / `m-siem` / `m-scanner` / `m-inheritCrit` — переключение три-состояния в черновике, `asset-save` пишет новые ключи (в т.ч. объектные значения `oses`), `cardCtx.kpi.szi` = сумма пяти флагов (EDR, агент, `av`, `siem`, `scanner`);
+    - `js/icons.js`: иконка `cpu`;
+    - `tools/smoke.js`: обновлены устаревшие ожидания M12.3/M12.4/M12.10/M12.13/M12.15 (панели обзора 7 ключей, количество полей/панелей, семантика перечня СЗИ) +10 тестов M12.16 (поля схемы, `osLabel`, миграция `dNorm`, `dCheckMv oses`, строка списка ОС, `tech` в обзоре и формах, СЗИ в просмотре/правке, переключатели, `asset-save`, плитка «Средства защиты») — **тестов 87**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 87 ok, 0 FAIL`, `dom: ok`.
+    - **Не входит в M12.16:** «Параметры подключения» (тип SSH/RDP/SMB/WinRM) — уже покрыты `conn.p / conn.port / conn.acc` (группа `collect`); «Источники сбора» с датой — вкладка `collect` (M12.14b).
 
 
 ---
@@ -422,17 +432,23 @@
   вкладка `ov` — `.grid.ovg` из 3 колонок (`.ovc`), каждая секция — сворачиваемая панель `ovSec(key,
   icon, label, body)` (`.ovs`, заголовок — `button` `data-act="dcol"` `data-id=<key>`, `aria-expanded`,
   состояние — `S.dcol`, сессия, по умолчанию всё раскрыто):
-  лево — «Информация об активе» (`info`, 10 полей: `sub, crit, desc, org, ou, groups, tags, internet,
-  invno, kcd`; `own` скрыт из UI, но остался в `DEVICE_FIELDS`; `lifecycle, loc, room, contract` —
-  группа `legacy`, в обзоре не выводятся) + «Операционная система» (`os`, поля `os` / `osn`, M12.15),
-  центр — «Системные настройки» (`sys` = `seen, host, fqdns, domains, ips, macs, dns`),
+  лево — «Информация об активе» (`info`, 11 полей: `sub, crit, desc, org, ou, groups, tags, internet,
+  invno, kcd, inheritCrit` — M12.16; `own` скрыт из UI, но остался в `DEVICE_FIELDS`; `lifecycle, loc, room, contract` —
+  группа `legacy`, в обзоре не выводятся) + «Операционная система» (`os`, поля `os` / `osn` + список
+  `oses` «платформа + версия» с источниками, M12.15/M12.16),
+  центр — «Системные настройки» (`sys` = `seen, host, hostnames, fqdns, domains, ips, macs, dns`) +
+  «Технические параметры» (`tech` = `cpus, ramGb, hdds, diskGb`, M12.16),
   право — `ovSide` (панели `sec` «Средства безопасности» — перечень EDR, Агент, Антивирус, SIEM,
-  Сканер уязвимостей; `agent` «Агент») + «Сбор данных» (`collect`). Класс `.ovb` и `.sect` в обзоре
+  Сканер уязвимостей; `av/siem/scanner` — поля модели, в просмотре «Обнаружен / Не обнаружен / нет
+  данных», в правке — переключатели `m-av` / `m-siem` / `m-scanner`; `agent` «Агент») + «Сбор данных» (`collect`).
+  Класс `.ovb` и `.sect` в обзоре
   сняты (M12.15); «Данные по сети» и счётчики секции убраны в M12.14a; плитки KPI (`ovKpi`) из тела
   вкладки убраны в M12.14b — они рендерятся **над таб-баром** карточки (`<div class="ovk">`,
   при `tab === 'ov'`) и **над формой правки** (`pDevForm`).
   Тот же Overview в правке (`dModalTabHTML('ov', v, true)` → `.mform.c3`): лево `info + os`,
-  центр `legacy + sys` (при создании — `sys + collect`), право `ovSide + collect`; группы формы —
+  центр `legacy + sys + tech` (при создании — `sys + tech + collect`), право `ovSide + collect`
+  (секция `sec` в правке — переключатели `ovSide`, отдельной панелью не дублируется; при создании —
+  панель `sec` во второй колонке, M12.16); группы формы —
   те же панели `ovSec` с общим `S.dcol` (M12.15). Правка идёт на месте, в адресе `#/device/<id>` (M12.14a:
   `S.amode = 'edit'`, шаг истории не создаётся, F5 → просмотр), вкладка «Связи» формой не
   выводится — её поля (`bp/ok/is/net/dev`) идут группой «Связи и положение в модели КИИ» под
@@ -577,14 +593,16 @@
 
 ---
 
-## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M12.16 (новые поля «Общей информации»), затем M13 / M14 / M15
-**Активный план — `context/summaries/M_TASKS.md` (M11–M15) + M12.16.**
-Следующая задача — **M12.16** — новые поля модели Device под секции макета «Общая информация»
-(`e:/AM/Кодинг/Общая инфорация.md`), которых нет на существующих полях: список ОС с источниками,
-технические параметры (CPU / RAM / диски), параметры подключения, список имён хостов, источники
-сбора, перечень СЗИ. Всё — через `DEVICE_FIELDS` / `DEVICE_FORM` (+ `dNorm`, `validateField`,
-миграция в `DeviceRepo`), вёрстка — из схемы (`ovSec` / `dCell`), дублировать в `js/views/*` нельзя.
-После неё — **M13** — правило в `.clinerules`: таблицы **внутри карточки устройства** —
+## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M13 (правило DS 4.10 для таблиц в карточке), затем M14 / M15
+**Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
+Сделано в M12.16 (см. §4 п. 35): 10 новых полей модели Device (аддитивно, версия схемы не менялась) —
+`oses` (список ОС «платформа + версия» с источниками), `hostnames`, `cpus`, `ramGb`, `hdds`, `diskGb`,
+`av`, `siem`, `scanner` (три состояния), `inheritCrit`; формы/секции: `info` 11 полей, `os` + `oses`,
+`sys` + `hostnames`, новые ov-группы `tech` (центр) и `sec` (правая колонка при создании; в правке —
+переключатели `ovSide`); плитка «Средства защиты» = сумма пяти флагов; `dNorm` переносит legacy
+`os`/`osn` в `oses`; тестов 87. «Параметры подключения» (`conn.p / conn.port / conn.acc`) и «Источники
+сбора» (вкладка `collect`, M12.14b) отдельных полей не требуют.
+Следующая задача — **M13** — правило в `.clinerules`: таблицы **внутри карточки устройства** —
 исключение из DS 4.10 (не требуют `TL(cfg)` + `tlBar(cfg)`: тулбара, чекбоксов, сортировки,
 выбора колонок — таблицы вкладок `svc` / `vuln` / `dup` / `attrs` / `net` и `collect` сделаны
 на `tbl`). Источник — §2.4 blueprint, §9 (шаблон ниже).
@@ -960,37 +978,30 @@ python tools/verify.py
 
 ---
 
-## 9. Шаблон промта для следующей задачи (M12.16)
+## 9. Шаблон промта для следующей задачи (M13)
 
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
-    Сначала план (до 60 слов) + СПИСОК ПОЛЕЙ на утверждение, затем код после моего «ОК».
+    Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: M12.15 завершена — «Общая информация» переложена по макету (e:/AM/Кодинг/Общая
-    инфорация.md): все секции — сворачиваемые панели ovSec (S.dcol, сессия; то же в форме
-    правки), группа os («Операционная система», os/osn) вынесена из sys, колонки: лево
-    info+os, центр sys, право ovSide (sec, agent) + collect, .ovb/.sect сняты, тестов 77;
-    см. PROJECT_STATE §4 п. 34, §5, §8. Активный план — context/summaries/M_TASKS.md.
-    Задача: M12.16 — новые поля модели Device под секции макета, которых нет на существующих
-    полях (значения не выдумывать, нужны поля):
-    - «Операционная система» — список ОС с источниками (напр. osList [{v, s}], комп. mv/val);
-    - «Технические параметры» — CPU / RAM / диски (auto, моно);
-    - «Параметры подключения» — тип (SSH/RDP/SMB/WinRM) в дополнение к conn.p / conn.port / conn.acc;
-    - «Имена хостов» — список имён с источниками (hostnames [{v, s}]);
-    - «Источники сбора» — перечень источников (список с датой/источником);
-    - «Данные по безопасности» — СЗИ: антивирус / SIEM / сканер (auto: true) → перечень sec.
-    Всё — через DEVICE_FIELDS / DEVICE_FORM (+ dNorm, validateField, миграция в DeviceRepo);
-    вёрстка — из схемы (ovSec / dCell), дублировать в js/views/* запрещено.
+    Контекст: M12.16 завершена — новые поля модели Device под макет «Общая информация»:
+    oses (список ОС «платформа + версия» с источниками), hostnames, cpus/ramGb/hdds/diskGb
+    (группа tech), av/siem/scanner (три состояния, группа sec), inheritCrit (info — 11 полей);
+    плитка «Средства защиты» = сумма пяти флагов; dNorm переносит legacy os/osn в oses;
+    тестов 87; см. PROJECT_STATE §4 п. 35, §5. Активный план — context/summaries/M_TASKS.md.
+    Задача: M13 — правило в .clinerules (+ context/WORKFLOW.md, если нужно): таблицы ВНУТРИ
+    карточки устройства — исключение из DS 4.10 (не требуют TL(cfg) + tlBar(cfg): тулбара,
+    чекбоксов, сортировки, выбора колонок) — таблицы вкладок svc / vuln / dup / attrs / net
+    и вкладки collect сделаны на tbl. Источник — §2.4 blueprint, M_TASKS.md (M13).
 
     Читай только:
-    - .clinerules (раздел «Правила правок» — пункт про DEVICE_FIELDS / DeviceRepo);
-    - context/summaries/M_TASKS.md → раздел M12.16;
-    - context/summaries/PROJECT_STATE.md → §5, §8 (панели Overview), этот шаблон;
-    - js/schema/device-schema.js, js/schema/validators.js, js/schema/render.js,
-      js/data/device-repository.js, js/views/card-tabs.js (точечно).
-    НЕ читай: blueprint целиком, context/summaries/*blueprint*.md, css/** (кроме точечной
-    правки при новой вёрстке), Concept, roadmap, _legacy/*.
+    - .clinerules (раздел «Правила правок», пункт про табличные реестры DS 4.10);
+    - context/summaries/M_TASKS.md → раздел M13;
+    - context/summaries/PROJECT_STATE.md → §5, §6, этот шаблон;
+    - context/WORKFLOW.md (точечно), context/DESIGN_SYSTEM.md → п. 4.10 (точечно).
+    НЕ читай: blueprint целиком, context/summaries/*blueprint*.md, js/**, css/**,
+    Concept, roadmap, _legacy/*.
 
-    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 77+ ok 0 FAIL, dom: ok).
+    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 87 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 
-    После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §8, §9).
+    После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §9).

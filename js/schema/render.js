@@ -214,6 +214,32 @@ function dModalList(f, v) {
         ).join('')
         + '<button type="button" class="mv-add" data-act="fm-mv-add" data-id="' + f.k + '">' + ic('plus', 12) + '<span>Добавить</span></button></div></div>'
 }
+/* Список ОС в форме (M12.16): строка — селект платформы (справочник OS_LIST) + поле
+   версии + источник; значение строки — объект {platform, version} (data-fmf — какая
+   часть составного значения меняется). Значение внешнего источника (mvLock) — только
+   просмотр: подпись «платформа · версия» + чип источника */
+function dModalOsList(f, v) {
+    const arr = fmList(v, f.k);
+    return '<div class="mg-full"><label class="fl">' + H(f.l) + '</label><div class="mvl">'
+        + arr.map((x, j) => {
+            const lock = mvLock(f.k, x)
+              , sc = SRC[x && x.s] || SRC.manual
+              , val = x && x.v && typeof x.v === 'object' ? x.v : {}
+              , pl = String(val.platform == null ? '' : val.platform)
+              , ver = String(val.version == null ? '' : val.version);
+            if (lock)
+                return '<div class="mv-c"><span class="mono">' + H(osLabel(val) || '—') + '</span>' + chip(sc.c, sc.l, 'lock') + '</div>';
+            return '<div class="mv-c">'
+                + '<select class="inp" data-fm="' + f.k + '" data-fi="' + j + '" data-fmf="platform" aria-label="Платформа ОС">'
+                + [['', 'Платформа ОС']].concat(OS_LIST).map(o => opt(o[0], o[1], pl)).join('') + '</select>'
+                + '<input class="inp" data-fm="' + f.k + '" data-fi="' + j + '" data-fmf="version" value="' + H(ver) + '" placeholder="Версия" aria-label="Версия ОС" autocomplete="off">'
+                + '<select class="inp mv-src" data-fms="' + f.k + '" data-fi="' + j + '" aria-label="Источник значения">' + Object.keys(SRC).map(y => opt(y, SRC[y].l, x && x.s ? x.s : 'manual')).join('') + '</select>'
+                + '<button type="button" class="ib gh xs" data-act="fm-mv-del" data-id="' + f.k + ':' + j + '" data-tip="Удалить значение" aria-label="Удалить значение">' + ic('x', 13) + '</button>'
+                + '</div>'
+        }
+        ).join('')
+        + '<button type="button" class="mv-add" data-act="fm-mv-add" data-id="' + f.k + '">' + ic('plus', 12) + '<span>Добавить</span></button></div></div>'
+}
 /* Теги в форме (M12.13): мультиселект-список значений (js/views/ui.js: msel) —
    значениями списка служат текущие теги черновика (снятая галочка удаляет тег,
    data-ms), добавление — поле в списке (data-msnew → fmMvTag). Ниже списка — чипсы
@@ -308,6 +334,8 @@ function dModalCell(f, v, edit) {
         return dModalTags(f, v);
     if (f.comp === 'mv' && f.kind === 'val')
         return dModalList(f, v);
+    if (f.comp === 'mv' && f.kind === 'os')
+        return dModalOsList(f, v);
     if (f.comp === 'switch')
         return dModalSwitch(f, v);
     if (f.comp === 'mv')
@@ -355,12 +383,16 @@ function dModalTabs(v) {
    (js/views/device-page.js), cardCtx считается один раз и передаётся в o.c.
    M12.15: колонки — как в ovTab (лево: info + os; центр: legacy + sys при правке и
    sys + collect при создании; право: ovSide + collect при правке); группы — панели
-   ovSec (dModalGroupHTML), состояние сворачивания общее с просмотром (S.dcol) */
+   ovSec (dModalGroupHTML), состояние сворачивания общее с просмотром (S.dcol).
+   M12.16: центр — + группа tech; при правке секция «Средства безопасности» — ovSide
+   в режиме правки (переключатели av / siem / scanner), группа sec в колонки не идёт;
+   при создании группа sec (три переключателя) выводится последней в центре */
 function dModalTabHTML(tab, v, edit, cx) {
     if (tab === 'ov') {
         const L = DEVICE_FORM.filter(g => g.tab === 'ov' && (g.k === 'info' || g.k === 'os'))
-          , M = DEVICE_FORM.filter(g => g.tab === 'ov' && (g.k === 'legacy' || g.k === 'sys'))
+          , M = DEVICE_FORM.filter(g => g.tab === 'ov' && (g.k === 'legacy' || g.k === 'sys' || g.k === 'tech'))
           , R = DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'collect')
+          , SX = DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'sec')
           , ext = (edit ? [] : dModalTabs(v).filter(t => t.k !== 'ov')).concat(DEVICE_TABS.filter(t => t.k === 'rel'))
           , extra = ext.map(t => ({
                 l: t.l,
@@ -370,8 +402,10 @@ function dModalTabHTML(tab, v, edit, cx) {
           , c = edit ? (cx || cardCtx(v)) : null
           , gHTML = list => list.map(g => dModalGroupHTML(g, v, edit)).join('');
         return '<div class="mform' + (c ? ' c3' : '') + '"><div class="mform-c">' + gHTML(L) + '</div>'
-            + '<div class="mform-c">' + gHTML(M) + (c ? '' : gHTML(R)) + '</div>'
-            + (c ? '<div class="mform-c">' + ovSide(v, c) + gHTML(R) + '</div>' : '') + '</div>' + extra
+            + '<div class="mform-c">' + gHTML(M) + (c ? '' : gHTML(R) + gHTML(SX)) + '</div>'
+            + (c ? '<div class="mform-c">' + ovSide(v, c, {
+                edit: true
+            }) + gHTML(R) + '</div>' : '') + '</div>' + extra
     }
     return '<div class="grid mgrid">' + dModalTabFields(tab, v).map(f => dModalCell(f, v, edit)).join('') + '</div>'
 }

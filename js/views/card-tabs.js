@@ -73,7 +73,8 @@ function cardCtx(a) {
        (только службы со st === 'running'), fnd — открытые находки узла (S.find, счётчика нет);
        нарушений в БП / ОКИИ и устройств в ИС — по модели КИИ (hOfBp / hOfOk / hOfIs).
        M12.14b: risk — оценка риска узла (максимальный риск службы, шкала rc, 0…100);
-       szi — подтверждённые средства защиты из пяти (EDR и агент — по модели). */
+       szi — подтверждённые средства защиты из пяти (M12.16: EDR, агент, антивирус,
+       SIEM и сканер — все пять по модели, как в ovSide). */
     const bpR = BP(a.bp)
       , okR = OK(a.ok)
       , isR = IS(a.is)
@@ -86,7 +87,7 @@ function cardCtx(a) {
             ok: okR ? fOf(hOfOk(okR.id)).length : 0,
             is: isR ? hOfIs(isR.id).length : 0,
             risk: sv.length ? Math.max.apply(null, sv.map(s => s.risk || 0)) : 0,
-            szi: (a.edr ? 1 : 0) + (a.agent ? 1 : 0)
+            szi: (a.edr ? 1 : 0) + (a.agent ? 1 : 0) + (a.av ? 1 : 0) + (a.siem ? 1 : 0) + (a.scanner ? 1 : 0)
         };
     return {
         a: a,
@@ -123,6 +124,9 @@ function kpiGrid(cols, list) {
 function kDots(l) {
     return '<div class="kdots">' + l.map(x => '<i class="kdot" style="background:' + x[0] + '" data-tip="' + H(x[1]) + '" aria-label="' + H(x[1]) + '"></i>').join('') + '</div>'
 }
+/* Средства защиты из модели (M12.16): поля av / siem / scanner и их подписи —
+   перечень ovSide и круги плитки «Средства защиты» (ovKpi) */
+const SEC_F = [['av', 'Антивирус'], ['siem', 'SIEM'], ['scanner', 'Сканер уязвимостей']];
 
 /* ===== Overview страницы устройства (M12.2; состав колонок — M12.10/M12.15) =====
    Один и тот же Overview используется в просмотре (ovTab) и в правке (dModalTabHTML):
@@ -141,18 +145,17 @@ function kDots(l) {
    плитку (.krisk), под ним — круги уровней критичности (активный — a.crit);
    «Критических CVE» (CVSS ≥ 9.0, из M CVE), «Провалено проверок», «Нарушений»;
    «Средства защиты» — подтверждено N из 5 + круги EDR / Агент / Антивирус / SIEM / Сканер
-   (в модели есть только edr и agent, остальные — «нет данных»). Значения — из cardCtx. */
+   (M12.16: все пять — по полям модели edr/agent/av/siem/scanner, как в ovSide;
+   «нет данных» — только если поля нет в записи). Значения — из cardCtx. */
 function ovKpi(c) {
     const k = c.kpi
       , a = c.a
       , crL = Object.keys(CRIT).map(x => [x === a.crit ? (CRIT[x].c || C.dim) : C.dim, 'Критичность: ' + (CRIT[x].l || x)])
+      , szT = (key, l) => a[key] === undefined || a[key] === null ? [C.dim, l + ': нет данных'] : [a[key] ? C.ok : C.warn, l + (a[key] ? ': обнаружен' : ': не обнаружен')]
       , secL = [
             [a.edr ? C.ok : C.warn, a.edr ? 'EDR активен' : 'EDR не покрыт'],
-            [a.agent ? C.ok : C.dim, a.agent ? 'Агент установлен' : 'Агент не установлен'],
-            [C.dim, 'Антивирус: нет данных'],
-            [C.dim, 'SIEM: нет данных'],
-            [C.dim, 'Сканер уязвимостей: нет данных']
-        ];
+            [a.agent ? C.ok : C.dim, a.agent ? 'Агент установлен' : 'Агент не установлен']
+        ].concat(SEC_F.map(x => szT(x[0], x[1])));
     return kpiGrid(5, [
         ['Оценка риска', k.risk, rc(k.risk), 'максимальный риск службы узла', 'krisk', kDots(crL)],
         ['Критических CVE', k.crit, k.crit ? CH.bad : CH.ok, 'CVSS ≥ 9.0 · из ' + c.vuln.length + ' CVE'],
@@ -195,17 +198,22 @@ function ovSec(k, i, l, body, cnt) {
    «Данные по сети» (IP/MAC/маска/шлюз/DNS — они в полях карточки), ЖЦ, связи, дубликаты,
    результаты действий и счётчики KPI из Overview убраны (счётчики — в плитках ovKpi);
    вкладки «Связи» и «Дубликаты» остаются на своих табах.
-   Данные — только из модели и cardCtx (c); чего в модели нет (антивирус, SIEM, сканер) —
-   «нет данных». «Последний ответ» агента — поле seen (DEVICE_PROV.lastSeen). */
-function ovSide(a, c) {
+   Данные — только из модели и cardCtx (c). M12.16: антивирус, SIEM и сканер уязвимостей —
+   поля модели av / siem / scanner (true — обнаружен, false — не обнаружен, поля нет
+   в записи — «нет данных»); правка (o.edit) — переключатели dModalSwitch тех же полей
+   (состав — группа sec в DEVICE_FORM). «Последний ответ» агента — поле seen. */
+function ovSide(a, c, o) {
     c = c || cardCtx(a);
+    const ed = !!(o && o.edit)
+      , sf = (DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'sec')[0] || {
+            f: []
+        }).f.map(k => dField(k)).filter(f => f && dModalFieldOk(f, a))
+      , szV = k => a[k] === undefined || a[k] === null ? ovNd : a[k] ? chip(CH.ok, 'Обнаружен', 'check') : '<span class="dim">Не обнаружен</span>';
     return ovSec('sec', 'shield', 'Средства безопасности', desc([
         row('EDR', a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')),
-        row('Агент', a.agent ? ovMon(a.agent) : ovNd),
-        row('Антивирус', ovNd),
-        row('SIEM', ovNd),
-        row('Сканер уязвимостей', ovNd)
-    ]))
+        row('Агент', a.agent ? ovMon(a.agent) : ovNd)
+    ]) + (sf.length ? (ed ? '<div class="grid mgrid">' + sf.map(f => dModalSwitch(f, a)).join('') + '</div>'
+        : desc(sf.map(f => row(f.l, szV(f.k))))) : ''))
       + ovSec('agent', 'radar', 'Агент', desc([
         row('Статус', a.edr ? chip(CH.ok, 'Активен', 'check') : ovNo),
         row('Версия / сбор', ovMon(a.agent)),
@@ -224,11 +232,13 @@ function ovSide(a, c) {
    M12.14b: плитки KPI (ovKpi) из тела вкладки убраны — они рендерятся над таб-баром
    карточки (pAsset) и над формой правки (pDevForm).
    M12.15: все секции обзора — сворачиваемые панели ovSec (ovBlock), ключи — k групп:
-   info, os (лево), sys (центр), collect и sec/agent (право) */
+   info, os (лево), sys (центр), collect и sec/agent (право)
+   M12.16: центр — sys + tech («Технические параметры»), право — секции ovSide
+   (sec: EDR, агент, антивирус, SIEM, сканер уязвимостей) и collect */
 function ovTab(c) {
     const a = c.a
       , L = ovGroups(a, ['info', 'os'])
-      , M = ovGroups(a, ['sys'])
+      , M = ovGroups(a, ['sys', 'tech'])
       , R = ovGroups(a, ['collect']);
     return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + M.map(ovBlock).join('') + '</div>'
         + '<div class="ovc">' + ovSide(a, c) + R.map(ovBlock).join('') + '</div></div>'

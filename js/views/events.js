@@ -23,13 +23,18 @@ function fmMvArr(v, k) {
     let cur = v[k];
     if (typeof cur === 'string')
         cur = cur.split(',').map(x => x.trim()).filter(Boolean);
-    const arr = Array.isArray(cur) ? cur.map(x => x && typeof x === 'object' ? Object.assign({}, x) : x) : [];
+    const arr = Array.isArray(cur) ? cur.map(x => x && typeof x === 'object' ? Object.assign({}, x, x.v && typeof x.v === 'object' ? {
+        v: Object.assign({}, x.v)
+    } : null) : x) : [];
     v[k] = arr;
     return arr
 }
-/* Фокус на поле значения строки i списка k формы */
+/* Фокус на поле значения строки i списка k формы (M12.16: у списка ОС сначала
+   селект платформы, затем поле версии) */
 function fmFocus(k, i) {
-    const x = document.querySelector('input[data-fm="' + k + '"][data-fi="' + i + '"]') || document.querySelector('input[data-fm="' + k + '"]');
+    const x = document.querySelector('select[data-fm="' + k + '"][data-fi="' + i + '"]')
+      || document.querySelector('input[data-fm="' + k + '"][data-fi="' + i + '"]')
+      || document.querySelector('input[data-fm="' + k + '"]');
     if (!x)
         return;
     x.focus();
@@ -42,7 +47,14 @@ function fmMvAdd(k) {
     if (!v || !k)
         return;
     const arr = fmMvArr(v, k);
-    arr.push({
+    /* M12.16: строка списка ОС — составное значение {platform, version} */
+    arr.push(mvKind(k) === 'os' ? {
+        v: {
+            platform: '',
+            version: ''
+        },
+        s: 'manual'
+    } : {
         v: '',
         s: 'manual'
     });
@@ -64,22 +76,51 @@ function fmMvDel(id) {
     main()
 }
 /* Значение строки списка (change по data-fm): формат — по схеме поля, скаляры
-   ip/fqdn/domain синхронизируются с первой строкой (mvSync, как в dNorm) */
+   ip/fqdn/domain синхронизируются с первой строкой (mvSync, как в dNorm).
+   M12.16: составное значение (список ОС) — data-fmf = platform | version */
 function fmMvCommit(el) {
     const v = devDraft()
       , k = el.dataset.fm
+      , part = el.dataset.fmf || ''
       , i = parseInt(el.dataset.fi, 10) || 0;
     if (!v || !k)
         return;
     const arr = fmMvArr(v, k)
-      , cur = arr[i] || {
+      , cur = arr[i] || (part ? {
+            v: {
+                platform: '',
+                version: ''
+            },
+            s: 'manual'
+        } : {
             v: '',
             s: 'manual'
-        }
+        })
       , val = String(el.value == null ? '' : el.value).trim();
     if (mvLock(k, cur)) {
         mvRoToast(k, cur);
-        el.value = cur.v || '';
+        el.value = part ? String((cur.v || {})[part] == null ? '' : (cur.v || {})[part]) : cur.v || '';
+        return
+    }
+    if (part) {
+        const old = cur.v && typeof cur.v === 'object' ? cur.v : {
+                platform: '',
+                version: ''
+            }
+          , nv = Object.assign({}, old);
+        nv[part] = val;
+        const err = mvCheck(k, nv);
+        if (err) {
+            toast('Некорректное значение', k.toUpperCase() + ' · ' + err, 'w');
+            el.value = String(old[part] == null ? '' : old[part]);
+            main();
+            return
+        }
+        cur.v = nv;
+        cur.s = cur.s || 'manual';
+        arr[i] = cur;
+        mvSync(v, k);
+        main();
         return
     }
     if (val) {
@@ -601,32 +642,22 @@ document.addEventListener('click', e => {
         devClose();
         break;
     case 'm-edr':
-        {
-            /* переключатели формы устройства (страница S.form или модалка S.modal): draft — devDraft() */
-            const dv = devDraft();
-            if (!dv)
-                break;
-            dv.edr = dv.edr === false;
-            t.classList.toggle('on');
-            break
-        }
+    case 'm-app':
     case 'm-strategic':
     case 'm-internet':
+    case 'm-av':
+    case 'm-siem':
+    case 'm-scanner':
+    case 'm-inheritCrit':
         {
+            /* переключатели формы устройства (страница S.form или модалка S.modal): draft — devDraft().
+               M12.16: общий обработчик для булевых полей — ключ = act без префикса «m-»;
+               edr хранится в модели как «не false» (по умолчанию включён), остальные — как есть */
             const dv = devDraft();
             if (!dv)
                 break;
-            const k = act === 'm-strategic' ? 'strategic' : 'internet';
-            dv[k] = !dv[k];
-            t.classList.toggle('on');
-            break
-        }
-    case 'm-app':
-        {
-            const dv = devDraft();
-            if (!dv)
-                break;
-            dv.app = !dv.app;
+            const k = act.slice(2);
+            dv[k] = k === 'edr' ? dv.edr === false : !dv[k];
             t.classList.toggle('on');
             break
         }
@@ -670,9 +701,24 @@ document.addEventListener('click', e => {
                     }
                 }
                 ).filter(x => x.v)
+              /* M12.16: список ОС — строки {v: {platform, version}, s} */
+              , mlOs = k => (Array.isArray(v[k]) ? v[k] : []).map(x => {
+                    const o = x && typeof x === 'object' ? x : {}
+                      , t = o.v && typeof o.v === 'object' ? o.v : {};
+                    return {
+                        v: {
+                            platform: String(t.platform == null ? '' : t.platform).trim(),
+                            version: String(t.version == null ? '' : t.version).trim()
+                        },
+                        s: SRC[o.s] ? o.s : 'manual'
+                    }
+                }
+                ).filter(x => x.v.platform || x.v.version)
               , ips = ml('ips')
               , fqdns = ml('fqdns')
-              , domains = ml('domains');
+              , domains = ml('domains')
+              , oses = mlOs('oses')
+              , osv = oses.length ? oses[0].v : null;
             const ip = ips.length ? ips[0].v : String(v.ip == null ? '' : v.ip).trim()
               , fqdn = fqdns.length ? fqdns[0].v : (String(v.fqdn || '').trim() || host);
             if (!host) {
@@ -697,8 +743,15 @@ document.addEventListener('click', e => {
                 ips: ips,
                 macs: ml('macs'),
                 dns: ml('dns'),
-                os: v.os || 'linux',
-                osn: v.osn || '—',
+                /* M12.16: список ОС — источник правды, скаляры os / osn — от первой строки */
+                oses: oses,
+                os: (osv && osv.platform) || v.os || 'linux',
+                osn: (osv && osv.version) || v.osn || '—',
+                hostnames: ml('hostnames'),
+                cpus: ml('cpus'),
+                ramGb: v.ramGb || '',
+                hdds: ml('hdds'),
+                diskGb: v.diskGb || '',
                 sub: sub,
                 dev: dev,
                 crit: v.crit || 'medium',
@@ -741,7 +794,13 @@ document.addEventListener('click', e => {
                 ok: v.ok || 'ok1',
                 is: v.is || 'is1',
                 lifecycle: LIFE[v.lifecycle] ? v.lifecycle : 'active',
-                edr: v.edr !== false
+                edr: v.edr !== false,
+                /* M12.16: средства защиты и признак наследования критичности (switch):
+                   состояние «нет данных» сохраняется, пока переключатель не тронут */
+                av: typeof v.av === 'boolean' ? v.av : undefined,
+                siem: typeof v.siem === 'boolean' ? v.siem : undefined,
+                scanner: typeof v.scanner === 'boolean' ? v.scanner : undefined,
+                inheritCrit: typeof v.inheritCrit === 'boolean' ? v.inheritCrit : undefined
             };
             snap();
             /* сохранение через репозиторий устройств: нормализация по схеме + проверка */

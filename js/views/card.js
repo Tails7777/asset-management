@@ -103,6 +103,14 @@ function mvt(a, k, o) {
       , none = '<span class="dim">не задано</span>';
     if (kind === 'group' || kind === 'tag')
         return '<div class="mvc">' + (arr.length ? arr.map(x => '<span class="tag"><b>' + H(lab(x)) + '</b></span>').join('') : none) + '</div>';
+    /* M12.16: список ОС — строки «платформа · версия» + чип источника; в просмотре
+       карточки только чтение (правка — в форме устройства: dModalList) */
+    if (kind === 'os')
+        return '<div class="mvl">' + (arr.length ? arr.map(x => {
+            const sc = SRC[x && x.s] || SRC.manual
+              , t = osLabel(x && x.v);
+            return '<div class="mv-c"><span class="mono">' + H(t || '—') + '</span>' + chip(sc.c, sc.l) + '</div>'
+        }).join('') : none) + '</div>';
     /* kind === 'val' */
     return '<div class="mvl">' + arr.map((x, j) => {
         const lock = mvLock(k, x)
@@ -438,10 +446,10 @@ function edKcd(v) {
 }
 /* ===== Мультизначные поля: ips / macs / dns / tags / groups ===== */
 const mvArr = (a, k) => a[k] = Array.isArray(a[k]) ? a[k] : [];
-const mvKind = k => k === 'tags' ? 'tag' : k === 'groups' ? 'group' : 'val';
+const mvKind = k => k === 'tags' ? 'tag' : k === 'groups' ? 'group' : k === 'oses' ? 'os' : 'val';
 /* M11.1: значение мультизначного поля из внешнего источника — только просмотр
    (без удаления и смены источника; правка — после ручного ввода) */
-const mvLock = (k, x) => mvKind(k) === 'val' && !!x && typeof x === 'object' && !!x.s && x.s !== 'manual';
+const mvLock = (k, x) => mvKind(k) !== 'tag' && mvKind(k) !== 'group' && !!x && typeof x === 'object' && !!x.s && x.s !== 'manual';
 function mvRoToast(k, x) {
     toast('Поле заполнено автоматически', k.toUpperCase() + ' · ' + ((SRC[x && x.s] || {}).l || '') + ' — правка недоступна', 'w')
 }
@@ -463,10 +471,18 @@ function focusMv(k, i) {
     } catch (e) {}
 }
 /* Скалярные «основные» значения, производные от первой строки списка (M12.3):
-   ip ← ips[0], fqdn ← fqdns[0], domain ← domains[0] (как в dNorm) */
+   ip ← ips[0], fqdn ← fqdns[0], domain ← domains[0] (как в dNorm);
+   M12.16: os / osn ← oses[0] ({platform, version}) */
 function mvSync(a, k) {
     const arr = a[k] || []
-      , v = arr.length && arr[0] ? String(arr[0].v == null ? '' : arr[0].v) : '';
+      , x = arr.length && arr[0] ? arr[0].v : '';
+    if (k === 'oses') {
+        const o = x && typeof x === 'object' ? x : {};
+        a.os = String(o.platform == null ? '' : o.platform);
+        a.osn = String(o.version == null ? '' : o.version);
+        return
+    }
+    const v = x == null ? '' : String(x);
     if (k === 'ips' && v)
         a.ip = v;
     if (k === 'fqdns')
@@ -485,7 +501,13 @@ function edMvAdd(k) {
         return;
     const arr = mvArr(a, k);
     snap();
-    arr.push(mvKind(k) === 'tag' ? '' : {
+    arr.push(mvKind(k) === 'tag' ? '' : mvKind(k) === 'os' ? {
+        v: {
+            platform: '',
+            version: ''
+        },
+        s: 'manual'
+    } : {
         v: '',
         s: 'manual'
     });

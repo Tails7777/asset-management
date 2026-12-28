@@ -22,6 +22,19 @@ const DEVICE_PROV = {
 /* Подтипы устройства — разновидности из справочника SUBS (общий раздел «Устройства») */
 const dSubtypes = () => Object.keys(SUBS);
 
+/* Справочник платформ ОС (M12.16): платформа + версия — строки списка ОС узла (oses,
+   поле модели operatingSystems). Платформы те же, что в select поля os */
+const OS_LIST = [['linux', 'Linux'], ['windows', 'Windows']];
+/* Подпись строки списка ОС: «платформа · версия» (пустые части отбрасываются,
+   платформа вне справочника выводится как есть) */
+function osLabel(v) {
+    const o = v && typeof v === 'object' ? v : {}
+      , p = String(o.platform == null ? '' : o.platform).trim()
+      , n = String(o.version == null ? '' : o.version).trim()
+      , pl = (OS_LIST.filter(x => x[0] === p)[0] || ['', p])[1];
+    return [pl, n].filter(Boolean).join(' · ')
+}
+
 /* Разделы карточки: ключ, подпись, иконка, вкладка карточки */
 const DEVICE_SECTIONS = [{
     k: 'ident',
@@ -120,21 +133,26 @@ const DEVICE_TABS = [{
    M12.15: состав секций обзора — по макету «Общая информация»: левая колонка —
    info + os («Операционная система», поля os/osn перенесены из sys), центр — sys,
    правая — ovSide + collect. Ключи групп (k) — они же ключи сворачивания S.dcol.
-   Новых полей модели здесь нет: список ОС с источниками, техпараметры, источники
-   сбора и перечень СЗИ — отдельная задача M12.16. */
+   M12.16: новые поля модели — список ОС (oses в группе os), техпараметры
+   (группа tech — центр, под sys: cpus, ramGb, hdds, diskGb), источники СЗИ
+   (группа sec — правая колонка, её строки рендерит ovSide: av, siem, scanner),
+   признак наследования критичности (inheritCrit — в info) и имена хостов
+   (hostnames — в sys). Группа sec в форме правки заменяется ovSide, при создании
+   (edit: false) выводится панелью во второй колонке. */
 const DEVICE_FORM = [{
     tab: 'ov',
     k: 'info',
     l: 'Информация об активе',
     i: 'server',
-    f: ['sub', 'crit', 'desc', 'org', 'ou', 'groups', 'tags', 'internet', 'invno', 'kcd']
+    f: ['sub', 'crit', 'desc', 'org', 'ou', 'groups', 'tags', 'internet', 'invno', 'kcd', 'inheritCrit']
 }, {
-    /* M12.15: «Операционная система» — отдельная секция левой колонки обзора */
+    /* M12.15: «Операционная система» — отдельная секция левой колонки обзора;
+       M12.16: к платформе и версии добавлен список ОС (oses) */
     tab: 'ov',
     k: 'os',
     l: 'Операционная система',
     i: 'term',
-    f: ['os', 'osn']
+    f: ['os', 'osn', 'oses']
 }, {
     /* M12.10: размещение и поддержка — только в форме правки, в обзоре не выводятся */
     tab: 'ov',
@@ -147,13 +165,28 @@ const DEVICE_FORM = [{
     k: 'sys',
     l: 'Системные настройки',
     i: 'net',
-    f: ['seen', 'host', 'fqdns', 'domains', 'ips', 'macs', 'dns']
+    f: ['seen', 'host', 'hostnames', 'fqdns', 'domains', 'ips', 'macs', 'dns']
+}, {
+    /* M12.16: технические параметры узла — центр колонки обзора, под «Системными настройками» */
+    tab: 'ov',
+    k: 'tech',
+    l: 'Технические параметры',
+    i: 'cpu',
+    f: ['cpus', 'ramGb', 'hdds', 'diskGb']
 }, {
     tab: 'ov',
     k: 'collect',
     l: 'Сбор данных',
     i: 'radar',
     f: ['src', 'invAt', 'col', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'agent', 'cport', 'agentAt', 'wFrom', 'wTo', 'edr']
+}, {
+    /* M12.16: источники СЗИ — правая колонка обзора; в просмотре и правке строки
+       секции строит ovSide (EDR, агент + av/siem/scanner), при создании — панель формы */
+    tab: 'ov',
+    k: 'sec',
+    l: 'Средства безопасности',
+    i: 'shield',
+    f: ['av', 'siem', 'scanner']
 }];
 
 
@@ -265,7 +298,7 @@ const DEVICE_FIELDS = [
         form: 'os',
         auto: true,
         def: 'linux',
-        opts: () => [['linux', 'Linux'], ['windows', 'Windows']],
+        opts: () => OS_LIST,
         api: 'platform'
     }, {
         k: 'osn',
@@ -277,6 +310,20 @@ const DEVICE_FIELDS = [
         form: 'osn',
         auto: true,
         api: 'osVersion'
+    }, {
+        /* M12.16: список ОС узла — [{v: {platform, version}, s}] (вид списка — kind: 'os').
+           Скаляры os/osn — производные от первой строки (dNorm, mvSync); платформа
+           строки — из справочника OS_LIST, версия — свободный текст */
+        k: 'oses',
+        l: 'Операционные системы',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'os',
+        auto: true,
+        view: 'mv',
+        tip: 'Установленные операционные системы узла: платформа, версия и источник. Первая строка — основная (поля «Платформа» и «Версия ОС»)',
+        api: 'operatingSystems'
     }, {
         k: 'own',
         l: 'Владелец',
@@ -322,6 +369,16 @@ const DEVICE_FIELDS = [
         view: 'bool',
         tip: 'Устройство опубликовано во внешнем периметре',
         api: 'internetFacing'
+    }, {
+        /* M12.16: критичность узла наследуется от объекта КИИ / информационной системы */
+        k: 'inheritCrit',
+        l: 'Наследовать критичность',
+        sec: 'ident',
+        tab: 'ov',
+        comp: 'switch',
+        view: 'bool',
+        tip: 'Критичность устройства наследуется от объекта КИИ или информационной системы',
+        api: 'inheritCriticality'
     }, {
         k: 'desc',
         l: 'Описание',
@@ -508,7 +565,77 @@ const DEVICE_FIELDS = [
         ph: 'host.corp.local',
         tip: 'Вкладка слева — значение, справа источник',
         api: 'dnsNames'
+    }, {
+        /* M12.16: имена хостов узла — список [{v, s}], формат — доменное имя (fmts: dns) */
+        k: 'hostnames',
+        l: 'Имена хостов',
+        sec: 'net',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'val',
+        fmts: 'dns',
+        auto: true,
+        view: 'mv',
+        ph: 'host.corp.local',
+        tip: 'Имена узла в сетях и доменах: строка — значение и источник',
+        api: 'hostnames'
     },
+
+    /* --- Технические параметры узла (M12.16; группа tech обзора) --- */
+    {
+        k: 'cpus',
+        l: 'Процессоры',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'val',
+        auto: true,
+        view: 'mv',
+        ph: 'Intel Xeon Silver 4314',
+        tip: 'Модели процессоров узла: строка — значение и источник',
+        api: 'cpus'
+    }, {
+        k: 'ramGb',
+        l: 'Оперативная память, ГБ',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'num',
+        view: 'mono',
+        form: 'ramGb',
+        auto: true,
+        mono: true,
+        min: 1,
+        max: 1024,
+        tip: 'Объём оперативной памяти узла в гигабайтах',
+        api: 'ramGb'
+    }, {
+        k: 'hdds',
+        l: 'Диски',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'mv',
+        kind: 'val',
+        auto: true,
+        view: 'mv',
+        ph: 'Samsung PM9A3 1.92 ТБ',
+        tip: 'Накопители узла: строка — значение и источник',
+        api: 'storageDevices'
+    }, {
+        k: 'diskGb',
+        l: 'Объём дисков, ГБ',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'num',
+        view: 'mono',
+        form: 'diskGb',
+        auto: true,
+        mono: true,
+        min: 1,
+        max: 65535,
+        tip: 'Суммарный объём накопителей узла в гигабайтах',
+        api: 'diskGb'
+    },
+
     /* --- Связи и положение в модели КИИ (вкладка «Связи», форма модального окна) --- */
     {
         k: 'bp',
@@ -764,6 +891,40 @@ const DEVICE_FIELDS = [
         ph: '10.10.5.30',
         tip: 'Первый адрес списка IP-адресов устройства',
         api: 'primaryIp'
+    },
+    /* --- Средства защиты информации (M12.16): перечень ovSide — av / siem / scanner.
+       Значение: true — средство обнаружено на узле, false — не обнаружено,
+       нет поля в записи — «нет данных» (ovSide, js/views/card-tabs.js) --- */
+    {
+        k: 'av',
+        l: 'Антивирус',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'switch',
+        view: 'bool',
+        auto: true,
+        tip: 'Средство антивирусной защиты обнаружено на узле',
+        api: 'antivirus'
+    }, {
+        k: 'siem',
+        l: 'SIEM',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'switch',
+        view: 'bool',
+        auto: true,
+        tip: 'Агент SIEM обнаружен на узле',
+        api: 'siem'
+    }, {
+        k: 'scanner',
+        l: 'Сканер уязвимостей',
+        sec: 'collect',
+        tab: 'ov',
+        comp: 'switch',
+        view: 'bool',
+        auto: true,
+        tip: 'Сканер уязвимостей обнаружен на узле',
+        api: 'vulnerabilityScanner'
     }, {
         k: 'edr',
         l: 'Покрытие EDR-агентом',
