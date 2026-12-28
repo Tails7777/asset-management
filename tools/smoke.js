@@ -103,8 +103,9 @@ T('dModalForm ov: edit 3 columns, create compact', function () {
             edit: false,
             tab: 'ov'
         });
-    /* M12.2: правка — .mform.c3 + ovSide (dcol) + плитки KPI; создание — без них */
-    return has(he, 'mform c3') && has(he, 'data-act="dcol"') && has(he, 'Критических CVE') && !has(hn, 'mform c3') && !has(hn, 'data-act="dcol"') && !has(hn, 'Критических CVE') ? true : 'edit/create markup mismatch'
+    /* M12.2: правка — .mform.c3 + ovSide (dcol); создание — без них.
+       M12.14b: плитки KPI (ovKpi) из тела формы убраны — их рендерит pDevForm над формой */
+    return has(he, 'mform c3') && has(he, 'data-act="dcol"') && !has(he, 'kpig') && !has(hn, 'mform c3') && !has(hn, 'data-act="dcol"') && !has(hn, 'kpig') ? true : 'edit/create markup mismatch'
 });
 T('pAsset: relations tab renders', function () {
     var a = S.assets[0];
@@ -1325,6 +1326,147 @@ T('M12.14a: карточка-просмотр — без disabled-инпутов
       , ok = !has(h, ' disabled') && has(h, 'Критических CVE') && has(h, 'Средства безопасности') && !has(h, 'Данные по сети');
     return ok ? true : JSON.stringify({
         dis: has(h, ' disabled')
+    })
+});
+/* ===== M12.14b: вкладка «Сбор данных», 5 плиток KPI, ЖЦ в шапке ===== */
+T('M12.14b: вкладка «Сбор данных» — 5 источников и запуск сбора', function () {
+    var a = S.assets[0]
+      , h = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a))
+      , need = ['SSH', 'SNMP', 'Агент', 'Коллектор', 'Ручной ввод']
+      , miss = need.filter(function (l) {
+            return !has(h, '>' + l + '</span>')
+        })
+      , n = (h.match(/data-act="collect-run"/g) || []).length
+      , tab = DEVICE_TABS.some(function (t) {
+            return t.k === 'collect' && t.l === 'Сбор данных'
+        });
+    return tab && !miss.length && n === 5 && has(h, 'aria-label="Ручной ввод — сбор не выполняется" disabled')
+        && has(h, 'Запустить сбор: SSH') && has(h, 'Последний сбор') && has(h, 'Собрано')
+        ? true : JSON.stringify({
+            tab: tab,
+            miss: miss,
+            n: n,
+            dis: has(h, 'aria-label="Ручной ввод — сбор не выполняется" disabled')
+        })
+});
+T('M12.14b: 5 плиток KPI — оценка риска по шкале rc и круги', function () {
+    var a = S.assets[0]
+      , c = cardCtx(a)
+      , h = ovKpi(c)
+      , tiles = (h.match(/class="kpi[ "]/g) || []).length
+      , dots = (h.match(/class="kdot"/g) || []).length;
+    return has(h, 'kpig c5') && tiles === 5 && has(h, 'Оценка риска') && has(h, 'krisk')
+        && has(h, 'color:' + rc(c.kpi.risk)) && has(h, 'Средства защиты') && dots === 9
+        ? true : JSON.stringify({
+            tiles: tiles,
+            dots: dots,
+            risk: c.kpi.risk
+        })
+});
+T('M12.14b: плитки — над таб-баром карточки и над формой правки', function () {
+    var a = S.assets[0];
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    S.tab = 'ov';
+    S.form = null;
+    var h = page()
+      , i1 = h.indexOf('class="ovk"')
+      , i2 = h.indexOf('class="tabs"');
+    S.amode = 'edit';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a)
+    };
+    var e = page()
+      , j1 = e.indexOf('class="ovk"')
+      , j2 = e.indexOf('mform');
+    S.amode = 'view';
+    S.form = null;
+    S.tab = 'ov';
+    main();
+    var ok = i1 > -1 && i2 > -1 && i1 < i2 && j1 > -1 && j2 > -1 && j1 < j2
+        && (e.match(/kpig c5/g) || []).length === 1 && !has(ovTab(cardCtx(a)), 'kpig');
+    return ok ? true : JSON.stringify({
+        i1: i1,
+        i2: i2,
+        j1: j1,
+        j2: j2
+    })
+});
+T('M12.14b: шапка — ЖЦ-тег, «Обнаружено», кнопки смены статуса', function () {
+    var a = S.assets[0]
+      , old = a.lifecycle;
+    a.lifecycle = 'planned';
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    S.tab = 'ov';
+    var h = page()
+      , ok = has(h, chip(LIFE.planned.c, LIFE.planned.l, 'hist'))
+        && has(h, 'Обнаружено: <span class="mono">' + dt(a.discoveredAt) + '</span>')
+        && has(h, 'data-act="lc-set" data-id="active"')
+        && has(h, 'data-act="lc-set" data-id="maintenance"')
+        && has(h, 'data-act="lc-set" data-id="retired"');
+    a.lifecycle = old;
+    main();
+    return ok ? true : JSON.stringify({
+        life: old,
+        head: String(h).slice(0, 320)
+    })
+});
+T('M12.14b: смена ЖЦ — модалка подтверждения и запись через DeviceRepo', function () {
+    var a = S.assets[0]
+      , old = a.lifecycle;
+    a.lifecycle = 'active';
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    S.tab = 'ov';
+    S.modal = null;
+    clickAct('lc-set', 'retired');
+    var m = S.modal
+      , hm = modal()
+      , ok1 = !!m && m.t === 'life' && m.lc === 'retired' && has(hm, 'data-act="lc-ok"')
+        && has(hm, 'Подтвердите смену стадии') && !has(hm, 'prompt');
+    clickAct('lc-ok');
+    var ok2 = S.modal === null && a.lifecycle === 'retired';
+    a.lifecycle = old;
+    save();
+    main();
+    return ok1 && ok2 ? true : JSON.stringify({
+        ok1: ok1,
+        ok2: ok2,
+        lc: a.lifecycle,
+        modal: S.modal
+    })
+});
+T('M12.14b: «Запустить сбор» из вкладки — задание по выбранному источнику', function () {
+    var a = S.assets[0]
+      , n = S.jobs.length
+      , j;
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    S.tab = 'collect';
+    S.modal = null;
+    clickAct('collect-run', 'manual');
+    var skip = S.jobs.length === n;
+    clickAct('collect-run', 'snmp');
+    j = S.jobs[0];
+    var ok = skip && !!j && j.tr === 'snmp' && j.targets.length === 1 && j.targets[0] === a.id;
+    if (j)
+        j.st = 'done';
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    S.tab = 'ov';
+    main();
+    return ok ? true : JSON.stringify({
+        skip: skip,
+        tr: j && j.tr,
+        jobs: S.jobs.length
     })
 });
 document.addEventListener('DOMContentLoaded', function () {

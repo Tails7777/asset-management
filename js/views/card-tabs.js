@@ -8,7 +8,8 @@
    Overview страницы устройства в 3 колонки (M12.2): ovKpi / ovGroups / ovBlock / ovSec / ovSide —
    используется в просмотре (ovTab) и в правке (dModalTabHTML, js/schema/render.js),
    состояние свёрнутых секций — S.dcol (сессия); create — без боковой колонки и плиток;
-   cardTabs(T, tab, a, c) — диспетчер тела вкладки (все 9 вкладок — явные ветки, M8).
+   cardTabs(T, tab, a, c) — диспетчер тела вкладки (все 10 вкладок — явные ветки, M8;
+   colTab — вкладка «Сбор данных», M12.14b; плитки ovKpi — 5, рендерятся над таб-баром, M12.14b).
    Зависимости: js/views/card.js, js/schema/render.js, js/views/ui.js,
    js/views/assets.js (relVal), js/views/services.js (findList), js/views/core.js (fOf),
    js/state.js (hOfBp / hOfOk / hOfIs). */
@@ -69,7 +70,9 @@ function cardCtx(a) {
     /* KPI карточки (M9): считаются один раз здесь, значения согласованы со счётчиками вкладок
        (CNT, js/views/assets.js): crit ⊂ CNT.vuln (CVSS ≥ 9.0), fail = CNT.aud, run ⊂ CNT.svc
        (только службы со st === 'running'), fnd — открытые находки узла (S.find, счётчика нет);
-       нарушений в БП / ОКИИ и устройств в ИС — по модели КИИ (hOfBp / hOfOk / hOfIs). */
+       нарушений в БП / ОКИИ и устройств в ИС — по модели КИИ (hOfBp / hOfOk / hOfIs).
+       M12.14b: risk — оценка риска узла (максимальный риск службы, шкала rc, 0…100);
+       szi — подтверждённые средства защиты из пяти (EDR и агент — по модели). */
     const bpR = BP(a.bp)
       , okR = OK(a.ok)
       , isR = IS(a.is)
@@ -80,7 +83,9 @@ function cardCtx(a) {
             fnd: f.length,
             bp: bpR ? fOf(hOfBp(bpR.id)).length : 0,
             ok: okR ? fOf(hOfOk(okR.id)).length : 0,
-            is: isR ? hOfIs(isR.id).length : 0
+            is: isR ? hOfIs(isR.id).length : 0,
+            risk: sv.length ? Math.max.apply(null, sv.map(s => s.risk || 0)) : 0,
+            szi: (a.edr ? 1 : 0) + (a.agent ? 1 : 0)
         };
     return {
         a: a,
@@ -103,13 +108,19 @@ function cardCtx(a) {
 }
 
 /* Плитки KPI карточки (M9): сетка — .grid.kpig.c<N> (css/views.css), плитка — .kpi
-   (заголовок .kl, значение .kv mono, пояснение .kd). list: [[заголовок, значение, цвет, пояснение], …];
+   (заголовок .kl, значение .kv mono, пояснение .kd). list: [[заголовок, значение, цвет, пояснение,
+   класс плитки?, доп. разметка?], …] (M12.14b: класс — напр. 'krisk' — и круги .kdots);
    цвета — CH (js/constants.js). Данные — только из cardCtx (c.kpi). */
 function kpiGrid(cols, list) {
     return '<div class="grid kpig c' + cols + '">'
-        + list.map(k => '<div class="kpi"><div class="kl">' + k[0] + '</div><div class="kv mono" style="color:' + k[2] + '">' + k[1] + '</div>'
-            + (k[3] ? '<div class="kd">' + k[3] + '</div>' : '') + '</div>').join('')
+        + list.map(k => '<div class="kpi' + (k[4] ? ' ' + k[4] : '') + '"><div class="kl">' + k[0] + '</div><div class="kv mono" style="color:' + k[2] + '">' + k[1] + '</div>'
+            + (k[3] ? '<div class="kd">' + k[3] + '</div>' : '') + (k[5] || '') + '</div>').join('')
         + '</div>';
+}
+/* Круги-индикаторы плиток (M12.14b): список [цвет, подсказка] → ряд .kdots (css/views.css);
+   цвета — C / CH (js/constants.js), новых токенов нет */
+function kDots(l) {
+    return '<div class="kdots">' + l.map(x => '<i class="kdot" style="background:' + x[0] + '" data-tip="' + H(x[1]) + '" aria-label="' + H(x[1]) + '"></i>').join('') + '</div>'
 }
 
 /* ===== Overview страницы устройства (M12.2; состав колонок — M12.10) =====
@@ -120,16 +131,30 @@ function kpiGrid(cols, list) {
    (3 сворачиваемые секции, состояние — S.dcol, сессия). Плитки KPI — ovKpi (kpiGrid(4), M9).
    Создание устройства (edit: false) — прежние 2 колонки формы, без ovSide и плиток. */
 
-/* Плитки KPI «Общей информации» (M9; M12.2 — общие для просмотра и правки):
-   «Критических CVE» (CVSS ≥ 9.0, из M CVE), «Провалено проверок», «Служб запущено» (запущено / всего),
-   «Нарушений» (открытые находки узла). Значения — из cardCtx: c.kpi, c.vuln, c.chk, c.sv. */
+/* Плитки KPI «Общей информации» (M9; M12.14b — 5 плиток; рендерятся над таб-баром карточки
+   (pAsset, js/views/assets.js) и над формой правки (pDevForm, js/views/device-page.js)):
+   «Оценка риска» — максимальный риск службы узла (шкала rc, js/views/core.js), число во всю
+   плитку (.krisk), под ним — круги уровней критичности (активный — a.crit);
+   «Критических CVE» (CVSS ≥ 9.0, из M CVE), «Провалено проверок», «Нарушений»;
+   «Средства защиты» — подтверждено N из 5 + круги EDR / Агент / Антивирус / SIEM / Сканер
+   (в модели есть только edr и agent, остальные — «нет данных»). Значения — из cardCtx. */
 function ovKpi(c) {
-    const k = c.kpi;
-    return kpiGrid(4, [
+    const k = c.kpi
+      , a = c.a
+      , crL = Object.keys(CRIT).map(x => [x === a.crit ? (CRIT[x].c || C.dim) : C.dim, 'Критичность: ' + (CRIT[x].l || x)])
+      , secL = [
+            [a.edr ? C.ok : C.warn, a.edr ? 'EDR активен' : 'EDR не покрыт'],
+            [a.agent ? C.ok : C.dim, a.agent ? 'Агент установлен' : 'Агент не установлен'],
+            [C.dim, 'Антивирус: нет данных'],
+            [C.dim, 'SIEM: нет данных'],
+            [C.dim, 'Сканер уязвимостей: нет данных']
+        ];
+    return kpiGrid(5, [
+        ['Оценка риска', k.risk, rc(k.risk), 'максимальный риск службы узла', 'krisk', kDots(crL)],
         ['Критических CVE', k.crit, k.crit ? CH.bad : CH.ok, 'CVSS ≥ 9.0 · из ' + c.vuln.length + ' CVE'],
         ['Провалено проверок', k.fail, k.fail ? CH.warn : CH.ok, 'из ' + c.chk.length + ' проверок'],
-        ['Служб запущено', k.run + ' / ' + c.sv.length, CH.ind, 'запущено / всего служб'],
-        ['Нарушений', k.fnd, k.fnd ? CH.bad : CH.ok, 'открытых нарушений узла']
+        ['Нарушений', k.fnd, k.fnd ? CH.bad : CH.ok, 'открытых нарушений узла'],
+        ['Средства защиты', k.szi + ' / 5', CH.info, 'EDR · Агент · Антивирус · SIEM · Сканер', '', kDots(secL)]
     ])
 }
 /* Группы полей DEVICE_FORM по ключам (M12.2): [{k, l, i, cells}] — ячейки строятся по схеме
@@ -184,16 +209,18 @@ function ovSide(a, c) {
 }
 
 /* Вкладка «Общая информация» = Overview страницы устройства (M12.2): 3 колонки
-   (актив | системные настройки + сбор данных | сворачиваемые секции) + плитки KPI (ovKpi).
+   (актив | системные настройки + сбор данных | сворачиваемые секции).
    M12.3: левая колонка — только поля группы info (без унаследованного unit и без
    role/hostOwn/strategic/suppEnd): состав задаёт DEVICE_FORM, вёрстка — схема (dCell).
    M12.10: группа info — 11 полей (lifecycle/loc/room/contract — в группе legacy,
-   только форма правки); ovSide — 3 секции (без ЖЦ, связей, дубликатов, результатов) */
+   только форма правки); ovSide — 3 секции (без ЖЦ, связей, дубликатов, результатов).
+   M12.14b: плитки KPI (ovKpi) из тела вкладки убраны — они рендерятся над таб-баром
+   карточки (pAsset) и над формой правки (pDevForm) */
 function ovTab(c) {
     const a = c.a
       , L = ovGroups(a, ['info'])
       , R = ovGroups(a, ['sys', 'collect']);
-    return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + R.map(ovBlock).join('') + '</div><div class="ovc">' + ovSide(a, c) + '</div></div>' + ovKpi(c)
+    return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + R.map(ovBlock).join('') + '</div><div class="ovc">' + ovSide(a, c) + '</div></div>'
 }
 
 /* Вкладка «Конфигурация»: до M15 — только .al (таблицы ушли: порты — на svc в M4,
@@ -201,6 +228,58 @@ function ovTab(c) {
    Текст .al — M9: без упоминания портов и CVE (они на своих вкладках) */
 function cfgTab(c) {
     return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Здесь задаётся профиль сбора данных узла: протокол и учётная запись подключения, расписание опроса, источник данных и время последней инвентаризации. Достоверность данных определяется источником сбора.</div></div>';
+}
+
+/* Вкладка «Сбор данных» (M12.14b): источники сбора узла — доступность, время последнего
+   сбора, собранные данные и запуск сбора (data-act="collect-run" → startJob(a.id, src),
+   js/views/events.js). Состав — SRC: SSH, SNMP, Агент, Коллектор, Ручной ввод.
+   Доступность: профиль подключения (conn.p), агент (edr / agent), узел сбора (col),
+   ручной ввод доступен всегда. Последний сбор: агент — последний ответ (seen), иначе —
+   последняя инвентаризация, если узел собирался этим источником (src / invAt).
+   Собрано: службы с этим s.src и атрибуты с этим источником (kvRows, ATTR_SRC).
+   Ручной ввод не собирается — кнопка недоступна. Счётчика у вкладки нет. */
+const COL_SRC = ['ssh', 'snmp', 'agent', 'collector', 'manual'];
+function colTab(c) {
+    const a = c.a
+      , kv = kvRows(a)
+      , avail = k => k === 'agent' ? (a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn'))
+        : k === 'manual' ? chip(CH.slate, 'Ручной ввод')
+        : k === 'collector' ? (COLN(a.col) ? '<span class="mono">' + H(COLN(a.col).n) + '</span>' : '<span class="dim">Не назначен</span>')
+        : (a.conn && a.conn.p === k ? chip(CH.info, 'Настроен') : '<span class="dim">Не настроен</span>')
+      , lastT = k => k === 'agent' ? a.seen : (k !== 'manual' && a.src === k ? (a.invAt || a.seen) : '')
+      , cnt = k => {
+            const n1 = c.sv.filter(x => x.src === k).length
+              , n2 = kv.filter(x => x.s === k).length;
+            return n1 || n2 ? '<span class="mono">' + n1 + '</span> служб · <span class="mono">' + n2 + '</span> атрибутов' : '<span class="dim">—</span>'
+        };
+    const rows = COL_SRC.map(k => {
+        const x = SRC[k] || {
+            l: k,
+            c: C.dim
+        };
+        return tr(null, null, [chip(x.c, x.l), avail(k), lastT(k) ? '<span class="mono">' + H(dt(lastT(k))) + '</span>' : '<span class="dim">—</span>', cnt(k), B({
+            act: 'collect-run',
+            id: k,
+            i: 'play',
+            tip: k === 'manual' ? 'Ручной ввод — сбор не выполняется' : 'Запустить сбор: ' + x.l,
+            v: 'gh',
+            sz: 'sm',
+            dis: k === 'manual'
+        })])
+    });
+    return '<div class="al i">' + ic('radar', 16) + '<div><b>Сбор данных узла</b>Показаны источники сбора: доступность, время последнего сбора и что собрано. Сбор запускается здесь же — задание выполняется по выбранному источнику, а достоверность данных определяется источником сбора.</div></div>'
+        + tbl([{
+            l: 'Источник'
+        }, {
+            l: 'Доступность'
+        }, {
+            l: 'Последний сбор'
+        }, {
+            l: 'Собрано'
+        }, {
+            l: '',
+            w: 44
+        }], rows)
 }
 
 /* Ключ сегмента для фильтра вкладки «Сети» (M8.3): id справочника SEGMENTS, иначе пусто */
@@ -642,7 +721,8 @@ function attrsTab(c) {
 }
 
 /* Диспетчер тела вкладки: c — контекст карточки (cardCtx), необязателен.
-   Все 9 вкладок DEVICE_TABS имеют явные ветки; допустимость tab проверяет pAsset()
+   Все 10 вкладок DEVICE_TABS (M12.14b: + collect «Сбор данных») имеют явные ветки;
+   допустимость tab проверяет pAsset()
    (js/views/assets.js: const tab = T.some(x => x.k === S.tab) ? S.tab : 'ov'),
    поэтому fallback на relTab не нужен (M8). */
 function cardTabs(T, tab, a, c) {
@@ -651,6 +731,8 @@ function cardTabs(T, tab, a, c) {
         return ovTab(x);
     if (tab === 'cfg')
         return cfgTab(x);
+    if (tab === 'collect')
+        return colTab(x);
     if (tab === 'net')
         return netTab(x);
     if (tab === 'svc')

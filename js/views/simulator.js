@@ -97,7 +97,9 @@ function pColl() {
 }
 const LPOOL = [['rsyslog.service', 'System Logging', 'root', '/usr/sbin/rsyslogd', []], ['chronyd.service', 'NTP client', 'chrony', '/usr/sbin/chronyd', [123]], ['filebeat.service', 'Log shipper', 'root', '/usr/share/filebeat/bin/filebeat', []], ['zabbix-agent2.service', 'Zabbix Agent 2', 'zabbix', '/usr/sbin/zabbix_agent2', [10050]], ['nginx.service', 'Web server', 'www-data', '/usr/sbin/nginx', [80]], ['docker.service', 'Container engine', 'root', '/usr/bin/dockerd', []], ['tmp-cleaner.service', 'Temp cleanup', 'root', '/tmp/cleaner.sh', []], ['auditd.service', 'Audit daemon', 'root', '/sbin/auditd', []], ['node_exporter.service', 'Metrics exporter', 'node_exporter', '/usr/local/bin/node_exporter', [9100]]];
 const WPOOL = [['Wuauserv', 'Windows Update', 'LocalSystem', 'C:\\Windows\\System32\\svchost.exe', []], ['LanmanServer', 'Server', 'LocalSystem', 'C:\\Windows\\System32\\svchost.exe', [445]], ['W32Time', 'Windows Time', 'LOCAL SERVICE', 'C:\\Windows\\System32\\svchost.exe', [123]], ['WinRM', 'Remote Management', 'NETWORK SERVICE', 'C:\\Windows\\System32\\svchost.exe', [5985]], ['ZabbixAgent', 'Zabbix Agent', 'LocalSystem', 'C:\\Program Files\\Zabbix Agent\\zabbix_agentd.exe', [10050]], ['SyncHelper', 'File Sync Helper', 'LocalSystem', 'C:\\Users\\Public\\synchelper.exe', []], ['OldAppSvc', 'Legacy Application', 'LocalSystem', 'C:\\Program Files\\Old App\\old app svc.exe', []], ['EventLog', 'Windows Event Log', 'LOCAL SERVICE', 'C:\\Windows\\System32\\svchost.exe', []]];
-function startJob(one) {
+/* Запуск задания сбора (M12.14b: src — транспорт из вкладки «Сбор данных» карточки;
+   без src — источник записи узла / транспорт симулятора) */
+function startJob(one, src) {
     const m = S.sim;
     let pool = one ? [A(one)].filter(Boolean) : S.assets.filter(a => m.os === 'both' || a.os === m.os).slice(0, m.hosts);
     if (!pool.length) {
@@ -111,7 +113,7 @@ function startJob(one) {
         phase: 'Подключение к узлам',
         hosts: pool.length,
         targets: pool.map(a => a.id),
-        tr: one ? A(one).src : m.tr,
+        tr: src && SRC[src] ? src : (one ? A(one).src : m.tr),
         os: one ? A(one).os : m.os,
         delay: m.delay,
         par: m.par,

@@ -49,7 +49,9 @@ function devFormInit() {
     return null
 }
 /* Страница устройства в режимах правки/создания: шапка (крошки, имя, подтип, ID, кнопки)
-   и форма по схеме. Создание — одна вкладка «Общая информация» (таб-бар скрыт, edit: false) */
+   и форма по схеме. Создание — одна вкладка «Общая информация» (таб-бар скрыт, edit: false).
+   M12.14b: в правке над формой — плитки KPI (ovKpi, 5 плиток); cardCtx черновика
+   считается один раз здесь и передаётся в dModalForm (o.c) */
 function pDevForm() {
     const f = devFormInit();
     if (!f)
@@ -69,10 +71,12 @@ function pDevForm() {
         i: 'x',
         tip: 'Отменить и вернуться',
         v: 'gh'
-    }) + '</div></div>';
-    return head + '<div class="pnl"><div class="pnl-b">' + dModalForm(f.v, {
+    }) + '</div></div>'
+      , c = a ? cardCtx(f.v) : null;
+    return head + (c ? '<div class="ovk">' + ovKpi(c) + '</div>' : '') + '<div class="pnl"><div class="pnl-b">' + dModalForm(f.v, {
         edit: !!a,
-        tab: S.tab
+        tab: S.tab,
+        c: c
     }) + '</div></div>'
 }
 /* Выход из формы без сохранения: к карточке устройства (правка) или к списку (создание) */

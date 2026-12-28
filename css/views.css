@@ -554,11 +554,18 @@ table.fx {
                 table-layout: fixed
             }
 
-/* плитки KPI карточки актива (M9): сетка задаётся классом (c4 / c3 — число плиток),
+/* плитки KPI карточки актива (M9): сетка задаётся классом (c5 / c4 / c3 — число плиток),
    значение — .kv размером плитки (моноширинный — .mono), пояснение — .kd;
-   цвета значений — CH (js/constants.js), новых токенов нет */
+   цвета значений — CH (js/constants.js), новых токенов нет.
+   M12.14b: c5 — 5 плиток Overview (над таб-баром карточки и над формой правки — .ovk),
+   .krisk — «Оценка риска»: число во всю плитку (34px), .kdots / .kdot — круги-индикаторы
+   (уровни критичности, средства защиты) */
 .kpig {
                 margin-top: 12px
+            }
+
+.kpig.c5 {
+                grid-template-columns: repeat(5,minmax(0,1fr))
             }
 
 .kpig.c4 {
@@ -573,14 +580,36 @@ table.fx {
                 font-size: 22px
             }
 
+.kpig .krisk .kv {
+                font-size: 34px
+            }
+
+.kdots {
+                display: flex;
+                gap: 5px;
+                margin-top: 8px
+            }
+
+.kdots .kdot {
+                display: block;
+                width: 8px;
+                height: 8px;
+                border-radius: 4px
+            }
+
+/* полоса плиток KPI над таб-баром карточки / над формой правки (M12.14b) */
+.ovk {
+                margin-bottom: 12px
+            }
+
 @media(max-width: 900px) {
-                .kpig.c4,.kpig.c3 {
+                .kpig.c5,.kpig.c4,.kpig.c3 {
                     grid-template-columns: repeat(2,minmax(0,1fr))
                 }
             }
 
 @media(max-width: 560px) {
-                .kpig.c4,.kpig.c3 {
+                .kpig.c5,.kpig.c4,.kpig.c3 {
                     grid-template-columns: 1fr
                 }
             }

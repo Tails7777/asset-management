@@ -762,6 +762,51 @@ document.addEventListener('click', e => {
             go('asset-detail', fid || res.device.id, 'view');
             break
         }
+    case 'lc-set':
+        {
+            /* M12.14b: смена стадии жизненного цикла из шапки карточки — подтверждение
+               в малой модалке (S.modal.t = 'life'), запись — DeviceRepo.update (case 'lc-ok') */
+            const a = A(S.pid)
+              , L = LIFE[id];
+            if (!a || !L || a.lifecycle === id)
+                break;
+            S.modal = {
+                t: 'life',
+                id: a.id,
+                lc: id,
+                title: 'Смена стадии жизненного цикла',
+                text: 'Устройство «' + a.host + '»: ' + (LIFE[a.lifecycle] || LIFE.active).l + ' → ' + L.l + '.'
+            };
+            layers();
+            break
+        }
+    case 'lc-ok':
+        {
+            const m = S.modal;
+            if (!m || m.t !== 'life')
+                break;
+            const a = A(m.id)
+              , L = LIFE[m.lc];
+            S.modal = null;
+            if (!a || !L) {
+                layers();
+                break
+            }
+            snap();
+            const res = DeviceRepo.update(a.id, {
+                lifecycle: m.lc
+            });
+            if (!res.ok) {
+                layers();
+                toast('Статус не изменён', ((res.errors || [])[0] || {}).msg || 'Проверьте значения полей', 'w');
+                break
+            }
+            save();
+            main();
+            layers();
+            toast('Статус изменён', a.host + ' · ' + L.l, 's');
+            break
+        }
     case 'del-asset':
         {
             const a = A(id);
@@ -1406,6 +1451,19 @@ document.addEventListener('click', e => {
     case 'job-one':
         startJob(id);
         break;
+    case 'collect-run':
+        {
+            /* M12.14b: запуск сбора по источнику из вкладки «Сбор данных» карточки —
+               задание с выбранным транспортом (SRC); без prompt/confirm; ручной ввод
+               не собирается (кнопка недоступна) */
+            const a = A(S.pid)
+              , x = SRC[id];
+            if (!a || !x || id === 'manual')
+                break;
+            startJob(a.id, id);
+            toast('Сбор запущен', x.l + ' · ' + a.host, 's');
+            break
+        }
     case 'sim-sw':
         S.sim[id] = !S.sim[id];
         main();

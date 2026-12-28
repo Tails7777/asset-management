@@ -471,7 +471,7 @@ function pAsset() {
        Правила: net = сети устройства (devNets, M8.2 — строки вкладки «Сети»); svc = службы + уникальные порты;
        vuln = число CVE; aud = проваленные проверки; dup = группы совпадений в реестре
        (dFindDuplicates считается один раз в cardCtx → c.dup, blueprint R7);
-       attrs = пары «ключ — значение» (kvRows, js/views/card.js). У ov / cfg / rel счётчика нет. */
+       attrs = пары «ключ — значение» (kvRows, js/views/card.js). У ov / cfg / collect / rel счётчика нет. */
     const CNT = {
         net: c.nets.length ? c.nets.length : null,
         svc: c.sv.length + c.keys.length,
@@ -488,12 +488,34 @@ function pAsset() {
       , ou = ORG(a.ou)
       /* M12.13: «Последнее обновление» — в шапке страницы устройства (в обзоре не дублируется).
          Время — последняя инвентаризация (invAt), иначе последний ответ агента (seen);
-         источник — поле src записи (SRC, js/constants.js) */
+         источник — поле src записи (SRC, js/constants.js).
+         M12.14b: в шапке — тег жизненного цикла (LIFE) и время первого обнаружения
+         (discoveredAt), кнопки смены стадии — data-act="lc-set" (подтверждение — модалка
+         'life', запись — DeviceRepo.update, js/views/events.js) */
       , upT = a.invAt || a.seen || ''
-      , upS = SRC[a.src] || SRC.manual;
-    /* Тело вкладки — js/views/card-tabs.js (cardTabs): ov/cfg/net/svc/vuln/aud/rel/dup/attrs */
+      , upS = SRC[a.src] || SRC.manual
+      , LC = LIFE[a.lifecycle] || LIFE.active;
+    /* Тело вкладки — js/views/card-tabs.js (cardTabs): ov/cfg/collect/net/svc/vuln/aud/rel/dup/attrs */
     const body = cardTabs(T, tab, a, c);
-    return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + (ou ? ' · ' + H(ou.n) : '') + (org ? ' · ' + H(org.n) : '') + ' · Последнее обновление: <span class="mono">' + H(dt(upT)) + '</span>' + (upT ? ' ' + chip(upS.c, upS.l) : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + B({
+    return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + chip(LC.c, LC.l, 'hist') + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + (ou ? ' · ' + H(ou.n) : '') + (org ? ' · ' + H(org.n) : '') + ' · Последнее обновление: <span class="mono">' + H(dt(upT)) + '</span>' + (upT ? ' ' + chip(upS.c, upS.l) : '') + (a.discoveredAt ? ' · Обнаружено: <span class="mono">' + H(dt(a.discoveredAt)) + '</span>' : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + (a.lifecycle !== 'active' ? B({
+        act: 'lc-set',
+        id: 'active',
+        i: 'check',
+        tip: 'Подтвердить актив',
+        v: 'gh'
+    }) : '') + (a.lifecycle !== 'maintenance' ? B({
+        act: 'lc-set',
+        id: 'maintenance',
+        i: 'gear',
+        tip: 'В ремонт',
+        v: 'gh'
+    }) : '') + (a.lifecycle !== 'retired' ? B({
+        act: 'lc-set',
+        id: 'retired',
+        i: 'xc',
+        tip: 'Списать',
+        v: 'gh'
+    }) : '') + B({
         act: 'edit-asset',
         id: a.id,
         i: 'edit',
@@ -525,5 +547,5 @@ function pAsset() {
         tip: 'Удалить устройство',
         v: 'dgr',
         key: 'Del'
-    }) + '</div></div><div class="pnl"><div class="pnl-b">' + tabs(T, tab) + body + '</div></div>'
+    }) + '</div></div>' + (tab === 'ov' ? '<div class="ovk">' + ovKpi(c) + '</div>' : '') + '<div class="pnl"><div class="pnl-b">' + tabs(T, tab) + body + '</div></div>'
 }
