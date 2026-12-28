@@ -138,13 +138,20 @@ const DEVICE_TABS = [{
    (группа sec — правая колонка, её строки рендерит ovSide: av, siem, scanner),
    признак наследования критичности (inheritCrit — в info) и имена хостов
    (hostnames — в sys). Группа sec в форме правки заменяется ovSide, при создании
-   (edit: false) выводится панелью во второй колонке. */
+   (edit: false) выводится панелью во второй колонке.
+   M12.17: ff — состав полей группы в ФОРМЕ (если отличается от f — состава обзора):
+   info — КЦД и наследование критичности выводятся внутри строки критичности
+   (dModalCritRow, js/schema/render.js), а не отдельными ячейками; os — в форме
+   правится только список ОС (oses — источник правды), скаляры os/osn производные
+   (dNorm) и остаются в просмотре; collect — в форме 14 полей (добавлено
+   «Обнаружено впервые», discoveredAt). */
 const DEVICE_FORM = [{
     tab: 'ov',
     k: 'info',
     l: 'Информация об активе',
     i: 'server',
-    f: ['sub', 'crit', 'desc', 'org', 'ou', 'groups', 'tags', 'internet', 'invno', 'kcd', 'inheritCrit']
+    f: ['sub', 'crit', 'desc', 'org', 'ou', 'groups', 'tags', 'internet', 'invno', 'kcd', 'inheritCrit'],
+    ff: ['sub', 'crit', 'desc', 'org', 'ou', 'groups', 'tags', 'internet', 'invno']
 }, {
     /* M12.15: «Операционная система» — отдельная секция левой колонки обзора;
        M12.16: к платформе и версии добавлен список ОС (oses) */
@@ -152,7 +159,8 @@ const DEVICE_FORM = [{
     k: 'os',
     l: 'Операционная система',
     i: 'term',
-    f: ['os', 'osn', 'oses']
+    f: ['os', 'osn', 'oses'],
+    ff: ['oses']
 }, {
     /* M12.10: размещение и поддержка — только в форме правки, в обзоре не выводятся */
     tab: 'ov',
@@ -178,7 +186,8 @@ const DEVICE_FORM = [{
     k: 'collect',
     l: 'Сбор данных',
     i: 'radar',
-    f: ['src', 'invAt', 'col', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'agent', 'cport', 'agentAt', 'wFrom', 'wTo', 'edr']
+    f: ['src', 'invAt', 'col', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'agent', 'cport', 'agentAt', 'wFrom', 'wTo', 'edr'],
+    ff: ['src', 'col', 'invAt', 'discoveredAt', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'agent', 'cport', 'agentAt', 'wFrom', 'wTo', 'edr']
 }, {
     /* M12.16: источники СЗИ — правая колонка обзора; в просмотре и правке строки
        секции строит ovSide (EDR, агент + av/siem/scanner), при создании — панель формы */

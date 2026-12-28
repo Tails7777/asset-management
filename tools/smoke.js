@@ -1858,6 +1858,91 @@ T('M12.16: плитка «Средства защиты» — сумма пят�
         })
     })
 });
+/* ===== M12.17: форма «Общая информация» по макету «Общая инфорация.html» — 3 колонки:
+   лево info + os (в форме только список ОС), центр legacy + sys + tech (legacy — первая
+   и только в форме), право sec + agent (ovSide) + collect (14 полей формой); критичность —
+   одна строка .mg-crit (селект + КЦД + наследование) ===== */
+T('M12.17: форма правки — legacy в центре, в просмотре legacy нет', function () {
+    var a = S.assets[0]
+      , he = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        })
+      , hv = ovTab(cardCtx(a))
+      , iLeg = he.indexOf('data-id="legacy"')
+      , iSys = he.indexOf('data-id="sys"');
+    return iLeg > -1 && iSys > -1 && iLeg < iSys && has(he, 'data-f="lifecycle"') && has(he, 'Размещение и поддержка') && !has(hv, 'data-id="legacy"') && !has(hv, 'Размещение и поддержка') && !has(hv, 'data-f="lifecycle"') ? true : JSON.stringify({
+        leg: iLeg,
+        sys: iSys
+    })
+});
+T('M12.17: ovSide в правке — секция «Агент» на месте', function () {
+    var a = S.assets[0]
+      , he = ovSide(Object.assign({}, a), cardCtx(a), {
+            edit: true
+        });
+    return has(he, 'data-act="dcol" data-id="agent"') && has(he, 'Порт агента') && has(he, 'Версия / сбор') && has(he, 'Последний ответ') ? true : 'no agent section'
+});
+T('M12.17: «Сбор данных» в форме — 14 полей формой, включая conn.*', function () {
+    var a = S.assets[0]
+      , g = DEVICE_FORM.filter(function (x) {
+            return x.k === 'collect'
+        })[0]
+      , he = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        })
+      , need = ['data-act="dcol" data-id="collect"', 'data-f="src"', 'data-f="col"', 'data-f="connp"', 'data-f="connport"', 'data-f="account"', 'data-f="priv"', 'data-f="cport"', 'data-f="wFrom"', 'data-f="wTo"', 'data-act="m-edr"']
+      , miss = need.filter(function (x) {
+            return !has(he, x)
+        });
+    return g.ff.length === 14 && !miss.length && has(he, 'Обнаружено впервые') && has(he, 'Узел сбора') && has(he, 'Параметры подключения') ? true : JSON.stringify({
+        n: g.ff.length,
+        miss: miss
+    })
+});
+T('M12.17: «Технические параметры» — только железо, conn-полей нет', function () {
+    var a = S.assets[0]
+      , g = DEVICE_FORM.filter(function (x) {
+            return x.k === 'tech'
+        })[0]
+      , he = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        })
+      , b = he.indexOf('data-id="tech"')
+      , t = b > -1 ? he.slice(b, he.indexOf('data-id="collect"', b)) : '';
+    return g.f.join(',') === 'cpus,ramGb,hdds,diskGb' && b > -1 && has(t, 'data-f="cpus"') && !has(t, 'data-f="connp"') && !has(t, 'data-f="connport"') && !has(t, 'data-f="account"') && !has(t, 'data-f="src"') ? true : JSON.stringify({
+        b: b,
+        f: g.f
+    })
+});
+T('M12.17: критичность — одна строка .mg-crit (селект + КЦД + наследование)', function () {
+    var a = Object.assign({}, S.assets[0])
+      , he = dModalForm(a, {
+            edit: true,
+            tab: 'ov'
+        })
+      , row = dModalCritRow(dField('crit'), a, true);
+    return has(row, 'class="mg-full mg-crit"') && has(row, 'data-f="crit"') && has(row, 'data-act="fm-kcd"') && has(row, 'data-act="m-inheritCrit"') && has(he, 'class="mg-full mg-crit"') && (he.match(/class="kcd"/g) || []).length === 1 && (he.match(/data-act="m-inheritCrit"/g) || []).length === 1 ? true : JSON.stringify({
+        kcd: (he.match(/class="kcd"/g) || []).length,
+        inh: (he.match(/data-act="m-inheritCrit"/g) || []).length
+    })
+});
+T('M12.17: os в форме — только список ОС, интернет — переключатель', function () {
+    var a = S.assets[0]
+      , g = DEVICE_FORM.filter(function (x) {
+            return x.k === 'os'
+        })[0]
+      , he = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        })
+      , hv = ovGroups(a, ['os']).map(ovBlock).join('');
+    return g.ff.join(',') === 'oses' && has(he, 'data-fm="oses"') && !has(he, 'data-f="os"') && !has(he, 'data-f="osn"') && has(he, 'data-act="m-internet"') && !has(he, 'data-f="internet"') && has(hv, 'Платформа') && has(hv, 'Версия ОС') ? true : JSON.stringify({
+        ff: g.ff
+    })
+});
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');
     if (pre)

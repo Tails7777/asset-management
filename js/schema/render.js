@@ -260,6 +260,20 @@ function dModalTags(f, v) {
             add: f.ph || 'Новый тег'
         }) + '</div>'
 }
+/* КЦД в форме (M12.4; M12.17 — вынесено из dModalField): компактные сегменты,
+   как в карточке (kcdUI, js/views/card.js); выбор пишется в черновик
+   (data-act="fm-kcd", значения kcdcr/kcdir/kcdar). В строке критичности (dModalCritRow)
+   и в отдельной ячейке поля kcd разметка одна и та же */
+function dKcdSeg(v) {
+    return '<div class="kcd">' + KCDA.map(g => {
+        const val = fKcdVal(v, g.k);
+        return '<div class="kcd-r"><div class="kcd-l" data-tip="' + H(g.l + ' — ' + g.t) + '">' + H(g.k.toUpperCase()) + '</div>'
+            + '<div class="seg" role="group" aria-label="' + H(g.l) + '">'
+            + Object.keys(KCDL).map(x => '<button type="button" class="sg' + (val === x ? ' on' : '') + '" data-act="fm-kcd" data-id="' + g.k + ':' + x + '" aria-pressed="' + (val === x) + '" data-tip="' + H(KCDL[x].l) + '">' + H(x) + '</button>').join('')
+            + '</div></div>'
+    }
+    ).join('') + '</div>'
+}
 /* Поле формы модального окна: подпись + контрол ввода (data-f — имя поля в S.modal.v) */
 function dModalField(f, v, edit) {
     const ro = dRoReason(f, v, edit);
@@ -267,16 +281,7 @@ function dModalField(f, v, edit) {
         return dModalRO(f, v, ro);
     const cur = dModalValue(f, v);
     if (f.comp === 'kcd')
-        /* M12.4: КЦД в форме — те же компактные сегменты, что в карточке (kcdUI);
-           выбор пишется в черновик (data-act="fm-kcd", значения kcdcr/kcdir/kcdar) */
-        return '<div class="mg-full"><div class="kcd">' + KCDA.map(g => {
-            const val = fKcdVal(v, g.k);
-            return '<div class="kcd-r"><div class="kcd-l" data-tip="' + H(g.l + ' — ' + g.t) + '">' + H(g.k.toUpperCase()) + '</div>'
-                + '<div class="seg" role="group" aria-label="' + H(g.l) + '">'
-                + Object.keys(KCDL).map(x => '<button type="button" class="sg' + (val === x ? ' on' : '') + '" data-act="fm-kcd" data-id="' + g.k + ':' + x + '" aria-pressed="' + (val === x) + '" data-tip="' + H(KCDL[x].l) + '">' + H(x) + '</button>').join('')
-                + '</div></div>'
-        }
-        ).join('') + '</div></div>';
+        return '<div class="mg-full">' + dKcdSeg(v) + '</div>';
     const lab = '<label class="fl">' + H(f.l) + '</label>';
     if (f.comp === 'select' || f.comp === 'ref') {
         let o = dOpts(f, v);
@@ -299,10 +304,27 @@ function dModalField(f, v, edit) {
       , list = f.comp === 'mv' ? ' placeholder="prod, pci, db"' : ph;
     return '<div>' + lab + '<input class="inp" data-f="' + f.form + '" style="width:100%" value="' + H(cur == null ? '' : cur) + '"' + list + '></div>'
 }
-/* Переключатель модального окна (EDR, стратегическое, доступ из интернета) */
-function dModalSwitch(f, v) {
+/* Переключатель формы (M12.17 — вынесен из dModalSwitch): cls — классы ячейки-обёртки
+   ('mg-full mg-top' — отдельная строка формы, '' — внутри строки критичности) */
+function dModalSw(f, v, cls) {
     const on = f.k === 'edr' ? v.edr !== false : !!dGet(v, f.k);
-    return '<div class="sw mg-full mg-top' + (on ? ' on' : '') + '" data-act="' + (f.act || 'm-' + f.k) + '" role="switch" tabindex="0"><div class="swt"></div><span>' + H(f.l) + '</span></div>'
+    return '<div class="sw' + (cls ? ' ' + cls : '') + (on ? ' on' : '') + '" data-act="' + (f.act || 'm-' + f.k) + '" role="switch" tabindex="0"><div class="swt"></div><span>' + H(f.l) + '</span></div>'
+}
+/* Переключатель модального окна (EDR, стратегическое, доступ из интернета, СЗИ) */
+function dModalSwitch(f, v) {
+    return dModalSw(f, v, 'mg-full mg-top')
+}
+/* Строка критичности в форме (M12.17): критичность (селект) + КЦД (компактные сегменты
+   fm-kcd) + наследование критичности (переключатель inheritCrit) — одна ячейка .mg-full
+   .mg-crit вместо трёх отдельных. Поля kcd и inheritCrit остаются в группе info (f) и в
+   модели; в форме их ячейки заменяет эта строка (ff группы info) */
+function dModalCritRow(f, v, edit) {
+    const kf = dField('kcd')
+      , hf = dField('inheritCrit')
+      , hfOk = hf && dModalFieldOk(hf, v);
+    return '<div class="mg-full mg-crit">' + dModalField(f, v, edit)
+        + (kf && dModalFieldOk(kf, v) ? dKcdSeg(v) : '')
+        + (hfOk ? dModalSw(hf, v) : '') + '</div>'
 }
 /* Группы устройств в форме (M12.13): мультиселект-список по справочнику S.grps
    (js/views/ui.js: msel) — чекбоксы data-ms="groups" (значение — id группы), ниже
@@ -326,8 +348,11 @@ function dModalGroups(f, v) {
 function dModalFieldOk(f, v) {
     return !(f.subs && f.subs.indexOf(subOf(v)) < 0)
 }
-/* Ячейка формы по типу поля схемы: группы, список значений, переключатель, поле ввода */
+/* Ячейка формы по типу поля схемы: группы, список значений, переключатель, поле ввода.
+   M12.17: критичность — строка «селект + КЦД + наследование» (dModalCritRow) */
 function dModalCell(f, v, edit) {
+    if (f.k === 'crit')
+        return dModalCritRow(f, v, edit);
     if (f.comp === 'mv' && f.kind === 'group')
         return dModalGroups(f, v);
     if (f.comp === 'mv' && f.kind === 'tag')
@@ -350,9 +375,10 @@ function fKcdVal(v, k) {
 }
 /* Группа полей формы (M12.15): сворачиваемая панель ovSec (js/views/card-tabs.js) —
    тот же компонент и то же состояние S.dcol, что в просмотре карточки; тело — сетка
-   .mgrid (2 колонки → 1 на узких экранах) */
+   .mgrid (2 колонки → 1 на узких экранах). M12.17: состав полей формы — g.ff
+   (если задан), иначе g.f — состав обзора */
 function dModalGroupHTML(g, v, edit) {
-    const list = g.f.map(k => dField(k)).filter(f => f && dModalFieldOk(f, v));
+    const list = (g.ff || g.f).map(k => dField(k)).filter(f => f && dModalFieldOk(f, v));
     if (!list.length)
         return '';
     return ovSec(g.k, g.i || 'list', g.l, '<div class="grid mgrid">' + list.map(f => dModalCell(f, v, edit)).join('') + '</div>')
@@ -386,7 +412,10 @@ function dModalTabs(v) {
    ovSec (dModalGroupHTML), состояние сворачивания общее с просмотром (S.dcol).
    M12.16: центр — + группа tech; при правке секция «Средства безопасности» — ovSide
    в режиме правки (переключатели av / siem / scanner), группа sec в колонки не идёт;
-   при создании группа sec (три переключателя) выводится последней в центре */
+   при создании группа sec (три переключателя) выводится последней в центре.
+   M12.17: раскладка по макету «Общая информация» — лево info + os (в форме только
+   список ОС), центр legacy + sys + tech (legacy — первая, только в форме), право
+   sec + agent (ovSide, правка) + collect (14 полей формой, не список источников) */
 function dModalTabHTML(tab, v, edit, cx) {
     if (tab === 'ov') {
         const L = DEVICE_FORM.filter(g => g.tab === 'ov' && (g.k === 'info' || g.k === 'os'))
