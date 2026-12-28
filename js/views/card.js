@@ -124,6 +124,27 @@ function mvt(a, k, o) {
     }).join('')
     + '<button type="button" class="mv-add" data-act="ed-mv-add" data-id="' + k + '">' + ic('plus', 12) + '<span>Добавить</span></button></div>'
 }
+/* Переключатель в просмотре (M12.18): только чтение — чип «Да» или «Нет», без
+   кнопки-переключателя (data-act="ed-bool" остался у карточки-конструктора) */
+const boolRO = (a, f) => '<div class="fc"><div class="fc-h"><span class="fk"' + (f.tip ? ' data-tip="' + H(f.tip) + '"' : '') + '>' + H(f.l) + '</span></div>'
+    + '<div class="fv">' + (a[f.k] ? chip(CH.ok, 'Да', 'check') : '<span class="dim">Нет</span>') + '</div></div>';
+/* Мультизначное поле в просмотре (M12.18): только чтение — чипсы «Группы»/«Теги» и строки
+   «значение + чип источника»; ввод, селект источника, «Удалить» и «Добавить» — только
+   в форме устройства (dModalList / dModalOsList, js/schema/render.js) */
+function mvRO(a, f) {
+    const arr = a[f.k] || []
+      , kind = f.kind || mvKind(f.k)
+      , lab = x => kind === 'group' ? GRP(x) ? GRP(x).n : x : x && x.v != null ? x.v : x || ''
+      , none = '<span class="dim">не задано</span>'
+      , body = (kind === 'group' || kind === 'tag')
+        ? '<div class="mvc">' + (arr.length ? arr.map(x => '<span class="tag"><b>' + H(lab(x)) + '</b></span>').join('') : none) + '</div>'
+        : '<div class="mvl">' + (arr.length ? arr.map(x => {
+            const sc = SRC[x && x.s] || SRC.manual
+              , t = kind === 'os' ? osLabel(x && x.v) : lab(x);
+            return '<div class="mv-c"><span class="mono">' + H(t || '—') + '</span>' + chip(sc.c, sc.l) + '</div>'
+        }).join('') : none) + '</div>';
+    return '<div class="fc"><div class="fc-h"><span class="fk"' + (f.tip ? ' data-tip="' + H(f.tip) + '"' : '') + '>' + H(f.l) + '</span></div>' + body + '</div>'
+}
 /* Ячейка мультизначного поля */
 const mvCell = (a, k, o) => '<div class="fc"><div class="fc-h"><span class="fk"' + (o.tip ? ' data-tip="' + H(o.tip) + '"' : '') + '>' + H(o.l) + '</span></div>' + mvt(a, k, o) + '</div>';
 

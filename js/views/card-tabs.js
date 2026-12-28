@@ -165,13 +165,14 @@ function ovKpi(c) {
     ])
 }
 /* Группы полей DEVICE_FORM по ключам (M12.2): [{k, l, i, cells}] — ячейки строятся по схеме
-   (dCell), поля фильтруются применимостью к подтипу (dModalFieldOk, f.subs) */
+   (dViewCell — только чтение, M12.18), поля фильтруются применимостью к подтипу
+   (dModalFieldOk, f.subs). Состав полей — g.ff || g.f: просмотр = зеркало формы */
 function ovGroups(a, keys) {
     return DEVICE_FORM.filter(g => g.tab === 'ov' && keys.indexOf(g.k) > -1).map(g => ({
         k: g.k,
         l: g.l,
         i: g.i,
-        cells: g.f.map(k => dField(k)).filter(f => f && dModalFieldOk(f, a)).map(f => dCell(a, f))
+        cells: (g.ff || g.f).map(k => dField(k)).filter(f => f && dModalFieldOk(f, a)).map(f => dViewCell(a, f)).filter(Boolean)
     })).filter(g => g.cells.length)
 }
 /* Блок колонки Overview (M12.15): сворачиваемая панель ovSec — заголовок-кнопка
@@ -183,7 +184,7 @@ const ovVals = v => (Array.isArray(v) ? v : []).map(x => x && typeof x === 'obje
   , ovNd = '<span class="dim">нет данных</span>'
   , ovMon = v => v ? '<span class="mono">' + H(v) + '</span>' : ovNo;
 /* Сворачиваемая панель Overview (M12.15 — все секции обзора: группы DEVICE_FORM info/os/
-   sys/collect в просмотре и правке, а также sec/agent правой колонки): заголовок — button
+   rel/sys/tech в просмотре и правке, а также sec/collect правой колонки): заголовок — button
    (data-act="dcol", aria-expanded, data-tip/aria-label), тело .ovs-b; свёрнутое
    состояние — S.dcol[k], по умолчанию всё раскрыто */
 function ovSec(k, i, l, body, cnt) {
@@ -193,8 +194,9 @@ function ovSec(k, i, l, body, cnt) {
         + ic('chev', 13) + '<span class="ovs-t">' + H(l) + '</span>' + (cnt != null ? '<b class="ovs-c mono">' + cnt + '</b>' : '') + '</button>'
         + (off ? '' : '<div class="ovs-b">' + body + '</div>') + '</div>'
 }
-/* Правая колонка Overview (M12.10; M12.14a — чистый Overview): 2 сворачиваемые секции —
-   средства безопасности (перечень: EDR, агент, антивирус, SIEM, сканер уязвимостей) и агент.
+/* Правая колонка Overview (M12.10; M12.14a — чистый Overview): сворачиваемая секция
+   «Средства безопасности» (перечень: EDR, агент, антивирус, SIEM, сканер уязвимостей).
+   M12.18: секция «Агент» убрана — её данные стали строками панели «Сбор данных» (ovCollect)
    «Данные по сети» (IP/MAC/маска/шлюз/DNS — они в полях карточки), ЖЦ, связи, дубликаты,
    результаты действий и счётчики KPI из Overview убраны (счётчики — в плитках ovKpi);
    вкладки «Связи» и «Дубликаты» остаются на своих табах.
@@ -214,13 +216,69 @@ function ovSide(a, c, o) {
         row('Агент', a.agent ? ovMon(a.agent) : ovNd)
     ]) + (sf.length ? (ed ? '<div class="grid mgrid">' + sf.map(f => dModalSwitch(f, a)).join('') + '</div>'
         : desc(sf.map(f => row(f.l, szV(f.k))))) : ''))
-      + ovSec('agent', 'radar', 'Агент', desc([
-        row('Статус', a.edr ? chip(CH.ok, 'Активен', 'check') : ovNo),
-        row('Версия / сбор', ovMon(a.agent)),
-        row('Последний ответ', a.seen ? dt(a.seen) : ovNo, a.seen ? rel(a.seen) + ' назад' : ''),
-        row('Порт агента', ovMon(a.cport)),
-        row('Установлен', a.agentAt ? dmy(a.agentAt) : ovNo)
-    ]))
+}
+
+/* ===== Панель «Сбор данных» Overview (M12.18) =====
+   Информационная сводка: какой сбор активен и параметры сбора узла — поля группы collect
+   DEVICE_FORM (состав — g.ff, 14 полей). Строки и их порядок ОДИНАКОВЫ в просмотре и в
+   правке: просмотр — только значения (только чтение), правка (o.edit) — контролы формы
+   (dModalCtl) и read-only поля с кнопкой «Изменить вручную» (политика M11.1).
+   Отдельной секции «Агент» больше нет: агент, его версия, порт и дата установки — строки
+   этой панели (ovSide — только «Средства безопасности»). */
+function ovCtl(a, k, ed) {
+    const f = dField(k);
+    if (!f || !dModalFieldOk(f, a))
+        return '';
+    if (!ed) {
+        if (f.comp === 'switch')
+            return (f.k === 'edr' ? a.edr !== false : !!dGet(a, f.k)) ? chip(CH.ok, 'Да', 'check') : '<span class="dim">Нет</span>';
+        return (DVIEW[f.view] || DVIEW.text)(f, a) || ovNo
+    }
+    const ro = dRoReason(f, a, true);
+    if (ro)
+        return '<span class="mo-v' + (f.mono ? ' mono' : '') + '">' + (dRoText(f, a) ? H(dRoText(f, a)) : '<span class="dim">—</span>') + '</span>'
+            + (isSysField(f) ? '' : B({
+                act: 'ro-m',
+                id: f.k,
+                i: 'edit',
+                tip: dRoTip(f, a, true),
+                v: 'gh',
+                sz: 'sm'
+            }));
+    if (f.comp === 'switch')
+        return dModalSw(f, a, '');
+    return dModalCtl(f, a)
+}
+/* Строка панели: одно значение или несколько полей (правка — ряд контролов .ovr-f,
+   просмотр — значения через разделитель «·») */
+function ovLine(a, ks, ed) {
+    const v = ks.map(k => ovCtl(a, k, ed)).filter(Boolean);
+    if (!v.length)
+        return '';
+    return ed ? '<div class="ovr-f">' + v.join('') + '</div>' : v.join(' <span class="dim">·</span> ')
+}
+function ovCollect(a, o) {
+    const ed = !!(o && o.edit)
+      , s = SRC[a.src] || SRC.manual
+      , rows = [
+            ['Источник данных', ['src']],
+            ['Узел сбора', ['col']],
+            ['Обнаружено впервые', ['discoveredAt']],
+            ['Последняя инвентаризация', ['invAt']],
+            ['Параметры подключения', ['conn.p', 'conn.port', 'conn.acc']],
+            ['Повышение привилегий', ['priv']],
+            ['Агент', ['agent']],
+            ['Порт агента', ['cport']],
+            ['Установлен', ['agentAt']],
+            ['Окно сканирования', ['wFrom', 'wTo']],
+            ['EDR', ['edr']]
+        ].map(x => {
+            const v = ovLine(a, x[1], ed);
+            return v ? row(x[0], v) : ''
+        }
+        ).filter(Boolean)
+      , act = row('Активный сбор', chip(s.c, s.l) + (a.invAt ? ' <span class="dim">·</span> <span class="mono">' + H(dt(a.invAt)) + '</span>' : ''));
+    return ovSec('collect', 'radar', 'Сбор данных', desc([act].concat(rows)))
 }
 
 /* Вкладка «Общая информация» = Overview страницы устройства (M12.2; раскладка — M12.15):
@@ -234,14 +292,16 @@ function ovSide(a, c, o) {
    M12.15: все секции обзора — сворачиваемые панели ovSec (ovBlock), ключи — k групп:
    info, os (лево), sys (центр), collect и sec/agent (право)
    M12.16: центр — sys + tech («Технические параметры»), право — секции ovSide
-   (sec: EDR, агент, антивирус, SIEM, сканер уязвимостей) и collect */
+   (sec: EDR, агент, антивирус, SIEM, сканер уязвимостей) и collect.
+   M12.18: просмотр = зеркало формы (только чтение): лево — info + os + rel («Связи и
+   положение в модели КИИ» под «Операционной системой»), центр — sys + tech, право —
+   ovSide («Средства безопасности») + ovCollect («Сбор данных» — построчная сводка) */
 function ovTab(c) {
     const a = c.a
-      , L = ovGroups(a, ['info', 'os'])
-      , M = ovGroups(a, ['sys', 'tech'])
-      , R = ovGroups(a, ['collect']);
+      , L = ovGroups(a, ['info', 'os', 'rel'])
+      , M = ovGroups(a, ['sys', 'tech']);
     return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + M.map(ovBlock).join('') + '</div>'
-        + '<div class="ovc">' + ovSide(a, c) + R.map(ovBlock).join('') + '</div></div>'
+        + '<div class="ovc">' + ovSide(a, c) + ovCollect(a) + '</div></div>'
 }
 
 /* Вкладка «Конфигурация»: до M15 — только .al (таблицы ушли: порты — на svc в M4,

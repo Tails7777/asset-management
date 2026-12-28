@@ -82,8 +82,11 @@ const DSIM = {
                     atg: 'ALL',
                     ate: null,
                     /* M12.2/M12.15: свёрнутые секции Overview ({ключ: true}; ключи — info, os,
-                       sys, collect, sec, agent) — состояние сессии, в localStorage не пишется */
+                       rel, sys, tech, collect, sec) — состояние сессии, в localStorage не пишется */
                     dcol: {},
+                    /* M12.18: раскрытый конструктор КЦД в строке критичности формы (кнопка
+                       data-act="fm-kcd-tog") — состояние сессии, в localStorage не пишется */
+                    kcdOpen: false,
                     lastErrors: [],
                     mvi: {},
                     nav: false,

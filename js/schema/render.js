@@ -109,6 +109,29 @@ function dCell(a, f) {
         roSys: isSysField(f)
     })
 }
+/* Ячейка обзора в ПРОСМОТРЕ (M12.18): только чтение — состав полей тот же, что в форме
+   (ff || f группы DEVICE_FORM), но без инлайн-правки (data-act="ed"), без «Добавить»,
+   без КЦД и без кнопки «Изменить вручную»: правка — только в режиме редактирования */
+function dViewCell(a, f) {
+    if (f.comp === 'kcd' || f.comp === 'kv')
+        return '';
+    if (f.comp === 'switch')
+        return boolRO(a, f);
+    if (f.comp === 'mv')
+        return mvRO(a, f);
+    const why = dRoReason(f, a, true);
+    return fcell(a, {
+        k: f.k,
+        l: f.l,
+        v: (DVIEW[f.view] || DVIEW.text)(f, a),
+        tip: f.tip,
+        mono: f.mono,
+        full: f.full,
+        ro: true,
+        roSys: true,
+        roWhy: why
+    })
+}
 /* Форма вкладки карточки: разделы схемы с ячейками полей */
 function dForm(tab, a) {
     const sub = subOf(a);
@@ -274,35 +297,43 @@ function dKcdSeg(v) {
     }
     ).join('') + '</div>'
 }
-/* Поле формы модального окна: подпись + контрол ввода (data-f — имя поля в S.modal.v) */
-function dModalField(f, v, edit) {
-    const ro = dRoReason(f, v, edit);
-    if (ro && f.comp !== 'kcd')
-        return dModalRO(f, v, ro);
+/* Контрол поля формы без подписи (M12.18 — вынесено из dModalField): селект, ввод,
+   число, дата, время, textarea. Read-only политика — уровнем выше (dModalField/dModalRO)
+   и в построчных панелях (ovCtl, js/views/card-tabs.js) */
+function dModalCtl(f, v) {
     const cur = dModalValue(f, v);
-    if (f.comp === 'kcd')
-        return '<div class="mg-full">' + dKcdSeg(v) + '</div>';
-    const lab = '<label class="fl">' + H(f.l) + '</label>';
     if (f.comp === 'select' || f.comp === 'ref') {
         let o = dOpts(f, v);
         /* текущее значение, отсутствующее в справочнике, остаётся доступным для выбора */
         if (cur && !o.some(x => x[0] === String(cur)))
             o = o.concat([[String(cur), String(cur)]]);
         if (!o.length)
-            return '<div>' + lab + '<input class="inp" data-f="' + f.form + '" style="width:100%" value="' + H(cur == null ? '' : cur) + '" readonly data-tip="Нет доступных значений"></div>';
-        return '<div>' + lab + '<select class="inp" data-f="' + f.form + '" style="width:100%">' + o.map(x => opt(x[0], x[1], cur == null ? '' : String(cur))).join('') + '</select></div>'
+            return '<input class="inp" data-f="' + f.form + '" style="width:100%" value="' + H(cur == null ? '' : cur) + '" readonly data-tip="Нет доступных значений">';
+        return '<select class="inp" data-f="' + f.form + '" style="width:100%">' + o.map(x => opt(x[0], x[1], cur == null ? '' : String(cur))).join('') + '</select>'
     }
     if (f.comp === 'num')
-        return '<div>' + lab + '<input class="inp" data-f="' + f.form + '" type="number" min="' + (f.min || 1) + '" max="' + (f.max || 65535) + '" style="width:100%" value="' + H(cur == null ? '' : cur) + '"></div>';
+        return '<input class="inp" data-f="' + f.form + '" type="number" min="' + (f.min || 1) + '" max="' + (f.max || 65535) + '" style="width:100%" value="' + H(cur == null ? '' : cur) + '">';
     if (f.comp === 'date')
-        return '<div>' + lab + '<input class="inp" data-f="' + f.form + '" type="date" style="width:100%" value="' + H(cur ? String(cur).slice(0, 10) : '') + '"></div>';
+        return '<input class="inp" data-f="' + f.form + '" type="date" style="width:100%" value="' + H(cur ? String(cur).slice(0, 10) : '') + '">';
     if (f.comp === 'time')
-        return '<div>' + lab + '<input class="inp" data-f="' + f.form + '" type="time" style="width:100%" value="' + H(cur || '') + '"></div>';
+        return '<input class="inp" data-f="' + f.form + '" type="time" style="width:100%" value="' + H(cur || '') + '">';
     if (f.comp === 'textarea')
-        return '<div class="mg-full">' + lab + '<textarea class="inp" data-f="' + f.form + '" rows="3" style="width:100%">' + H(cur == null ? '' : cur) + '</textarea></div>';
+        return '<textarea class="inp" data-f="' + f.form + '" rows="3" style="width:100%">' + H(cur == null ? '' : cur) + '</textarea>';
     const ph = f.ph ? ' placeholder="' + H(f.ph) + '"' : ''
       , list = f.comp === 'mv' ? ' placeholder="prod, pci, db"' : ph;
-    return '<div>' + lab + '<input class="inp" data-f="' + f.form + '" style="width:100%" value="' + H(cur == null ? '' : cur) + '"' + list + '></div>'
+    return '<input class="inp" data-f="' + f.form + '" style="width:100%" value="' + H(cur == null ? '' : cur) + '"' + list + '>'
+}
+/* Поле формы модального окна: подпись + контрол ввода (data-f — имя поля в S.modal.v) */
+function dModalField(f, v, edit) {
+    const ro = dRoReason(f, v, edit);
+    if (ro && f.comp !== 'kcd')
+        return dModalRO(f, v, ro);
+    if (f.comp === 'kcd')
+        return '<div class="mg-full">' + dKcdSeg(v) + '</div>';
+    const lab = '<label class="fl">' + H(f.l) + '</label>';
+    if (f.comp === 'textarea')
+        return '<div class="mg-full">' + lab + dModalCtl(f, v) + '</div>';
+    return '<div>' + lab + dModalCtl(f, v) + '</div>'
 }
 /* Переключатель формы (M12.17 — вынесен из dModalSwitch): cls — классы ячейки-обёртки
    ('mg-full mg-top' — отдельная строка формы, '' — внутри строки критичности) */
@@ -317,14 +348,25 @@ function dModalSwitch(f, v) {
 /* Строка критичности в форме (M12.17): критичность (селект) + КЦД (компактные сегменты
    fm-kcd) + наследование критичности (переключатель inheritCrit) — одна ячейка .mg-full
    .mg-crit вместо трёх отдельных. Поля kcd и inheritCrit остаются в группе info (f) и в
-   модели; в форме их ячейки заменяет эта строка (ff группы info) */
+   модели; в форме их ячейки заменяет эта строка (ff группы info).
+   M12.18: конструктор КЦД раскрывается кнопкой (data-act="fm-kcd-tog", состояние сессии
+   S.kcdOpen, по умолчанию свёрнут) — в просмотре КЦД не выводится вовсе */
 function dModalCritRow(f, v, edit) {
     const kf = dField('kcd')
       , hf = dField('inheritCrit')
-      , hfOk = hf && dModalFieldOk(hf, v);
+      , hfOk = hf && dModalFieldOk(hf, v)
+      , kOk = kf && dModalFieldOk(kf, v)
+      , open = !!S.kcdOpen;
     return '<div class="mg-full mg-crit">' + dModalField(f, v, edit)
-        + (kf && dModalFieldOk(kf, v) ? dKcdSeg(v) : '')
-        + (hfOk ? dModalSw(hf, v) : '') + '</div>'
+        + (kOk ? B({
+            act: 'fm-kcd-tog',
+            i: 'shield',
+            tip: 'Конструктор КЦД — требования CR / IR / AR',
+            v: 'gh',
+            sz: 'sm'
+        }) : '')
+        + (hfOk ? dModalSw(hf, v) : '')
+        + (kOk && open ? '<div class="mg-kcd">' + dKcdSeg(v) + '</div>' : '') + '</div>'
 }
 /* Группы устройств в форме (M12.13): мультиселект-список по справочнику S.grps
    (js/views/ui.js: msel) — чекбоксы data-ms="groups" (значение — id группы), ниже
@@ -415,14 +457,18 @@ function dModalTabs(v) {
    при создании группа sec (три переключателя) выводится последней в центре.
    M12.17: раскладка по макету «Общая информация» — лево info + os (в форме только
    список ОС), центр legacy + sys + tech (legacy — первая, только в форме), право
-   sec + agent (ovSide, правка) + collect (14 полей формой, не список источников) */
+   sec + agent (ovSide, правка) + collect (14 полей формой, не список источников).
+   M12.18: просмотр = зеркало формы: лево info + os + rel («Связи и положение в модели
+   КИИ» — панель под «ОС», блок .sect под сплитом убран), центр sys + tech, право
+   sec (ovSide: только «Средства безопасности») + collect (построчная сводка ovCollect);
+   legacy из формы убрана */
 function dModalTabHTML(tab, v, edit, cx) {
     if (tab === 'ov') {
-        const L = DEVICE_FORM.filter(g => g.tab === 'ov' && (g.k === 'info' || g.k === 'os'))
-          , M = DEVICE_FORM.filter(g => g.tab === 'ov' && (g.k === 'legacy' || g.k === 'sys' || g.k === 'tech'))
-          , R = DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'collect')
-          , SX = DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'sec')
-          , ext = (edit ? [] : dModalTabs(v).filter(t => t.k !== 'ov')).concat(DEVICE_TABS.filter(t => t.k === 'rel'))
+        const G = keys => DEVICE_FORM.filter(g => g.tab === 'ov' && keys.indexOf(g.k) > -1)
+          , L = G(['info', 'os', 'rel'])
+          , M = G(['sys', 'tech'])
+          , SX = G(['sec'])
+          , ext = edit ? [] : dModalTabs(v).filter(t => t.k !== 'ov')
           , extra = ext.map(t => ({
                 l: t.l,
                 i: t.i,
@@ -431,10 +477,14 @@ function dModalTabHTML(tab, v, edit, cx) {
           , c = edit ? (cx || cardCtx(v)) : null
           , gHTML = list => list.map(g => dModalGroupHTML(g, v, edit)).join('');
         return '<div class="mform' + (c ? ' c3' : '') + '"><div class="mform-c">' + gHTML(L) + '</div>'
-            + '<div class="mform-c">' + gHTML(M) + (c ? '' : gHTML(R) + gHTML(SX)) + '</div>'
+            + '<div class="mform-c">' + gHTML(M) + (c ? '' : ovCollect(v, {
+                edit: true
+            }) + gHTML(SX)) + '</div>'
             + (c ? '<div class="mform-c">' + ovSide(v, c, {
                 edit: true
-            }) + gHTML(R) + '</div>' : '') + '</div>' + extra
+            }) + ovCollect(v, {
+                edit: true
+            }) + '</div>' : '') + '</div>' + extra
     }
     return '<div class="grid mgrid">' + dModalTabFields(tab, v).map(f => dModalCell(f, v, edit)).join('') + '</div>'
 }

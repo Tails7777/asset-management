@@ -426,6 +426,12 @@ document.addEventListener('click', e => {
     case 'fm-kcd':
         fmKcd(id);
         break;
+    /* M12.18: раскрытие/сворачивание конструктора КЦД в строке критичности (S.kcdOpen —
+       состояние сессии, по умолчанию свёрнут; в просмотре КЦД не выводится) */
+    case 'fm-kcd-tog':
+        S.kcdOpen = !S.kcdOpen;
+        main();
+        break;
     case 'fm-mv-add':
         fmMvAdd(id);
         break;

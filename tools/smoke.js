@@ -60,7 +60,8 @@ T('dRefRows', function () {
 });
 T('dModalForm', function () {
     var a = S.assets[0], h = dModalForm(Object.assign({}, a));
-    return has(h, 'data-f="sub"') && has(h, 'data-f="lifecycle"') && has(h, 'data-act="m-edr"') && has(h, 'data-ms="groups"')
+    /* M12.18: legacy (lifecycle) из формы убрана, «Связи» — панель формы (data-f="bp") */
+    return has(h, 'data-f="sub"') && has(h, 'data-f="bp"') && has(h, 'data-act="m-edr"') && has(h, 'data-ms="groups"')
 });
 T('pAsset: overview tab renders', function () {
     var a = S.assets[0];
@@ -93,13 +94,13 @@ T('pAsset: overview sections collapse via S.dcol (M12.15)', function () {
     S.dcol = {
         info: true,
         os: true,
+        rel: true,
         sys: true,
-        collect: true,
-        agent: true
+        collect: true
     };
     h = page();
-    var ok = off('info') && off('os') && off('sys') && off('collect') && off('agent')
-        && has(h, 'aria-expanded="true"') && !has(h, 'Инвентарный номер') && !has(h, 'Версия ОС')
+    var ok = off('info') && off('os') && off('rel') && off('sys') && off('collect')
+        && has(h, 'aria-expanded="true"') && !has(h, 'Инвентарный номер') && !has(h, 'Операционные системы')
         && !has(h, 'DNS-имена') && !has(h, 'Узел сбора');
     S.dcol = old;
     return ok ? true : 'collapse state not rendered'
@@ -304,7 +305,7 @@ T('M12.4: страница правки — чипсы, КЦД и списки �
         v: Object.assign({}, a)
     };
     var h = page()
-      , ok = has(h, 'data-ms="groups"') && has(h, 'data-msnew="tags"') && has(h, 'data-act="fm-kcd"')
+      , ok = has(h, 'data-ms="groups"') && has(h, 'data-msnew="tags"') && has(h, 'data-act="fm-kcd-tog"')
         && has(h, 'data-fm="fqdns"') && has(h, 'data-fms="fqdns"') && has(h, 'data-act="fm-mv-add"')
         && !has(h, '<select class="inp" data-f="kcd')
         && !has(h, 'class="sw" data-act="ed-bool" data-id="grp');
@@ -820,11 +821,14 @@ T('M12.3: обзор — левая колонка без скрытых пол�
       , hid = ['role', 'hostOwn', 'strategic', 'suppEnd', 'own'].filter(function (k) {
             return has(h, 'data-id="' + k + '"')
         });
-    var ok = !hid.length && !has(h, 'Подразделение (наименование)') && has(h, 'data-act="ed-kcd"') && has(h, 'Операционная система');
+    /* M12.18: просмотр — только чтение: КЦД и признаков правки в обзоре нет */
+    var ok = !hid.length && !has(h, 'Подразделение (наименование)') && !has(h, 'data-act="ed-kcd"')
+        && !has(h, 'data-act="ed"') && has(h, 'Операционная система');
     DeviceRepo.remove(a.id);
     return ok ? true : JSON.stringify({
         hid: hid,
-        unit: has(h, 'Подразделение (наименование)')
+        unit: has(h, 'Подразделение (наименование)'),
+        kcd: has(h, 'data-act="ed-kcd"')
     })
 });
 T('M12.3: «Группы» и «Теги» — чипсы в просмотре (M12.13: read-only)', function () {
@@ -1081,7 +1085,7 @@ T('M12.4: asset-save сохраняет списки и производные �
 });
 /* ===== M12.10: обзор — левая колонка и ovSide (3 секции); M12.13: 10 полей (own скрыт);
    M12.16: +«Наследовать критичность» (inheritCrit) — 11 полей ===== */
-T('M12.10: левая колонка обзора — 11 полей, own/размещение/поддержка скрыты', function () {
+T('M12.10: левая колонка обзора — 9 полей (состав формы, M12.18), own/размещение скрыты', function () {
     var res = DeviceRepo.create({
         host: 'smoke-m1210-01.corp.local',
         ip: '10.99.0.1',
@@ -1103,16 +1107,18 @@ T('M12.10: левая колонка обзора — 11 полей, own/раз�
             .filter(function (l) {
                 return has(h, l)
             })
-      , ok = n === 11 && !miss.length && !hid.length && !has(h, 'data-id="own"') && has(h, 'data-id="internet"')
-        && has(h, 'class="mvc"') && has(h, 'data-act="ed-kcd"');
+      , ok = n === 9 && !miss.length && !hid.length && !has(h, 'data-id="own"') && has(h, 'Доступ из интернета')
+        && has(h, 'class="mvc"') && !has(h, 'data-act="ed-kcd"') && !has(h, 'data-act="ed"');
     DeviceRepo.remove(a.id);
     return ok ? true : JSON.stringify({
         n: n,
         miss: miss,
-        hid: hid
+        hid: hid,
+        inet: has(h, 'Доступ из интернета'),
+        mvc: has(h, 'class="mvc"')
     })
 });
-T('M12.10: размещение и поддержка — в модели и форме правки', function () {
+T('M12.10: размещение и поддержка — в модели, но не в форме (M12.18)', function () {
     var a = S.assets[0]
       , he = dModalForm(Object.assign({}, a), {
             edit: true,
@@ -1122,22 +1128,23 @@ T('M12.10: размещение и поддержка — в модели и ф�
       , missF = flds.filter(function (k) {
             return !dField(k)
         })
-      , missE = flds.filter(function (k) {
-            return !has(he, 'data-f="' + k + '"')
+      , inForm = flds.filter(function (k) {
+            return has(he, 'data-f="' + k + '"')
         });
-    return !missF.length && !missE.length && has(he, 'Размещение и поддержка') ? true : JSON.stringify({
+    return !missF.length && !inForm.length && !has(he, 'Размещение и поддержка') ? true : JSON.stringify({
         missF: missF,
-        missE: missE
+        inForm: inForm
     })
 });
-T('M12.10: правая колонка обзора — 2 секции (M12.14a)', function () {
+T('M12.10: правая колонка обзора — 1 секция (M12.18: «Агент» внутри «Сбора данных»)', function () {
     var a = S.assets[0]
       , h = ovSide(a, cardCtx(a))
       , gone = ['Жизненный цикл', 'Связи', 'Дубликаты', 'Результаты действий'].filter(function (l) {
             return has(h, l)
         })
       , secs = (h.match(/ovs-h/g) || []).length;
-    return !gone.length && secs === 2 && has(h, 'Средства безопасности') && !has(h, 'Данные по сети') && has(h, 'Агент')
+    return !gone.length && secs === 1 && has(h, 'Средства безопасности') && !has(h, 'Данные по сети') && has(h, 'Агент')
+        && !has(h, 'data-id="agent"')
         ? true : JSON.stringify({
             gone: gone,
             secs: secs
@@ -1500,7 +1507,7 @@ T('M12.15: секции обзора — 7 сворачиваемых панел
       , keys = (h.match(/data-act="dcol" data-id="[a-z]+"/g) || []).map(function (x) {
             return x.replace('data-act="dcol" data-id="', '').replace('"', '');
         });
-    return keys.join(',') === 'info,os,sys,tech,sec,agent,collect' && !has(h, 'class="ovb"') && has(h, 'Операционная система')
+    return keys.join(',') === 'info,os,rel,sys,tech,sec,collect' && !has(h, 'class="ovb"') && has(h, 'Операционная система')
         ? true : JSON.stringify({
             keys: keys
         })
@@ -1516,7 +1523,7 @@ T('M12.15: «Операционная система» — отдельная с
             sys: hSys.length
         })
 });
-T('M12.15: форма правки — 8 панелей, создание — 7, сворачивание общее с просмотром', function () {
+T('M12.15: форма правки — 7 панелей, создание — 7, сворачивание общее с просмотром (M12.18)', function () {
     var a = S.assets[0]
       , old = S.dcol
       , he = dModalForm(Object.assign({}, a), {
@@ -1538,12 +1545,18 @@ T('M12.15: форма правки — 8 панелей, создание — 7,
     S.dcol = old;
     var ne = (he.match(/ovs-h/g) || []).length
       , nn = (hn.match(/ovs-h/g) || []).length;
-    return ne === 8 && nn === 7 && has(he, 'data-f="lifecycle"') && has(he, 'Платформа')
+    return ne === 7 && nn === 7 && !has(he, 'data-f="lifecycle"') && has(he, 'Операционные системы')
         && has(hn, 'data-act="dcol" data-id="sec"') && has(hn, 'Операционная система')
-        && has(hc, 'data-act="dcol" data-id="sys" aria-expanded="false"') && !has(hc, 'Имя узла') && has(hc, 'Версия ОС')
+        && has(hc, 'data-act="dcol" data-id="sys" aria-expanded="false"') && !has(hc, 'Имя узла') && has(hc, 'Операционные системы')
         ? true : JSON.stringify({
             edit: ne,
-            create: nn
+            create: nn,
+            leg: has(he, 'data-f="lifecycle"'),
+            plat: has(he, 'Операционные системы'),
+            sec: has(hn, 'data-act="dcol" data-id="sec"'),
+            col: has(hc, 'data-act="dcol" data-id="sys" aria-expanded="false"'),
+            sys: has(hc, 'Имя узла'),
+            platc: has(hc, 'Операционные системы')
         })
 });
 /* ===== M12.16: новые поля модели Device — список ОС (oses), техпараметры (cpus/ramGb/hdds/
@@ -1862,26 +1875,33 @@ T('M12.16: плитка «Средства защиты» — сумма пят�
    лево info + os (в форме только список ОС), центр legacy + sys + tech (legacy — первая
    и только в форме), право sec + agent (ovSide) + collect (14 полей формой); критичность —
    одна строка .mg-crit (селект + КЦД + наследование) ===== */
-T('M12.17: форма правки — legacy в центре, в просмотре legacy нет', function () {
+T('M12.17: legacy из формы убрана, «Связи» — панель под «ОС» (M12.18)', function () {
     var a = S.assets[0]
       , he = dModalForm(Object.assign({}, a), {
             edit: true,
             tab: 'ov'
         })
       , hv = ovTab(cardCtx(a))
-      , iLeg = he.indexOf('data-id="legacy"')
-      , iSys = he.indexOf('data-id="sys"');
-    return iLeg > -1 && iSys > -1 && iLeg < iSys && has(he, 'data-f="lifecycle"') && has(he, 'Размещение и поддержка') && !has(hv, 'data-id="legacy"') && !has(hv, 'Размещение и поддержка') && !has(hv, 'data-f="lifecycle"') ? true : JSON.stringify({
-        leg: iLeg,
-        sys: iSys
-    })
+      , iOs = he.indexOf('data-id="os"')
+      , iRel = he.indexOf('data-id="rel"');
+    return !has(he, 'data-id="legacy"') && !has(he, 'Размещение и поддержка') && !has(he, 'data-f="lifecycle"')
+        && iOs > -1 && iRel > iOs && has(he, 'data-f="bp"') && has(he, 'Связи и положение в модели КИИ')
+        && has(hv, 'data-act="dcol" data-id="rel"') && has(hv, 'Связи и положение в модели КИИ')
+        ? true : JSON.stringify({
+            os: iOs,
+            rel: iRel
+        })
 });
-T('M12.17: ovSide в правке — секция «Агент» на месте', function () {
+T('M12.17: секции «Агент» нет — её данные в панели «Сбор данных» (M12.18)', function () {
     var a = S.assets[0]
       , he = ovSide(Object.assign({}, a), cardCtx(a), {
             edit: true
+        })
+      , hc = ovCollect(a, {
+            edit: true
         });
-    return has(he, 'data-act="dcol" data-id="agent"') && has(he, 'Порт агента') && has(he, 'Версия / сбор') && has(he, 'Последний ответ') ? true : 'no agent section'
+    return !has(he, 'data-act="dcol" data-id="agent"') && has(hc, 'Порт агента') && has(hc, 'Агент')
+        && has(hc, 'Установлен') && has(hc, 'Параметры подключения') ? true : 'agent data not in collect'
 });
 T('M12.17: «Сбор данных» в форме — 14 полей формой, включая conn.*', function () {
     var a = S.assets[0]
@@ -1892,7 +1912,7 @@ T('M12.17: «Сбор данных» в форме — 14 полей формо�
             edit: true,
             tab: 'ov'
         })
-      , need = ['data-act="dcol" data-id="collect"', 'data-f="src"', 'data-f="col"', 'data-f="connp"', 'data-f="connport"', 'data-f="account"', 'data-f="priv"', 'data-f="cport"', 'data-f="wFrom"', 'data-f="wTo"', 'data-act="m-edr"']
+      , need = ['data-act="dcol" data-id="collect"', 'data-f="src"', 'data-f="col"', 'data-f="connp"', 'data-f="connport"', 'data-f="account"', 'data-f="priv"', 'data-f="wFrom"', 'data-f="wTo"', 'data-act="m-edr"']
       , miss = need.filter(function (x) {
             return !has(he, x)
         });
@@ -1917,19 +1937,33 @@ T('M12.17: «Технические параметры» — только жел
         f: g.f
     })
 });
-T('M12.17: критичность — одна строка .mg-crit (селект + КЦД + наследование)', function () {
+T('M12.17: критичность — одна строка .mg-crit, КЦД по кнопке (M12.18)', function () {
     var a = Object.assign({}, S.assets[0])
+      , oldOpen = S.kcdOpen
       , he = dModalForm(a, {
             edit: true,
             tab: 'ov'
         })
-      , row = dModalCritRow(dField('crit'), a, true);
-    return has(row, 'class="mg-full mg-crit"') && has(row, 'data-f="crit"') && has(row, 'data-act="fm-kcd"') && has(row, 'data-act="m-inheritCrit"') && has(he, 'class="mg-full mg-crit"') && (he.match(/class="kcd"/g) || []).length === 1 && (he.match(/data-act="m-inheritCrit"/g) || []).length === 1 ? true : JSON.stringify({
-        kcd: (he.match(/class="kcd"/g) || []).length,
-        inh: (he.match(/data-act="m-inheritCrit"/g) || []).length
+      , row = dModalCritRow(dField('crit'), a, true)
+      , k0 = (he.match(/class="kcd"/g) || []).length;
+    S.kcdOpen = true;
+    var hOpen = dModalForm(a, {
+        edit: true,
+        tab: 'ov'
     })
+      , k1 = (hOpen.match(/class="kcd"/g) || []).length
+      , hro = ovTab(cardCtx(a));
+    S.kcdOpen = oldOpen;
+    return has(row, 'class="mg-full mg-crit"') && has(row, 'data-f="crit"') && has(row, 'data-act="fm-kcd-tog"')
+        && has(row, 'data-act="m-inheritCrit"') && has(he, 'class="mg-full mg-crit"') && k0 === 0
+        && k1 === 1 && has(hOpen, 'data-act="fm-kcd"') && (he.match(/data-act="m-inheritCrit"/g) || []).length === 1
+        && !has(hro, 'data-act="ed-kcd"') && !has(hro, 'data-act="fm-kcd') ? true : JSON.stringify({
+            k0: k0,
+            k1: k1,
+            inh: (he.match(/data-act="m-inheritCrit"/g) || []).length
+        })
 });
-T('M12.17: os в форме — только список ОС, интернет — переключатель', function () {
+T('M12.17: os в форме — только список ОС, интернет — переключатель; просмотр = форма (M12.18)', function () {
     var a = S.assets[0]
       , g = DEVICE_FORM.filter(function (x) {
             return x.k === 'os'
@@ -1939,9 +1973,130 @@ T('M12.17: os в форме — только список ОС, интернет
             tab: 'ov'
         })
       , hv = ovGroups(a, ['os']).map(ovBlock).join('');
-    return g.ff.join(',') === 'oses' && has(he, 'data-fm="oses"') && !has(he, 'data-f="os"') && !has(he, 'data-f="osn"') && has(he, 'data-act="m-internet"') && !has(he, 'data-f="internet"') && has(hv, 'Платформа') && has(hv, 'Версия ОС') ? true : JSON.stringify({
-        ff: g.ff
+    return g.ff.join(',') === 'oses' && has(he, 'data-act="fm-mv-add" data-id="oses"') && !has(he, 'data-f="os"') && !has(he, 'data-f="osn"')
+        && has(he, 'data-act="m-internet"') && !has(he, 'data-f="internet"')
+        && has(hv, 'Операционные системы') && !has(hv, '>Платформа<') && !has(hv, '>Версия ОС<') && !has(hv, '<select') && !has(hv, 'data-act="ed')
+        ? true : JSON.stringify({
+            ff: g.ff,
+            ose: has(he, 'data-act="fm-mv-add" data-id="oses"'),
+            inet: has(he, 'data-act="m-internet"'),
+            hvo: has(hv, 'Операционные системы'),
+            hvp: has(hv, '>Платформа<'),
+            hvs: has(hv, '<select'),
+            hve: has(hv, 'data-act="ed')
+        })
+});
+/* ===== M12.18: просмотр «Общей информации» = зеркало формы (только чтение) ===== */
+T('M12.18: обзор в просмотре — только чтение (нет правки, «Добавить», «Изменить вручную», КЦД)', function () {
+    var a = S.assets[0]
+      , h = ovTab(cardCtx(a))
+      , bad = ['<input', '<select', '<textarea', 'data-act="ed"', 'ed-mv-add', 'ed-bool', 'data-act="ro-m"', 'data-act="ed-kcd"', 'data-act="fm-kcd'].filter(function (x) {
+            return has(h, x)
+        });
+    return !bad.length && has(h, 'Критичность') && has(h, 'Группы') ? true : JSON.stringify({
+        bad: bad
     })
+});
+T('M12.18: «Связи» — панель левой колонки под «ОС», право — sec + collect', function () {
+    var a = S.assets[0]
+      , h = ovTab(cardCtx(a))
+      , iInfo = h.indexOf('data-id="info"')
+      , iOs = h.indexOf('data-id="os"')
+      , iRel = h.indexOf('data-id="rel"')
+      , iSec = h.indexOf('data-id="sec"')
+      , iCol = h.indexOf('data-id="collect"');
+    return iInfo > -1 && iOs > iInfo && iRel > iOs && iSec > -1 && iCol > iSec && !has(h, 'Размещение и поддержка') ? true : JSON.stringify({
+        info: iInfo,
+        os: iOs,
+        rel: iRel,
+        sec: iSec,
+        col: iCol
+    })
+});
+T('M12.18: состав обзора = состав формы (info 9, os 1, rel 5, tech 4)', function () {
+    var a = S.assets[0]
+      , n = function (k) {
+            return ovGroups(a, [k]).reduce(function (s, g) {
+                return s + g.cells.length
+            }, 0)
+        }
+      , f = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        });
+    return n('info') === 9 && n('os') === 1 && n('rel') === 5 && n('tech') === 4
+        && has(f, 'Связи и положение в модели КИИ') && has(f, 'data-f="bp"') ? true : JSON.stringify({
+            info: n('info'),
+            os: n('os'),
+            rel: n('rel'),
+            tech: n('tech')
+        })
+});
+T('M12.18: «Сбор данных» в просмотре — сводка строками, без контролов', function () {
+    var a = S.assets[0]
+      , h = ovCollect(a)
+      , need = ['Активный сбор', 'Узел сбора', 'Обнаружено впервые', 'Параметры подключения', 'Порт агента', 'Окно сканирования', 'EDR']
+      , miss = need.filter(function (x) {
+            return !has(h, x)
+        });
+    return !miss.length && has(h, 'data-act="dcol" data-id="collect"') && !has(h, '<input') && !has(h, '<select')
+        && !has(h, 'ovr-f') && has(h, 'Агент') ? true : JSON.stringify({
+            miss: miss
+        })
+});
+T('M12.18: «Сбор данных» в правке — контролы формы на тех же строках', function () {
+    var a = S.assets[0]
+      , h = ovCollect(a, {
+            edit: true
+        })
+      , need = ['data-f="src"', 'data-f="col"', 'data-f="connp"', 'data-f="connport"', 'data-f="account"', 'data-f="priv"', 'data-f="wFrom"', 'data-f="wTo"', 'data-act="m-edr"', 'ovr-f', 'Порт агента']
+      , miss = need.filter(function (x) {
+            return !has(h, x)
+        });
+    return !miss.length && has(h, 'Активный сбор') && has(h, 'Узел сбора') ? true : JSON.stringify({
+        miss: miss
+    })
+});
+T('M12.18: страница устройства в просмотре — без инлайн-правки', function () {
+    var a = S.assets[0];
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.tab = 'ov';
+    S.amode = 'view';
+    S.form = null;
+    var h = page()
+      , bad = ['data-act="ed"', 'data-act="ed-bool"', 'data-act="ed-mv-add"', 'data-act="ed-kcd"', 'data-act="ro-m"', 'data-mv="fqdns"'].filter(function (x) {
+            return has(h, x)
+        });
+    return !bad.length && has(h, 'data-act="dcol" data-id="collect"') && has(h, 'Связи и положение в модели КИИ') ? true : JSON.stringify({
+        bad: bad
+    })
+});
+T('M12.18: кнопка КЦД в строке критичности раскрывает конструктор', function () {
+    var a = S.assets[0]
+      , h0
+      , h1;
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'edit';
+    S.tab = 'ov';
+    S.form = {
+        id: a.id,
+        isNew: false,
+        v: Object.assign({}, a)
+    };
+    S.kcdOpen = false;
+    h0 = page();
+    clickAct('fm-kcd-tog');
+    h1 = page();
+    S.kcdOpen = false;
+    S.form = null;
+    S.amode = 'view';
+    return has(h0, 'data-act="fm-kcd-tog"') && !has(h0, 'class="kcd"') && has(h1, 'class="kcd"')
+        && has(h1, 'data-act="fm-kcd"') ? true : JSON.stringify({
+            h0: has(h0, 'class="kcd"'),
+            h1: has(h1, 'class="kcd"')
+        })
 });
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');
