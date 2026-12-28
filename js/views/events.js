@@ -307,8 +307,9 @@ document.addEventListener('click', e => {
         main();
         break;
     case 'dcol':
-        /* M12.2: сворачивание секций правой колонки Overview (S.dcol — сессия, не в localStorage;
-           работает и в просмотре, и в правке: черновик полей остаётся в S.form.v) */
+        /* M12.2/M12.15: сворачивание секций Overview (S.dcol — сессия, не в localStorage;
+           ключ — группа DEVICE_FORM или sec/agent; работает и в просмотре, и в правке:
+           черновик полей остаётся в S.form.v) */
         S.dcol[id] = !S.dcol[id];
         main();
         break;

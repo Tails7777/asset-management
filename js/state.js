@@ -81,8 +81,8 @@ const DSIM = {
                        состояние сессии, в localStorage не пишется */
                     atg: 'ALL',
                     ate: null,
-                    /* M12.2: свёрнутые секции правой колонки Overview ({ключ: true}) —
-                       состояние сессии, в localStorage не пишется */
+                    /* M12.2/M12.15: свёрнутые секции Overview ({ключ: true}; ключи — info, os,
+                       sys, collect, sec, agent) — состояние сессии, в localStorage не пишется */
                     dcol: {},
                     lastErrors: [],
                     mvi: {},

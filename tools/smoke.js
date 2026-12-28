@@ -80,18 +80,29 @@ T('pAsset: overview 3 columns + side sections', function () {
     return has(h, 'grid ovg') && has(h, 'class="ovc"') && has(h, 'ovs-h') && has(h, 'data-act="dcol"') && has(h, 'aria-expanded="true"')
         ? true : 'no 3-col overview: len ' + h.length
 });
-T('pAsset: overview side sections collapse via S.dcol', function () {
+T('pAsset: overview sections collapse via S.dcol (M12.15)', function () {
     var a = S.assets[0]
       , old = S.dcol
-      , h;
+      , h
+      , off = function (k) {
+            return has(h, 'class="ovs off"><button type="button" class="ovs-h" data-act="dcol" data-id="' + k + '" aria-expanded="false"');
+        };
+    S.page = 'asset-detail';
+    S.pid = a.id;
     S.tab = 'ov';
     S.dcol = {
-        net: true,
+        info: true,
+        os: true,
+        sys: true,
+        collect: true,
         agent: true
     };
     h = page();
+    var ok = off('info') && off('os') && off('sys') && off('collect') && off('agent')
+        && has(h, 'aria-expanded="true"') && !has(h, 'Инвентарный номер') && !has(h, 'Версия ОС')
+        && !has(h, 'DNS-имена') && !has(h, 'Узел сбора');
     S.dcol = old;
-    return has(h, 'class="ovs off"') && has(h, 'aria-expanded="false"') && has(h, 'data-id="net"') ? true : 'collapse state not rendered'
+    return ok ? true : 'collapse state not rendered'
 });
 T('dModalForm ov: edit 3 columns, create compact', function () {
     var a = S.assets[0]
@@ -1468,6 +1479,60 @@ T('M12.14b: «Запустить сбор» из вкладки — задани
         tr: j && j.tr,
         jobs: S.jobs.length
     })
+});
+/* ===== M12.15: «Общая информация» — панели-секции по макету: все секции сворачиваются
+   (S.dcol), колонки — актив + ОС | системные настройки | секции + сбор данных ===== */
+T('M12.15: секции обзора — 6 сворачиваемых панелей ovSec в порядке колонок', function () {
+    var a = S.assets[0]
+      , h = ovTab(cardCtx(a))
+      , keys = (h.match(/data-act="dcol" data-id="[a-z]+"/g) || []).map(function (x) {
+            return x.replace('data-act="dcol" data-id="', '').replace('"', '');
+        });
+    return keys.join(',') === 'info,os,sys,sec,agent,collect' && !has(h, 'class="ovb"') && has(h, 'Операционная система')
+        ? true : JSON.stringify({
+            keys: keys
+        })
+});
+T('M12.15: «Операционная система» — отдельная секция, os/osn ушли из «Системных настроек»', function () {
+    var a = S.assets[0]
+      , hOs = ovGroups(a, ['os']).map(ovBlock).join('')
+      , hSys = ovGroups(a, ['sys']).map(ovBlock).join('');
+    return has(hOs, 'data-act="dcol" data-id="os"') && has(hOs, 'Платформа') && has(hOs, 'Версия ОС') && !has(hOs, 'Имя узла')
+        && has(hSys, 'data-act="dcol" data-id="sys"') && has(hSys, 'Имя узла') && !has(hSys, 'Платформа') && !has(hSys, 'Версия ОС')
+        ? true : JSON.stringify({
+            os: hOs.length,
+            sys: hSys.length
+        })
+});
+T('M12.15: форма правки — 7 панелей, создание — 5, сворачивание общее с просмотром', function () {
+    var a = S.assets[0]
+      , old = S.dcol
+      , he = dModalForm(Object.assign({}, a), {
+            edit: true,
+            tab: 'ov'
+        })
+      , hn = dModalForm({}, {
+            edit: false,
+            tab: 'ov'
+        })
+      , hc;
+    S.dcol = {
+        sys: true
+    };
+    hc = dModalForm(Object.assign({}, a), {
+        edit: true,
+        tab: 'ov'
+    });
+    S.dcol = old;
+    var ne = (he.match(/ovs-h/g) || []).length
+      , nn = (hn.match(/ovs-h/g) || []).length;
+    return ne === 7 && nn === 5 && has(he, 'data-f="lifecycle"') && has(he, 'Платформа')
+        && !has(hn, 'data-act="dcol" data-id="sec"') && has(hn, 'Операционная система')
+        && has(hc, 'data-act="dcol" data-id="sys" aria-expanded="false"') && !has(hc, 'Имя узла') && has(hc, 'Версия ОС')
+        ? true : JSON.stringify({
+            edit: ne,
+            create: nn
+        })
 });
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');

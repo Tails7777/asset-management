@@ -5,7 +5,8 @@
    attrsTab — blueprint §4.9, M7/M7.1/M7.2; netTab — §4.3 для всех подтипов, M8, все сети
    узла и справочники ZONES/SEGMENTS — M8.1; таблица сетей устройства и управление реестром
    сетей сессии — M8.2; плитки KPI и тексты .al-подсказок — M9, kpiGrid);
-   Overview страницы устройства в 3 колонки (M12.2): ovKpi / ovGroups / ovBlock / ovSec / ovSide —
+   Overview страницы устройства в 3 колонки (M12.2; все секции сворачиваемые — M12.15):
+   ovKpi / ovGroups / ovBlock / ovSec / ovSide —
    используется в просмотре (ovTab) и в правке (dModalTabHTML, js/schema/render.js),
    состояние свёрнутых секций — S.dcol (сессия); create — без боковой колонки и плиток;
    cardTabs(T, tab, a, c) — диспетчер тела вкладки (все 10 вкладок — явные ветки, M8;
@@ -123,13 +124,16 @@ function kDots(l) {
     return '<div class="kdots">' + l.map(x => '<i class="kdot" style="background:' + x[0] + '" data-tip="' + H(x[1]) + '" aria-label="' + H(x[1]) + '"></i>').join('') + '</div>'
 }
 
-/* ===== Overview страницы устройства (M12.2; состав колонок — M12.10) =====
+/* ===== Overview страницы устройства (M12.2; состав колонок — M12.10/M12.15) =====
    Один и тот же Overview используется в просмотре (ovTab) и в правке (dModalTabHTML):
-   левая колонка — «Информация об активе»: 11 полей группы info DEVICE_FORM (M12.10 —
-   без lifecycle/loc/room/contract, они в группе legacy и видны только в форме правки),
-   центр — «Системные настройки» и «Сбор данных» (группы sys/collect), правая — ovSide
-   (3 сворачиваемые секции, состояние — S.dcol, сессия). Плитки KPI — ovKpi (kpiGrid(4), M9).
-   Создание устройства (edit: false) — прежние 2 колонки формы, без ovSide и плиток. */
+   левая колонка — «Информация об активе» (10 полей группы info) + «Операционная система»
+   (группа os), центр — «Системные настройки» (sys), правая — ovSide + «Сбор данных»
+   (collect); legacy (размещение и поддержка) виден только в форме правки.
+   M12.15: КАЖДАЯ секция обзора — сворачиваемая панель ovSec (заголовок-кнопка
+   data-act="dcol", ключ = g.k группы DEVICE_FORM, состояние — S.dcol, сессия,
+   по умолчанию всё раскрыто) — как панели макета «Общая информация».
+   Плитки KPI — ovKpi (kpiGrid(5), M12.14b), рендерятся над таб-баром / формой.
+   Создание устройства (edit: false) — 2 колонки формы, без ovSide и плиток. */
 
 /* Плитки KPI «Общей информации» (M9; M12.14b — 5 плиток; рендерятся над таб-баром карточки
    (pAsset, js/views/assets.js) и над формой правки (pDevForm, js/views/device-page.js)):
@@ -167,15 +171,18 @@ function ovGroups(a, keys) {
         cells: g.f.map(k => dField(k)).filter(f => f && dModalFieldOk(f, a)).map(f => dCell(a, f))
     })).filter(g => g.cells.length)
 }
-/* Блок колонки Overview: заголовок .sect (иконка группы) + сетка ячеек .fgrid */
-const ovBlock = g => '<div class="ovb"><div class="sect">' + ic(g.i || 'list', 13) + '<span>' + H(g.l) + '</span></div>' + fgrid(g.cells) + '</div>';
+/* Блок колонки Overview (M12.15): сворачиваемая панель ovSec — заголовок-кнопка
+   (data-act="dcol", data-id = ключ группы DEVICE_FORM, состояние S.dcol) + сетка .fgrid */
+const ovBlock = g => ovSec(g.k, g.i || 'list', g.l, fgrid(g.cells));
 /* Значения мультизначного поля ([{v, s}] или строки) → массив строк; пусто → «—» */
 const ovVals = v => (Array.isArray(v) ? v : []).map(x => x && typeof x === 'object' ? x.v : x).filter(Boolean)
   , ovNo = '<span class="dim">—</span>'
   , ovNd = '<span class="dim">нет данных</span>'
   , ovMon = v => v ? '<span class="mono">' + H(v) + '</span>' : ovNo;
-/* Сворачиваемая секция правой колонки Overview: заголовок — button (data-act="dcol",
-   aria-expanded, data-tip/aria-label), тело .ovs-b; свёрнутое состояние — S.dcol[k] */
+/* Сворачиваемая панель Overview (M12.15 — все секции обзора: группы DEVICE_FORM info/os/
+   sys/collect в просмотре и правке, а также sec/agent правой колонки): заголовок — button
+   (data-act="dcol", aria-expanded, data-tip/aria-label), тело .ovs-b; свёрнутое
+   состояние — S.dcol[k], по умолчанию всё раскрыто */
 function ovSec(k, i, l, body, cnt) {
     const off = !!(S.dcol && S.dcol[k])
       , t = (off ? 'Развернуть' : 'Свернуть') + ' секцию «' + l + '»';
@@ -208,19 +215,23 @@ function ovSide(a, c) {
     ]))
 }
 
-/* Вкладка «Общая информация» = Overview страницы устройства (M12.2): 3 колонки
-   (актив | системные настройки + сбор данных | сворачиваемые секции).
+/* Вкладка «Общая информация» = Overview страницы устройства (M12.2; раскладка — M12.15):
+   3 колонки — актив + ОС | системные настройки | сворачиваемые секции + сбор данных.
    M12.3: левая колонка — только поля группы info (без унаследованного unit и без
    role/hostOwn/strategic/suppEnd): состав задаёт DEVICE_FORM, вёрстка — схема (dCell).
-   M12.10: группа info — 11 полей (lifecycle/loc/room/contract — в группе legacy,
-   только форма правки); ovSide — 3 секции (без ЖЦ, связей, дубликатов, результатов).
+   M12.10: группа info — 10 полей после M12.13 (lifecycle/loc/room/contract — в группе
+   legacy, только форма правки); ovSide — 2 секции (средства безопасности, агент).
    M12.14b: плитки KPI (ovKpi) из тела вкладки убраны — они рендерятся над таб-баром
-   карточки (pAsset) и над формой правки (pDevForm) */
+   карточки (pAsset) и над формой правки (pDevForm).
+   M12.15: все секции обзора — сворачиваемые панели ovSec (ovBlock), ключи — k групп:
+   info, os (лево), sys (центр), collect и sec/agent (право) */
 function ovTab(c) {
     const a = c.a
-      , L = ovGroups(a, ['info'])
-      , R = ovGroups(a, ['sys', 'collect']);
-    return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + R.map(ovBlock).join('') + '</div><div class="ovc">' + ovSide(a, c) + '</div></div>'
+      , L = ovGroups(a, ['info', 'os'])
+      , M = ovGroups(a, ['sys'])
+      , R = ovGroups(a, ['collect']);
+    return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + M.map(ovBlock).join('') + '</div>'
+        + '<div class="ovc">' + ovSide(a, c) + R.map(ovBlock).join('') + '</div></div>'
 }
 
 /* Вкладка «Конфигурация»: до M15 — только .al (таблицы ушли: порты — на svc в M4,

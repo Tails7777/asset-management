@@ -320,12 +320,14 @@ function fKcdVal(v, k) {
     const nw = (v || {})['kcd' + k];
     return KCDL[nw] ? nw : (((v || {}).kcd || {})[k] || 'X')
 }
-/* Группа полей формы: заголовок с иконкой и сетка .mgrid (2 колонки → 1 на узких экранах) */
+/* Группа полей формы (M12.15): сворачиваемая панель ovSec (js/views/card-tabs.js) —
+   тот же компонент и то же состояние S.dcol, что в просмотре карточки; тело — сетка
+   .mgrid (2 колонки → 1 на узких экранах) */
 function dModalGroupHTML(g, v, edit) {
     const list = g.f.map(k => dField(k)).filter(f => f && dModalFieldOk(f, v));
     if (!list.length)
         return '';
-    return '<div class="mform-g"><div class="sect">' + ic(g.i || 'list', 13) + '<span>' + H(g.l) + '</span></div><div class="grid mgrid">' + list.map(f => dModalCell(f, v, edit)).join('') + '</div></div>'
+    return ovSec(g.k, g.i || 'list', g.l, '<div class="grid mgrid">' + list.map(f => dModalCell(f, v, edit)).join('') + '</div>')
 }
 /* Поля вкладки формы вне «Общей информации» (cfg, rel): все поля схемы с f.form,
    применимые к подтипу и не входящие в группы DEVICE_FORM */
@@ -350,20 +352,26 @@ function dModalTabs(v) {
    M12.14a: вкладка «Связи» формой не выводится, её поля (bp/ok/is/net/dev) — группа
    «Связи и положение в модели КИИ» под сплитом (и при правке, и при создании).
    M12.14b: плитки KPI (ovKpi) из тела убраны — их рендерит pDevForm над формой
-   (js/views/device-page.js), cardCtx считается один раз и передаётся в o.c */
+   (js/views/device-page.js), cardCtx считается один раз и передаётся в o.c.
+   M12.15: колонки — как в ovTab (лево: info + os; центр: legacy + sys при правке и
+   sys + collect при создании; право: ovSide + collect при правке); группы — панели
+   ovSec (dModalGroupHTML), состояние сворачивания общее с просмотром (S.dcol) */
 function dModalTabHTML(tab, v, edit, cx) {
     if (tab === 'ov') {
-        const L = DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'info')
-          , R = DEVICE_FORM.filter(g => g.tab === 'ov' && g.k !== 'info')
+        const L = DEVICE_FORM.filter(g => g.tab === 'ov' && (g.k === 'info' || g.k === 'os'))
+          , M = DEVICE_FORM.filter(g => g.tab === 'ov' && (g.k === 'legacy' || g.k === 'sys'))
+          , R = DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'collect')
           , ext = (edit ? [] : dModalTabs(v).filter(t => t.k !== 'ov')).concat(DEVICE_TABS.filter(t => t.k === 'rel'))
           , extra = ext.map(t => ({
                 l: t.l,
                 i: t.i,
                 f: dModalTabFields(t.k, v)
             })).filter(g => g.f.length).map(g => '<div class="mform-g"><div class="sect">' + ic(g.i || 'list', 13) + '<span>' + H(g.l) + '</span></div><div class="grid mgrid">' + g.f.map(f => dModalCell(f, v, edit)).join('') + '</div></div>').join('')
-          , c = edit ? (cx || cardCtx(v)) : null;
-        return '<div class="mform' + (c ? ' c3' : '') + '"><div class="mform-c">' + L.map(g => dModalGroupHTML(g, v, edit)).join('') + '</div><div class="mform-c">' + R.map(g => dModalGroupHTML(g, v, edit)).join('') + '</div>'
-            + (c ? '<div class="mform-c">' + ovSide(v, c) + '</div>' : '') + '</div>' + extra
+          , c = edit ? (cx || cardCtx(v)) : null
+          , gHTML = list => list.map(g => dModalGroupHTML(g, v, edit)).join('');
+        return '<div class="mform' + (c ? ' c3' : '') + '"><div class="mform-c">' + gHTML(L) + '</div>'
+            + '<div class="mform-c">' + gHTML(M) + (c ? '' : gHTML(R)) + '</div>'
+            + (c ? '<div class="mform-c">' + ovSide(v, c) + gHTML(R) + '</div>' : '') + '</div>' + extra
     }
     return '<div class="grid mgrid">' + dModalTabFields(tab, v).map(f => dModalCell(f, v, edit)).join('') + '</div>'
 }
