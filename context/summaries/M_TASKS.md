@@ -1,7 +1,7 @@
 # M_TASKS — выжимка микрозадач M1–M15 (карточка актива)
 
-> Назначение: НЕ читать `asset-card-blueprint.md` (70 KB) на каждой M-задаче.
-> Здесь только суть. Детали — по ссылке «§X» в blueprint (читать точечно, если нужно).
+> Назначение: НЕ читать blueprint целиком. Для вкладки X — только `context/summaries/blueprint/common.md` + `context/summaries/blueprint/X.md`.
+> Здесь только суть. Детали — по ссылке в `blueprint/common.md` или `blueprint/<вкладка>.md` (читать точечно, если нужно).
 > Ветка работы — `dev`. Каждая M = отдельный коммит. Ключ `localStorage`: `efros-am-ds21` не менять.
 > Поля Device — только в `DEVICE_FIELDS` (`js/schema/device-schema.js`); запись — только через `DeviceRepo`.
 
@@ -26,7 +26,7 @@
 - **Источник:** `a.attrs` (`k:'attrs'`, `comp:'kv'`, `view:'kv'`, `api:'attributes'`); примитивы `kvCell`/`kvt`/`kvRows`, действия `edKvAdd / edKvDel / edKvCommit / edKvSel`, `focusKv`.
 - **Empty state:** «Атрибутов нет» + «Добавьте пару: например, «Договор» — «№ 42-2026»».
 - **Проверка:** добавить/удалить пару → перезагрузить страницу → сохранилось; `check_js.py` + smoke 34 ok + `dom_check.py`.
-- **Детали:** §4.9 blueprint.
+- **Детали:** `blueprint/attrs.md`.
 
 ## M8 — вкладка `net` для всех подтипов
 - **Файлы:** `js/views/card-tabs.js`.
@@ -34,15 +34,15 @@
 - **Источник:** `a.net`, `a.dev`, `DEVICE_COLLECTIONS.interfaces`, `DEVS` (`d.v`,`d.m`,`d.os`,`d.ip`,`d.seg`,`d.mg`), `netsOfDev / devOfNet`; `network_device` → `DV(a.dev)`, иначе `devOfNet(a.net)`.
 - **Empty state:** «Сеть не указана»; нет оборудования → `empty('Устройство не привязано', 'Укажите сетевое оборудование…')`.
 - **Проверка:** карточка сервера и карточка сетевого устройства; счётчик `net` = `d.if.length` (0 → скрыт), клик по строке → `open-net`.
-- **Детали:** §4.3 blueprint.
+- **Детали:** `blueprint/net.md`.
 
 ## M9 — плитки KPI и `.al`-подсказки
 - **Файлы:** `js/views/card-tabs.js`, `css/views.css`.
-- **Что делать:** привести плитки KPI к §4.1: `ov` — 4 плитки («Критических CVE» CVSS ≥ 9, «Провалено проверок», «Служб запущено» `running / всего`, «Нарушений»); `rel` — 3 KPI (нарушений в БП / в ОКИИ / устройств в ИС); тексты `.al`-подсказок в `cfg` / `net` / `vuln` / `rel` / `dup`.
+- **Что делать:** привести плитки KPI к `blueprint/ov.md`: `ov` — 4 плитки («Критических CVE» CVSS ≥ 9, «Провалено проверок», «Служб запущено» `running / всего`, «Нарушений»); `rel` — 3 KPI (нарушений в БП / в ОКИИ / устройств в ИС); тексты `.al`-подсказок в `cfg` / `net` / `vuln` / `rel` / `dup`.
 - **Источник:** `c.vuln`, `c.fail`, `c.sv`, `findings` (`openF()`), `hOfBp / hOfOk / hOfIs`.
 - **Empty state:** не применимо (плитки и подсказки — не списки).
-- **Проверка:** визуальная сверка по §4.1 / §4.7; Console без ошибок.
-- **Детали:** §4.1, §4.7 blueprint.
+- **Проверка:** визуальная сверка по `blueprint/ov.md` / `blueprint/rel.md`; Console без ошибок.
+- **Детали:** `blueprint/ov.md`, `blueprint/rel.md`.
 
 ## M10 — раскладка классов из инлайна в CSS
 - **Файлы:** `css/views.css`, `js/views/card-tabs.js`.
@@ -50,7 +50,7 @@
 - **Источник:** разметка вкладок в `card-tabs.js` (данные не меняются).
 - **Empty state:** не применимо.
 - **Проверка:** в отрендеренной карточке нет `style="grid-template-columns`; визуально карточка не изменилась.
-- **Детали:** §2.3, §4 blueprint.
+- **Детали:** `blueprint/common.md` (§2.3, §4).
 
 ## M11 — `subs`: фильтр полей в модальном окне
 - **Файлы:** `js/schema/render.js`.
@@ -58,15 +58,15 @@
 - **Источник:** `DEVICE_FIELDS` (`js/schema/device-schema.js`), `SUBS` / `subOf` (`js/constants.js`), `DEVICE_FORM`.
 - **Empty state:** не применимо.
 - **Проверка:** модалка для `vm` и `host` — лишние поля подтипа не показываются; `check_js.py` + smoke 34 ok.
-- **Детали:** §3.1, §3.4 blueprint.
+- **Детали:** `blueprint/common.md` (§3.1, §3.4).
 
 ## M12 — planned-поля (§3.3, после утверждения)
 - **Файлы:** `js/schema/device-schema.js` (при необходимости `DEVICE_FORM`).
 - **Что делать:** добавить подтип-специфичные поля из §3.3 в `DEVICE_FIELDS` (`k`, `sec`, `tab`, `subs`, `comp`, `view`); валидация/нормализация строятся из схемы; вёрстку в `js/views/*` не дублировать.
-- **Источник:** список полей §3.3 blueprint; `dField / dFields / dSections / dOpts / dDefVal`, `validateField / dNorm`.
+- **Источник:** список полей `blueprint/common.md` (§3.3); `dField / dFields / dSections / dOpts / dDefVal`, `validateField / dNorm`.
 - **Empty state:** не применимо (ячейка без значения → `не задано`).
 - **Проверка:** карточки `vm`, `storage`, `mobile` — поля видны только своим подтипам; `check_js.py` + smoke + `dom_check.py`.
-- **Детали:** §3.3 blueprint. **Не начинать без утверждения списка полей.**
+- **Детали:** `blueprint/common.md` (§3.3). **Не начинать без утверждения списка полей.**
 
 ## M12.15 — ✅ выполнено: сворачиваемые панели «Общей информации»
 - **Файлы:** `js/schema/device-schema.js`, `js/views/card-tabs.js`, `js/schema/render.js`, `css/views.css`, `js/views/events.js` (комментарий), `tools/smoke.js`.
@@ -84,10 +84,10 @@
 ## M13 — правила: исключение из DS 4.10
 - **Файлы:** `.clinerules`.
 - **Что делать:** добавить пункт: таблицы **внутри карточки устройства** — исключение из DS 4.10 (не требуют `TL(cfg)` + `tlBar(cfg)`: тулбара, чекбоксов, сортировки, выбора колонок).
-- **Источник:** §2.4 blueprint.
+- **Источник:** `blueprint/common.md` (§2.4).
 - **Empty state:** не применимо.
 - **Проверка:** чтение `.clinerules` — пункт на месте, не противоречит остальным правилам.
-- **Детали:** §2.4 blueprint.
+- **Детали:** `blueprint/common.md` (§2.4).
 
 ## M14 — smoke: проверки `dup`, `attrs`, `svc`, `vuln`, счётчиков
 - **Файлы:** `tools/smoke.js`.
@@ -95,7 +95,7 @@
 - **Источник:** `cardCtx(a)`, `cardTabs(T, tab, a, c)`, `dFindDuplicates`, `CNT` (`js/views/assets.js`).
 - **Empty state:** проверять `empty(...)` на устройстве без данных (напр. `plc-gw-01` — dup 0; `esxi-05` — 0 служб/портов/CVE).
 - **Проверка:** `tools/smoke_run.ps1` → все ok, 0 FAIL/ERR/ONERROR.
-- **Детали:** §9 (M14), §4.4 / §4.5 / §4.8 / §4.9 blueprint.
+- **Детали:** `blueprint/common.md` (§9, M14), `blueprint/svc.md` / `blueprint/vuln.md` / `blueprint/dup.md` / `blueprint/attrs.md`.
 
 ## M15 — `cfg`: профиль сбора данных
 - **Файлы:** `js/views/card-tabs.js`.
@@ -103,7 +103,7 @@
 - **Источник:** `dForm` / `dFields({sec:'collect'})` — `col`, `conn.p`, `conn.port`, `conn.acc`, `priv`, `cport`, `agent`, `agentAt`, `wFrom`, `wTo`, `src`, `invAt`, `discoveredAt`, `schemaVersion`; интерфейсы — `d.if.length` / `DEVICE_COLLECTIONS.interfaces`.
 - **Empty state:** «Профиль сбора не задан» + «Укажите узел сбора и протокол подключения».
 - **Проверка:** на `cfg` выводятся 14 полей секции `collect`, таблиц портов/ПО нет; счётчика у `cfg` нет; smoke + `dom_check.py`.
-- **Детали:** §4.2 blueprint.
+- **Детали:** `blueprint/cfg.md`.
 
 ---
 

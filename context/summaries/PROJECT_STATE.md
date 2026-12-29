@@ -28,7 +28,7 @@
 - `context/`:
   - `DESIGN_SYSTEM.md`, `Efros-AM-Concept.md`, `roadmap.md`, `WORKFLOW.md`, `PROMPT_TEMPLATES.md`
   - `summaries/`:
-    - `asset-card-blueprint.md` (**687 строк, ~70 КБ** — читать ТОЛЬКО нужные разделы!)
+    - `blueprint/` (бывший `asset-card-blueprint.md`, 687 строк — разделён на `common.md` + 9 файлов вкладок; читать точечно: `common.md` + `<вкладка>.md`)
     - `table-audit.md` (если создан)
     - `PROJECT_STATE.md` (этот файл)
 - `_legacy/`: старые макеты и черновики — **НЕ читать и не использовать как эталон**.
@@ -49,7 +49,7 @@
 - **Экономия токенов:**
   - Одна задача = новая сессия (`Start New Task`).
   - В промте явно писать: «Читай только X; НЕ читай Y».
-  - Не читать целиком `Efros-AM-Concept.md`, `roadmap.md`, `asset-card-blueprint.md` (70 КБ) — только конкретные разделы.
+  - Не читать целиком `Efros-AM-Concept.md`, `roadmap.md`, `asset-card-blueprint.md` (устарел) — только конкретные файлы `blueprint/common.md` + `blueprint/<вкладка>.md`.
   - Не прикладывать скриншоты повторно (один раз → текст в `summaries/`).
   - Новый код — в новые файлы; старые трогать точечно.
 
@@ -67,7 +67,7 @@
    - безопасные фолбэки `(X[k]||{}).l/.c || ...` в `assets.js`;
    - комментарий о критичном порядке `<script>` в `index.html`.
 5. **Blueprint карточки v2** (коммит `957c26d`):
-   - `context/summaries/asset-card-blueprint.md` (687 строк): as-is + to-be, 9 вкладок, 10 подтипов, 15 примитивов, риски, вопросы, **14 микрозадач M1–M14 + DoD**.
+   - `context/summaries/asset-card-blueprint.md` (687 строк): as-is + to-be, 9 вкладок, 10 подтипов, 15 примитивов, риски, вопросы, **14 микрозадач M1–M14 + DoD**. (M12.18: разделён на `context/summaries/blueprint/`.)
 6. **M1 — схема вкладок и секций** (коммит `bdc3ec5`, запушен в `origin/dev`):
    - `DEVICE_TABS`: 9 вкладок `ov → cfg → net → svc → vuln → aud → rel → dup → attrs`;
    - у `net` снято ограничение `sub: ['network_device']`;
@@ -91,13 +91,13 @@
    - **Проверки:** `check_js.py` → `bad: 0`; smoke → **34 ok, 0 FAIL/ERR/ONERROR**;
      `dom_check.py` → `console errors: False`.
 9. **M3 — счётчики вкладок** (коммит M3 в `dev`; hash — `git log -1 --format=%h -- js/views/assets.js`):
-   - `pAsset()` (`js/views/assets.js`), блок `CNT` — единственное место расчёта, по blueprint §4:
+   - `pAsset()` (`js/views/assets.js`), блок `CNT` — единственное место расчёта, по `blueprint/common.md` (§4):
      `net` = `c.d.if.length` (0 → счётчик скрыт, `null`), `svc` = `c.sv.length + c.keys.length`
      (службы + уникальные порты), `vuln` = `c.vuln.length`, `aud` = `c.fail.length`,
      `dup` = `dFindDuplicates(a).length` (один вызов), `attrs` = `Object.keys(a.attrs || {}).length`;
    - у `ov` / `cfg` / `rel` счётчика нет (у `cfg` убрано «ПО + порты»); `DEVICE_TABS` и `ui.js` не менялись
      (`tabs()` выводит `<u>` только при `t.c != null`, поэтому «скрыт» = не задавать `c`);
-   - счётчиков шапки blueprint §9 (M3) не предусматривает (KPI-плитки — M9, уже в `ovTab`) — шапка не менялась;
+   - счётчиков шапки `blueprint/common.md` (§9, M3) не предусматривает (KPI-плитки — M9, уже в `ovTab`) — шапка не менялась;
    - разметка вкладок изменилась: появились `<u>` у `svc` / `dup` / `attrs`, убран у `cfg` — снапшот M2
      побайтово устарел (ожидаемо);
    - **Проверки:** `check_js.py` → `bad: 0`; smoke → **34 ok, 0 FAIL/ERR/ONERROR**;
@@ -110,19 +110,19 @@
     - `js/views/card-tabs.js` → `svcTab`: секция «Сетевые порты» (таблица Порт · Протокол ·
       Предоставляется службой · Бинарник · Достоверность, данные из `c.keys` / `c.ports`,
       пусто → `empty('Открытых портов нет')`) **сверху**, ниже секция «Службы ОС» (прежняя
-      таблица служб) + `empty('Службы не обнаружены', 'Запустите сбор данных узла')` (blueprint §4.4);
+      таблица служб) + `empty('Службы не обнаружены', 'Запустите сбор данных узла')` (`blueprint/svc.md`);
     - `cfgTab`: блок портов удалён, остались `.al` и «Установленное ПО» (до M5); `c.keys` / `c.ports`
       в `cfgTab` больше не используются;
     - `CNT` (`assets.js`) не менялся: `svc = c.sv.length + c.keys.length` — теперь совпадает с телом
       (строки портов + строки служб); `DEVICE_TABS` / `DEVICE_FIELDS` не менялись;
-    - протокол порта в данных не хранится — зашит `TCP` (blueprint, Приложение Б1), без выдумки;
+    - протокол порта в данных не хранится — зашит `TCP` (`blueprint/common.md`, Приложение Б1), без выдумки;
     - **Проверки:** `check_js.py` → `bad: 0`; smoke → **34 ok, 0 FAIL/ERR/ONERROR**;
       `dom_check.py` → `console errors: False`; временный probe по всем 11 устройствам (не в коммите):
       порты выше служб, строки = данным, счётчик = сумме строк, на `cfg` портов нет, дублей `id`
       в теле `svc` нет — **11/11 ok**. Примеры: `srv-db-01` — 3 порта + 6 служб = 9;
       `srv-app-01` — 5 + 6 = 11; `esxi-05` / `san-01` / `sw-access-07` — 0 + 0 = 0 (два `empty`).
 11. **M5 — вкладка `vuln`: CVE + установленное ПО** (коммит `a42ab5b` в `dev`, запушен в `origin/dev`):
-    - `js/views/card-tabs.js` → `vulnTab` (blueprint §4.5): порядок `.al` (критические CVSS ≥ 9.0: N из M) →
+    - `js/views/card-tabs.js` → `vulnTab` (`blueprint/vuln.md`): порядок `.al` (критические CVSS ≥ 9.0: N из M) →
       секция «Уязвимости (CVE)» (`tbl`: Уязвимость · CVSS · EPSS · Пакет · Версия · Служба, сортировка по CVSS ↓;
       пусто → `empty('Уязвимостей не найдено', 'Для установленного ПО CVE не сопоставлены')`) →
       секция «Установленное ПО» (таблица перенесена из `cfgTab`: Пакет · Версия · Издатель · CVE · CVSS ·
@@ -130,7 +130,7 @@
     - `cfgTab`: таблица ПО удалена, остался только `.al` (убрана неиспользуемая `sw`); `c.sw` / `S.svc`
       используются только в `vulnTab`;
     - `CNT` (`assets.js`) не менялся: `vuln = c.vuln.length` — счётчик равен числу строк секции «Уязвимости (CVE)»
-      (только CVE, ПО в счётчик не входит — blueprint §4.5); `DEVICE_TABS` / `DEVICE_FIELDS` не менялись;
+      (только CVE, ПО в счётчик не входит — `blueprint/vuln.md`); `DEVICE_TABS` / `DEVICE_FIELDS` не менялись;
     - **Проверки:** `check_js.py` → `bad: 0`; smoke → **34 ok, 0 FAIL/ERR/ONERROR**; `dom_check.py` →
       `console errors: False`; временный probe по всем 11 устройствам (не в коммите): счётчик = строки CVE,
       строки ПО = `c.sw.length`, порядок секций `.al → CVE → ПО`, пустые состояния (`ca-01` / `ws-042` — CVE
@@ -138,7 +138,7 @@
       (`data-act="open-svc"` повторяется по дизайну — несколько CVE/пакетов ссылаются на одну службу),
       на `cfg` таблиц нет — **11/11 ok**, Console без ошибок.
 12. **M6 — вкладка `dup`: совпадения по идентификаторам** (коммит `4bd7173` в `dev`, запушен в `origin/dev`):
-    - `js/views/card-tabs.js` → новый `dupTab(c)` (blueprint §4.8): `.al w` (возможен дубль) → секция
+    - `js/views/card-tabs.js` → новый `dupTab(c)` (`blueprint/dup.md`): `.al w` (возможен дубль) → секция
       «Совпадения» → `tbl` (Основание · Значение (`mono`) · Записи), основание по `DUPK`
       (`host` / `fqdn` / `ip` / `invno` / `mac`); пусто → `empty('Дубликатов не найдено', 'Совпадений
       по имени узла, адресам и инвентарному номеру нет')`;
@@ -149,7 +149,7 @@
       при N > 0, иначе «—»; переключение — существующим обработчиком `case 'tab'` (`js/views/events.js`),
       новых `data-act` / обработчиков не добавлено;
     - `cardTabs`: явные ветки `rel` и `dup`; ветка по умолчанию (`relTab`) осталась для `attrs` до M7;
-    - `cardCtx(a)` считает `dup = dFindDuplicates(a)` один раз на рендер (blueprint R7); `CNT.dup`
+    - `cardCtx(a)` считает `dup = dFindDuplicates(a)` один раз на рендер (`blueprint/common.md`, R7); `CNT.dup`
       (`js/views/assets.js`) = `c.dup.length` — значение то же (число групп совпадений), `dupTab` /
       `relTab` берут `c.dup`, поэтому вызов `dFindDuplicates` на рендер карточки остался один;
     - `DEVICE_TABS` / `DEVICE_FIELDS` / `DeviceRepo` не менялись;
@@ -161,7 +161,7 @@
       дублей `id` нет, в `rel` ссылок `data-nav="asset:"` нет — **11/11 ok** + синтетика
       (1 клон → `LK`, 2 клона → `.cntb`, панель 2 строки) ok, Console чистый.
 13. **M7 — вкладка `attrs`: key-value атрибуты** (коммит M7 в `dev`; hash — `git log -1 --format=%h -- js/views/card-tabs.js`):
-    - `js/views/card-tabs.js` → новый `attrsTab(c)` (blueprint §4.9): секция «Атрибуты» =
+    - `js/views/card-tabs.js` → новый `attrsTab(c)` (`blueprint/attrs.md`): секция «Атрибуты» =
       `kvCell(a, dField('attrs'))` — существующий kv-редактор (`data-kv="attrs"`,
       `ed-kv-add` / `ed-kv-del` / `ed-kv` / `ed-kv-commit`, `focusKv`), новых `data-act` и
       обработчиков не добавлено;
@@ -307,7 +307,7 @@
     - `tools/smoke.js`: тест вкладки «Сети» обновлён (`#tlq`, `data-tip="Добавить фильтр"`, `class="fx"`, `class="ts mono"`, отсутствие «первичная» / `#netq` / `#netseg` / `#netz`, тег «Сегмент:», модалка «Новый фильтр» с полем «Зона»), тестов 36;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 36 ok, 0 FAIL`, `dom: ok`.
 22. **M9 — плитки KPI (`ov` — 4, `rel` — 3), хелпер `kpiGrid`, тексты `.al` в `cfg` / `net` / `vuln` / `rel` / `dup`** (коммит `feat(asset-card): M9` в `dev`; hash — `git log -1 --format=%h -- js/views/card-tabs.js`):
-    - `js/views/card-tabs.js`: `cardCtx` считает `kpi` один раз (`crit` / `fail` / `run` / `fnd` / `bp` / `ok` / `is`) и отдаёт `c.kpi`; `kpiGrid(cols, list)` — `.grid.kpig.c<N>` + `.kpi` (`.kl`, `.kv mono` с цветом `CH`, `.kd`); `ovTab` — 4 плитки §4.1 из `c.kpi`, `relTab` — 3 KPI из `c.kpi` (инлайновые `repeat(3/4,1fr)` и `font-size:22px` убраны);
+    - `js/views/card-tabs.js`: `cardCtx` считает `kpi` один раз (`crit` / `fail` / `run` / `fnd` / `bp` / `ok` / `is`) и отдаёт `c.kpi`; `kpiGrid(cols, list)` — `.grid.kpig.c<N>` + `.kpi` (`.kl`, `.kv mono` с цветом `CH`, `.kd`); `ovTab` — 4 плитки `blueprint/ov.md` из `c.kpi`, `relTab` — 3 KPI из `c.kpi` (инлайновые `repeat(3/4,1fr)` и `font-size:22px` убраны);
     - `.al`-тексты (M9): `cfg` — профиль сбора, **без портов и CVE**; `net` — новая подсказка `hint` над панелью кнопок (во всех состояниях вкладки, включая empty-states); `vuln` — «одна и та же служба может быть уязвима в одной версии и безопасна в другой»; `rel` — состав связей (БП → ОКИИ → ИС, сеть и оборудование, ПО, службы, нарушения); `dup` — переход к записям (ссылка / счётчик);
     - `css/views.css`: блок `.kpig` (`.c4` / `.c3`, `.kv` 22px, `@media` 900 / 560) — новых цветов и токенов нет;
     - `CNT` (`js/views/assets.js`), ключ `efros-am-ds21`, `tools/smoke.js` — не менялись;
@@ -532,15 +532,15 @@
 - Вкладка `svc` (M4): секция «Сетевые порты» (таблица портов, протокол зашит `TCP`) **сверху** →
   секция «Службы ОС» (таблица служб) ниже; пусто → `empty('Открытых портов нет')` /
   `empty('Службы не обнаружены', 'Запустите сбор данных узла')`.
-- Вкладка `vuln` (M5, blueprint §4.5): `.al` (критические CVSS ≥ 9.0: N из M) → «Уязвимости (CVE)»
+- Вкладка `vuln` (M5, `blueprint/vuln.md`): `.al` (критические CVSS ≥ 9.0: N из M) → «Уязвимости (CVE)»
   (`tbl`: Уязвимость · CVSS · EPSS · Пакет · Версия · Служба, сортировка по CVSS ↓) → «Установленное ПО»
   (`tbl`: Пакет · Версия · Издатель · CVE · CVSS · Служба, данные из `c.sw`); пусто →
   `empty('Уязвимостей не найдено', 'Для установленного ПО CVE не сопоставлены')` и `empty('ПО не сопоставлено')`.
-- Вкладка `dup` (M6, blueprint §4.8): `.al w` → «Совпадения» (`tbl`: Основание · Значение · Записи) →
+- Вкладка `dup` (M6, `blueprint/dup.md`): `.al w` → «Совпадения» (`tbl`: Основание · Значение · Записи) →
   `empty('Дубликатов не найдено', …)` при 0; «Записи» по DS 4.8 (1 → `LK('asset')`, 2+ → `.cntb` → `#rel`);
   в `rel` список дублей не выводится — строка «Дубликаты в реестре» ссылается на вкладку `dup`.
   Кнопок «объединить» / «игнорировать» нет: `DeviceRepo.merge` / `ignore` отсутствуют.
-- Вкладка `attrs` (M7.2, blueprint §4.9, образец runZero Attributes): `.att` — две колонки.
+- Вкладка `attrs` (M7.2, `blueprint/attrs.md`, образец runZero Attributes): `.att` — две колонки.
   Слева `#attG` (`att-gb`, `role="tab"`): «Все (N)» + источники `ATTR_SRC` с количеством
   (нулевые скрыты, кроме активного фильтра), активная — `.on`; клик → `data-act="atg"`
   (`S.atg`, по умолчанию `'ALL'`, в `localStorage` не пишется). Справа `#attR`: «Добавить»
@@ -557,7 +557,7 @@
   `empty('Атрибутов источника нет', …)` только в правой колонке, группы остаются.
   `S.ate` — строка в правке (сессия); `attrsRedraw(all)` перерисовывает правую колонку без
   `main()`, фокус в инпутах не теряется.
-- Вкладка «Сети» (`net`, M8.4, blueprint §4.3) — для **всех** подтипов: `.net-f` (иконочные
+- Вкладка «Сети» (`net`, M8.4, `blueprint/net.md`) — для **всех** подтипов: `.net-f` (иконочные
   кнопки `B()` с подсказками: «Создать сеть» `net-add`, «Привязать сеть из реестра» `net-link`
   при наличии свободных сетей реестра, «Добавить фильтр» `tl-filter-open` со счётчиком) →
   `tlSearch(cfg, …, true)` (поиск `#tlq` `data-list="netcard"`, счётчик «найдено / всего») +
@@ -616,7 +616,7 @@
     в записи;
   - 14 полей секции `collect` (включая `conn.p / conn.port / conn.acc`) правятся на вкладке формы
     «Сбор данных» (M12.19); сводка «Сетевые интерфейсы узла» и `dForm` по `sec: 'collect'` — M15
-    (blueprint §4.2);
+    (`blueprint/cfg.md`);
   - плитки «Уязвимости» и «Аудит» считаются по связанным коллекциям (CVE установленного ПО по
     бэндам CVSS, находки по `sev`, проверки `chk`): отдельной модели уязвимостей/аудита у Device
     нет, `CNT.aud` в списке вкладок = проваленные проверки (TODO в `js/views/assets.js`);
@@ -738,7 +738,7 @@
   форма «Общая информация» по макету, §4 п. 35–36);
   **M12** — planned-поля + CRUD-вкладки карточки;
   **M13** — правило DS 4.10; **M14** — smoke по `dup`/`attrs`/`svc`/`vuln`/счётчикам;
-  **M15** — `cfg` (профиль сбора, секция `collect`, blueprint §4.2).
+  **M15** — `cfg` (профиль сбора, секция `collect`, `blueprint/cfg.md`).
 - Трек M16–M23 (`field-components-audit.md`) — по-прежнему **отложен**; merge `dev → main` —
   после M15 и по явной команде.
 
@@ -759,9 +759,9 @@ python tools/verify.py
 
 ## 8. Тех-долг и риски
 - **Пробел blueprint (закрывается M15):** 14 полей секции `collect` (M1 перенёс их на `tab: 'cfg'`)
-  сейчас не выводятся ни на одной вкладке — в §9 blueprint отдельной микрозадачи на профиль сбора нет.
+  сейчас не выводятся ни на одной вкладке — в `blueprint/common.md` (§9) отдельной микрозадачи на профиль сбора нет.
 - **`.al` в `cfgTab`** — M9: текст переписан под профиль сбора (портов и CVE не упоминает);
-  сам профиль сбора (секция `collect`, blueprint §4.2) — M15.
+  сам профиль сбора (секция `collect`, `blueprint/cfg.md`) — M15.
 - **KPI карточки (M9) — один расчёт в `cardCtx` (`c.kpi`), согласован со счётчиками `CNT`
   (`js/views/assets.js`); не «исправлять» без задачи:**
   * «Критических CVE» = `c.kpi.crit` = `c.crit.length` — **подмножество `CNT.vuln`** (`c.vuln.length`),
@@ -811,21 +811,21 @@ python tools/verify.py
 - **`cfgTab` до M15 — только `.al`** (таблицы ушли: порты — на `svc` в M4, установленное ПО — на `vuln` в M5);
   вкладка `cfg` временно пустая по данным, наполнение — M15.
 - **Счётчик `vuln` — только CVE:** `CNT.vuln = c.vuln.length` отражает число строк секции «Уязвимости (CVE)»,
-  а не сумму строк секций CVE + ПО (blueprint §4.5). Не «исправлять» на общее число строк.
+  а не сумму строк секций CVE + ПО (`blueprint/vuln.md`). Не «исправлять» на общее число строк.
 - **`data-act="open-svc"` повторяется в теле `vuln`** (несколько CVE/пакетов ссылаются на одну службу) — это
   по дизайну; HTML-`id` в теле вкладок не используются, кроме двух якорей вкладки `attrs`
   (`#attG` — группы, `#attR` — правая колонка, M7.2): они рендерятся один раз на страницу, дублей нет.
 - **EPSS** выводится из `w.epss` (`Number(w.epss).toFixed(2)`); поля EPSS в схеме Device нет — значение
   берётся из коллекции `software` как есть (если в данных `epss` отсутствует → `0.00`; при необходимости
   уточнить формат в M14/позже).
-- **Протокол портов — ограничение данных (blueprint, Приложение Б1):** в `s.ports` только номера,
+- **Протокол портов — ограничение данных (`blueprint/common.md`, Приложение Б1):** в `s.ports` только номера,
   поэтому колонка «Протокол» в таблице портов `svc` зашита `TCP` (как в as-is); для UDP нужна
   структура `{p, proto}` — модель не менялась, данные не выдумываются.
 - Параметр `T` в `cardTabs(T, tab, a, c)` пока не используется — оставлен под M3 (счётчики/порядок вкладок).
 - `relVal` и `hostTbl` остаются в `js/views/assets.js`, `findList` — в `js/views/services.js`;
   `card-tabs.js` вызывает их по имени, поэтому порядок `<script>` в `index.html` менять нельзя без smoke.
 - **`dup` (M6) — только просмотр (пробел данных):** `DeviceRepo.merge` / `ignore` отсутствуют
-  (blueprint, Приложение Б3), поэтому в `dupTab` нет кнопок «объединить» / «игнорировать»: доступны
+  (`blueprint/common.md`, Приложение Б3), поэтому в `dupTab` нет кнопок «объединить» / «игнорировать»: доступны
   ссылки на записи (1 → `LK('asset')`, 2+ → `.cntb` → панель `#rel`) и переход по строке
   (`open-asset`) при единственном совпадении. При появлении `merge` / `ignore` в репозитории —
   добавить действия в `dupTab` (счётчик `CNT.dup` не менять).
@@ -1052,14 +1052,14 @@ python tools/verify.py
     Задача: M13 — правило в .clinerules (+ context/WORKFLOW.md, если нужно): таблицы ВНУТРИ
     карточки устройства — исключение из DS 4.10 (не требуют TL(cfg) + tlBar(cfg): тулбара,
     чекбоксов, сортировки, выбора колонок) — таблицы вкладок svc / vuln / dup / attrs / net
-    и вкладки collect сделаны на tbl. Источник — §2.4 blueprint, M_TASKS.md (M13).
+    и вкладки collect сделаны на tbl. Источник — `blueprint/common.md` (§2.4), M_TASKS.md (M13).
 
     Читай только:
     - .clinerules (раздел «Правила правок», пункт про табличные реестры DS 4.10);
     - context/summaries/M_TASKS.md → раздел M13;
     - context/summaries/PROJECT_STATE.md → §5, §6, этот шаблон;
     - context/WORKFLOW.md (точечно), context/DESIGN_SYSTEM.md → п. 4.10 (точечно).
-    НЕ читай: blueprint целиком, context/summaries/*blueprint*.md, js/**, css/**,
+    НЕ читай: `context/summaries/blueprint/` целиком (для вкладки X — только `blueprint/common.md` + `blueprint/X.md`), js/**, css/**,
     Concept, roadmap, _legacy/*.
 
     Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 102 ok 0 FAIL, dom: ok).

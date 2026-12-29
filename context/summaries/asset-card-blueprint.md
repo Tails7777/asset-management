@@ -1,3 +1,5 @@
+> ⚠️ УСТАРЕЛ: разделён на файлы в blueprint/. Не читать. Актуальная версия — blueprint/common.md + blueprint/<вкладка>.md
+
 # Blueprint карточки актива (сущность Device) · v2 · Efros AM
 
 **Ревизия:** v2 от 24.12.2026 · **Ветка:** `dev` · **Тема:** только тёмная (DS v2.2 Professional Dark · Refined)

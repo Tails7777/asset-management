@@ -9,7 +9,7 @@
 
 | Источник | Объём |
 | --- | --- |
-| `context/summaries/asset-card-blueprint.md` | §1.1, §1.2, §2, §3, §4, §5, §9 (точечно) |
+| `context/summaries/blueprint/` (`common.md` + файлы вкладок) | §1.1, §1.2, §2, §3, §4, §5, §9 (точечно) |
 | `js/schema/device-schema.js` | целиком (768 строк) |
 | `js/schema/render.js` | целиком (199 строк) |
 | `js/ui/badges.js` | целиком (7 строк) |
@@ -31,7 +31,7 @@
 | --- | --- | --- |
 | F1 | **`js/ui/primitives.js` не существует.** Файла нет в репозитории и он не подключён в `index.html`; упоминается только в `PROJECT_STATE.md` стр. 24 («`primitives.js` (если используется)»). Фактические примитивы: `js/views/ui.js` (`B`, `chip`, `osb`, `row`, `desc`, `lf`, `tbl`, `tr`, `tabs`, `empty`, `ring`, `LK`) и `js/views/card.js` (`fcell`, `fEdit`, `fgrid`, `boolCell`, `mvt`/`mvCell`, `kcdUI`/`kcdCell`, `kvt`/`kvCell`) | новые контролы складывать некуда — нужен явный файл/место; `PROJECT_STATE` содержит недостоверную строку |
 | F2 | Словарь контролов = единственный ключ схемы **`comp`**, 12 значений: `text`, `textarea`, `num`, `date`, `time`, `select`, `ref`, `switch`, `mv`, `kcd`, `kv`, `ro` | новые типы (`segmented`, `chips`, `iplist`) вводятся только расширением `comp`; альтернативного ключа `component` в схеме нет |
-| F3 | `DVIEW` содержит **17** форматов (`text, mono, host, date, datetime, sub, crit, os, life, org, ou, col, connp, priv, src, invAt, ref`), а не 13 как указано в blueprint §1.1 | blueprint §1.1 надо поправить (M23) |
+| F3 | `DVIEW` содержит **17** форматов (`text, mono, host, date, datetime, sub, crit, os, life, org, ou, col, connp, priv, src, invAt, ref`), а не 13 как указано в `blueprint/common.md` (§1.1) | `blueprint/common.md` (§1.1) надо поправить (M23) |
 | F4 | **`DVIEW.bool` отсутствует**, хотя 3 поля объявляют `view: 'bool'` (`strategic`, `internet`, `edr`) | сейчас безопасно (`dSpecial.switch` срабатывает раньше), но `dRefRows` → `(DVIEW[f.view] \|\| DVIEW.ref)` для switch-поля упадёт на `DVIEW.ref` → `relVal('undefined', …)` |
 | F5 | `dSpecial.mv` **не пробрасывает `fmts`** в `mvCell` (`l, kind, ph, tip` — только эти 4 ключа). Формат `ip/mac/dns` известен только валидации (`validators.js:176-189`, `card.js:330-335`) | рендер не может подсказать формат (`placeholder`/`inputmode`) даже при наличии `fmts` в схеме |
 | F6 | **`mvKind(k)` — хардкод по ключу** (`card.js:328`: `tags→'tag'`, `groups→'group'`, иначе `'val'`) и используется в **записи** (`edMvAdd:357`, `edMvDel:382`, `edMvCommit:422`) | новый mv-ключ в схеме (например, `owners`) на запись получит форму `{v, s}` вместо строки — **write-путь не управляется схемой** |
@@ -101,7 +101,7 @@
 | **M20** | **Пикер `…`** (G6): новый `js/views/picker.js` + `#pick` в `index.html`, `ed-pick`/`pick-sel`/`pick-q`, поиск; `pick: true` у 8 `ref`-полей; интеграция в `fEdit` и модалку. Делить: **M20a** — каркас панели + пилот (`org`), **M20b** — остальные поля | `js/views/picker.js` (новый), `js/views/card.js`, `js/views/events.js`, `index.html`, `js/schema/render.js`, `js/schema/device-schema.js` | `verify.py` + клик: панель открывается, поиск фильтрует, выбор пишется в `a[k]`, `Esc`/клик вне закрывает | самая крупная; якорная панель, а не центрированная модалка (DS 4.8/4.9); проверить иконку `…` в `js/icons.js`; `<script>` для `picker.js` — после `js/views/card.js` |
 | **M21** | **Split-раскладка через схему** (G7): `span`/`cols`, классы `.fc.span2` / `.fgrid.c2`, `full` → алиас `span: 2` | `js/schema/device-schema.js`, `js/schema/render.js`, `js/views/card.js`, `css/views.css` | `verify.py` + визуально: ширина ячеек совпадает с текущей | делать **вместе с M10** (инлайновые `grid-template-columns` → классы), иначе CSS правится дважды |
 | **M22** | **Паритет модального окна** (G8) + **M11** (`f.subs`): `dModalField` для `mv` (список), `chips`, `segmented`, `picker`; включить `ips`/`macs`/`dns` в `DEVICE_FORM` (если решено) | `js/schema/render.js`, `js/schema/device-schema.js` | `verify.py` + модалка: все 52 ключа достижимы или явно исключены | `modals.js` не читался — проверить, что значения читаются по `data-f`; объединить с M11, чтобы не править `dModalForm` дважды |
-| **M23** | **Документация и правила** (G9): blueprint §1.1 (17 форматов, не 13), §2.2 (каталог контролов), Приложение А (`comp`/`view`/`pick`/`span`); `.clinerules` — «новый контрол = значение `comp` + рендерер в `dSpecial`/`DVIEW` + запись в `DEVICE_COMPONENTS` + smoke»; исправить `PROJECT_STATE` §2 (строка про `primitives.js`) | `context/summaries/asset-card-blueprint.md`, `.clinerules`, `context/summaries/PROJECT_STATE.md` | чтение документов | — |
+| **M23** | **Документация и правила** (G9): `blueprint/common.md` §1.1 (17 форматов, не 13), §2.2 (каталог контролов), Приложение А (`comp`/`view`/`pick`/`span`; common.md + ov/cfg/rel); `.clinerules` — «новый контрол = значение `comp` + рендерер в `dSpecial`/`DVIEW` + запись в `DEVICE_COMPONENTS` + smoke»; исправить `PROJECT_STATE` §2 (строка про `primitives.js`) | `context/summaries/blueprint/` (common.md + файлы вкладок), `.clinerules`, `context/summaries/PROJECT_STATE.md` | чтение документов | — |
 
 ### Порядок и зависимости
 
@@ -139,7 +139,7 @@ js/views/card-tabs.js → …`.
 | Радиусы | карточки 8px / кнопки 6px / чипсы 4px — новых радиусов не вводится |
 | Семантика ≤400 px² | `chips` — цвет только текстом/контуром/подложкой 13% |
 | DS 4.8 / 4.9 | пикер — якорная панель (не центрированная модалка); в ячейке остаётся одна сущность |
-| blueprint §2.4 / 4.10 | раскладка и `span` — классами CSS (M10 + M21), не инлайном |
+| `blueprint/common.md` (§2.4 / DS 4.10) | раскладка и `span` — классами CSS (M10 + M21), не инлайном |
 | `efros-am-ds21`, `DEVICE_SCHEMA_VERSION` | не меняются: правки аддитивные (`comp`-алиасы, `span`, `pick`) |
 | roadmap / концепция | противоречий нет: расширение декларативной схемы Device (унификация модели v1) |
 
@@ -163,6 +163,6 @@ js/views/card-tabs.js → …`.
   `span`/`cols` (split-раскладка), `DVIEW.bool`, валидация `comp`/`view` при загрузке схемы,
   паритет модального окна (25 из 52 ключей `DEVICE_FORM`).
 - **Расхождения в документации:** `js/ui/primitives.js` (файла нет), `DVIEW` — 17 форматов
-  (в blueprint §1.1 — 13).
+  (в `blueprint/common.md` (§1.1) — 13).
 - **Главный долг по управляемости схемой:** write-путь `mvKind(k)` (хардкод по ключу),
   `fmts` не доходит до рендера, у `comp`-словаря нет реестра и валидации → базовый шаг — **M16**.
