@@ -346,15 +346,14 @@ function dModalSwitch(f, v) {
     return dModalSw(f, v, 'mg-full mg-top')
 }
 /* Строка критичности в форме (M12.17): критичность (селект) + КЦД (компактные сегменты
-   fm-kcd) + наследование критичности (переключатель inheritCrit) — одна ячейка .mg-full
-   .mg-crit вместо трёх отдельных. Поля kcd и inheritCrit остаются в группе info (f) и в
-   модели; в форме их ячейки заменяет эта строка (ff группы info).
+   fm-kcd) — одна ячейка .mg-full .mg-crit вместо отдельных. Поле kcd остаётся в группе
+   info (f) и в модели; в форме его ячейку заменяет эта строка (ff группы info).
    M12.18: конструктор КЦД раскрывается кнопкой (data-act="fm-kcd-tog", состояние сессии
-   S.kcdOpen, по умолчанию свёрнут) — в просмотре КЦД не выводится вовсе */
+   S.kcdOpen, по умолчанию свёрнут) — в просмотре КЦД не выводится вовсе.
+   M12.19: наследование критичности (inheritCrit) из строки убрано — это отдельный
+   переключатель info (ff: 'crit' → 'inheritCrit'), как в макете «Общая информация» */
 function dModalCritRow(f, v, edit) {
     const kf = dField('kcd')
-      , hf = dField('inheritCrit')
-      , hfOk = hf && dModalFieldOk(hf, v)
       , kOk = kf && dModalFieldOk(kf, v)
       , open = !!S.kcdOpen;
     return '<div class="mg-full mg-crit">' + dModalField(f, v, edit)
@@ -365,7 +364,6 @@ function dModalCritRow(f, v, edit) {
             v: 'gh',
             sz: 'sm'
         }) : '')
-        + (hfOk ? dModalSw(hf, v) : '')
         + (kOk && open ? '<div class="mg-kcd">' + dKcdSeg(v) + '</div>' : '') + '</div>'
 }
 /* Группы устройств в форме (M12.13): мультиселект-список по справочнику S.grps
@@ -435,11 +433,12 @@ function dModalTabFields(tab, v) {
     ));
     return DEVICE_FIELDS.filter(f => f.tab === tab && f.form && !used[f.k] && dModalFieldOk(f, v))
 }
-/* Доступные вкладки формы: «Общая информация» + вкладки DEVICE_TABS с полями формы.
+/* Доступные вкладки формы: «Общая информация» + вкладки DEVICE_TABS с полями формы
+   либо с группой DEVICE_FORM (M12.19: «Сбор данных» — группа collect).
    M12.14a: вкладка «Связи» (rel) формой не выводится — её поля (bp/ok/is/net/dev)
    показываются группой в «Общей информации» (dModalTabHTML) */
 function dModalTabs(v) {
-    return DEVICE_TABS.filter(t => (t.k === 'ov' || dModalTabFields(t.k, v).length) && t.k !== 'rel')
+    return DEVICE_TABS.filter(t => (t.k === 'ov' || dModalTabFields(t.k, v).length || DEVICE_FORM.some(g => g.tab === t.k)) && t.k !== 'rel')
 }
 /* Тело вкладки формы: ov — сплит колонок (актив | настройки + сбор данных);
    M12.2: при правке (edit) — 3 колонки (.mform.c3): третья — сворачиваемые секции
@@ -457,11 +456,14 @@ function dModalTabs(v) {
    при создании группа sec (три переключателя) выводится последней в центре.
    M12.17: раскладка по макету «Общая информация» — лево info + os (в форме только
    список ОС), центр legacy + sys + tech (legacy — первая, только в форме), право
-   sec + agent (ovSide, правка) + collect (14 полей формой, не список источников).
+   sec + agent (ovSide, правка) + collect.
    M12.18: просмотр = зеркало формы: лево info + os + rel («Связи и положение в модели
    КИИ» — панель под «ОС», блок .sect под сплитом убран), центр sys + tech, право
-   sec (ovSide: только «Средства безопасности») + collect (построчная сводка ovCollect);
-   legacy из формы убрана */
+   sec (ovSide: только «Средства безопасности») + collect; legacy из формы убрана.
+   M12.19: «Сбор данных» — вкладка формы (группа collect DEVICE_FORM: профиль сбора и
+   параметры подключения conn.*); в «Общей информации» справа — только список
+   источников сбора (ovCollect, просмотр). Вкладка формы вне «Общей информации» —
+   группы DEVICE_FORM этой вкладки (панели ovSec) + её поля dModalTabFields */
 function dModalTabHTML(tab, v, edit, cx) {
     if (tab === 'ov') {
         const G = keys => DEVICE_FORM.filter(g => g.tab === 'ov' && keys.indexOf(g.k) > -1)
@@ -472,21 +474,21 @@ function dModalTabHTML(tab, v, edit, cx) {
           , extra = ext.map(t => ({
                 l: t.l,
                 i: t.i,
-                f: dModalTabFields(t.k, v)
-            })).filter(g => g.f.length).map(g => '<div class="mform-g"><div class="sect">' + ic(g.i || 'list', 13) + '<span>' + H(g.l) + '</span></div><div class="grid mgrid">' + g.f.map(f => dModalCell(f, v, edit)).join('') + '</div></div>').join('')
+                f: dModalTabFields(t.k, v),
+                g: DEVICE_FORM.filter(g => g.tab === t.k)
+            })).filter(g => g.f.length || g.g.length).map(g => '<div class="mform-g">' + g.g.map(x => dModalGroupHTML(x, v, edit)).join('')
+                + (g.f.length ? '<div class="sect">' + ic(g.i || 'list', 13) + '<span>' + H(g.l) + '</span></div><div class="grid mgrid">' + g.f.map(f => dModalCell(f, v, edit)).join('') + '</div>' : '') + '</div>').join('')
           , c = edit ? (cx || cardCtx(v)) : null
           , gHTML = list => list.map(g => dModalGroupHTML(g, v, edit)).join('');
         return '<div class="mform' + (c ? ' c3' : '') + '"><div class="mform-c">' + gHTML(L) + '</div>'
-            + '<div class="mform-c">' + gHTML(M) + (c ? '' : ovCollect(v, {
-                edit: true
-            }) + gHTML(SX)) + '</div>'
+            + '<div class="mform-c">' + gHTML(M) + (c ? '' : gHTML(SX)) + '</div>'
             + (c ? '<div class="mform-c">' + ovSide(v, c, {
                 edit: true
-            }) + ovCollect(v, {
-                edit: true
-            }) + '</div>' : '') + '</div>' + extra
+            }) + ovCollect(v) + '</div>' : '') + '</div>' + extra
     }
-    return '<div class="grid mgrid">' + dModalTabFields(tab, v).map(f => dModalCell(f, v, edit)).join('') + '</div>'
+    const gs = DEVICE_FORM.filter(g => g.tab === tab).map(g => dModalGroupHTML(g, v, edit)).join('')
+      , fs = dModalTabFields(tab, v);
+    return gs + (fs.length ? '<div class="grid mgrid">' + fs.map(f => dModalCell(f, v, edit)).join('') + '</div>' : '')
 }
 /* Форма модального окна устройства: состав — DEVICE_FORM (ov) и поля формы вкладок
    DEVICE_TABS; o = {edit — правка записи, tab — активная вкладка формы, c — готовый

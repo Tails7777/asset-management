@@ -476,6 +476,9 @@ function pAsset() {
         net: c.nets.length ? c.nets.length : null,
         svc: c.sv.length + c.keys.length,
         vuln: c.vuln.length,
+        /* TODO: уточнить у заказчика — образец показывает total (35) проверок,
+           а не число проваленных; сейчас в счётчике вкладки — проваленные (c.fail.length),
+           в плитке «Аудит» — «провалено из всего» (c.fail.length / c.chk.length) */
         aud: c.fail.length,
         dup: c.dup.length,
         attrs: kvRows(a).length

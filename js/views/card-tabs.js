@@ -74,11 +74,39 @@ function cardCtx(a) {
        нарушений в БП / ОКИИ и устройств в ИС — по модели КИИ (hOfBp / hOfOk / hOfIs).
        M12.14b: risk — оценка риска узла (максимальный риск службы, шкала rc, 0…100);
        szi — подтверждённые средства защиты из пяти (M12.16: EDR, агент, антивирус,
-       SIEM и сканер — все пять по модели, как в ovSide). */
+       SIEM и сканер — все пять по модели, как в ovSide).
+       M12.19: распределения для плиток — vulns (CVE узла по бэндам CVSS: ≥9 critical,
+       ≥7 high, ≥4 medium, иначе low; total = c.vuln.length = CNT.vuln) и fndLv (открытые
+       находки по уровням SEV); aud — «провалено из проверок» (failed = fail.length = CNT.aud,
+       total = chk.length). Отдельной модели уязвимостей/аудита/источников у Device нет —
+       значения выводятся из связанных коллекций. */
     const bpR = BP(a.bp)
       , okR = OK(a.ok)
       , isR = IS(a.is)
-      , kpi = {
+      , vLv = {
+            critical: crit.length,
+            high: 0,
+            medium: 0,
+            low: 0
+        }
+      , fLv = {
+            critical: 0,
+            high: 0,
+            medium: 0,
+            low: 0
+        };
+    vuln.forEach(w => {
+        const c0 = Number(w.cvss)
+          , k0 = c0 >= 9 ? 'critical' : c0 >= 7 ? 'high' : c0 >= 4 ? 'medium' : 'low';
+        vLv[k0]++
+    }
+    );
+    f.forEach(x => {
+        if (fLv[x.sev] !== undefined)
+            fLv[x.sev]++
+    }
+    );
+    const kpi = {
             crit: crit.length,
             fail: fail.length,
             run: sv.filter(s => s.st === 'running').length,
@@ -87,7 +115,19 @@ function cardCtx(a) {
             ok: okR ? fOf(hOfOk(okR.id)).length : 0,
             is: isR ? hOfIs(isR.id).length : 0,
             risk: sv.length ? Math.max.apply(null, sv.map(s => s.risk || 0)) : 0,
-            szi: (a.edr ? 1 : 0) + (a.agent ? 1 : 0) + (a.av ? 1 : 0) + (a.siem ? 1 : 0) + (a.scanner ? 1 : 0)
+            szi: (a.edr ? 1 : 0) + (a.agent ? 1 : 0) + (a.av ? 1 : 0) + (a.siem ? 1 : 0) + (a.scanner ? 1 : 0),
+            vulns: {
+                total: vuln.length,
+                critical: vLv.critical,
+                high: vLv.high,
+                medium: vLv.medium,
+                low: vLv.low
+            },
+            fndLv: fLv,
+            aud: {
+                failed: fail.length,
+                total: chk.length
+            }
         };
     return {
         a: a,
@@ -111,11 +151,13 @@ function cardCtx(a) {
 
 /* Плитки KPI карточки (M9): сетка — .grid.kpig.c<N> (css/views.css), плитка — .kpi
    (заголовок .kl, значение .kv mono, пояснение .kd). list: [[заголовок, значение, цвет, пояснение,
-   класс плитки?, доп. разметка?], …] (M12.14b: класс — напр. 'krisk' — и круги .kdots);
+   класс плитки?, доп. разметка?], …] (M12.14b: класс — напр. 'krisk' — и круги .kdots;
+   M12.19: значение '' — плитка без .kv, только дополнительная разметка, напр. чипсы);
    цвета — CH (js/constants.js). Данные — только из cardCtx (c.kpi). */
 function kpiGrid(cols, list) {
     return '<div class="grid kpig c' + cols + '">'
-        + list.map(k => '<div class="kpi' + (k[4] ? ' ' + k[4] : '') + '"><div class="kl">' + k[0] + '</div><div class="kv mono" style="color:' + k[2] + '">' + k[1] + '</div>'
+        + list.map(k => '<div class="kpi' + (k[4] ? ' ' + k[4] : '') + '"><div class="kl">' + k[0] + '</div>'
+            + (k[1] === '' || k[1] == null ? '' : '<div class="kv mono" style="color:' + k[2] + '">' + k[1] + '</div>')
             + (k[3] ? '<div class="kd">' + k[3] + '</div>' : '') + (k[5] || '') + '</div>').join('')
         + '</div>';
 }
@@ -124,9 +166,36 @@ function kpiGrid(cols, list) {
 function kDots(l) {
     return '<div class="kdots">' + l.map(x => '<i class="kdot" style="background:' + x[0] + '" data-tip="' + H(x[1]) + '" aria-label="' + H(x[1]) + '"></i>').join('') + '</div>'
 }
+/* Круги уровней (M12.19): объект «уровень → количество» + цвета уровней → kDots;
+   нулевой уровень — C.dim (как в макете «Общая информация») */
+function kLvDots(o, cs) {
+    return kDots(Object.keys(cs).map(x => [o[x] ? cs[x] : C.dim, (SEV[x] || CRIT[x] || {
+        l: x
+    }).l + ': ' + (o[x] || 0)]))
+}
+/* Ряд чипсов плитки (M12.19): список готовых chip() → .kch (css/views.css) */
+const kChips = l => '<div class="kch">' + l.filter(Boolean).join('') + '</div>';
 /* Средства защиты из модели (M12.16): поля av / siem / scanner и их подписи —
-   перечень ovSide и круги плитки «Средства защиты» (ovKpi) */
+   перечень ovSide и плитки «СЗИ» (ovKpi) */
 const SEC_F = [['av', 'Антивирус'], ['siem', 'SIEM'], ['scanner', 'Сканер уязвимостей']];
+/* Источники сбора узла (M12.14b; M12.19 — общий расчёт для вкладки «Сбор данных» (colTab),
+   плитки «Сбор данных» (ovKpi) и одноимённой панели обзора (ovCollect)): состав — SRC
+   (js/constants.js), доступность — из модели: профиль подключения (conn.p), агент (edr),
+   узел сбора (col); ручной ввод доступен всегда */
+const COL_SRC = ['ssh', 'snmp', 'agent', 'collector', 'manual'];
+function colAvail(a, k) {
+    return k === 'agent' ? (a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn'))
+        : k === 'manual' ? chip(CH.slate, 'Ручной ввод')
+        : k === 'collector' ? (COLN(a.col) ? '<span class="mono">' + H(COLN(a.col).n) + '</span>' : '<span class="dim">Не назначен</span>')
+        : (a.conn && a.conn.p === k ? chip(CH.info, 'Настроен') : '<span class="dim">Не настроен</span>')
+}
+/* Доступность источника флагом (M12.19): плитка и панель обзора */
+function colOk(a, k) {
+    return k === 'manual' ? true : k === 'agent' ? !!a.edr : k === 'collector' ? !!COLN(a.col) : !!(a.conn && a.conn.p === k)
+}
+/* Последний сбор по источнику (M12.14b): агент — последний ответ (seen), иначе — последняя
+   инвентаризация, если узел собирался этим источником (src / invAt) */
+const colLast = (a, k) => k === 'manual' ? '' : k === 'agent' ? a.seen : (a.src === k ? (a.invAt || a.seen) : '');
 
 /* ===== Overview страницы устройства (M12.2; состав колонок — M12.10/M12.15) =====
    Один и тот же Overview используется в просмотре (ovTab) и в правке (dModalTabHTML):
@@ -140,28 +209,46 @@ const SEC_F = [['av', 'Антивирус'], ['siem', 'SIEM'], ['scanner', 'Ск
    Создание устройства (edit: false) — 2 колонки формы, без ovSide и плиток. */
 
 /* Плитки KPI «Общей информации» (M9; M12.14b — 5 плиток; рендерятся над таб-баром карточки
-   (pAsset, js/views/assets.js) и над формой правки (pDevForm, js/views/device-page.js)):
-   «Оценка риска» — максимальный риск службы узла (шкала rc, js/views/core.js), число во всю
-   плитку (.krisk), под ним — круги уровней критичности (активный — a.crit);
-   «Критических CVE» (CVSS ≥ 9.0, из M CVE), «Провалено проверок», «Нарушений»;
-   «Средства защиты» — подтверждено N из 5 + круги EDR / Агент / Антивирус / SIEM / Сканер
-   (M12.16: все пять — по полям модели edr/agent/av/siem/scanner, как в ovSide;
-   «нет данных» — только если поля нет в записи). Значения — из cardCtx. */
+   (pAsset, js/views/assets.js) и над формой правки (pDevForm, js/views/device-page.js)).
+   M12.19 — состав по макету «Общая информация»:
+   1) «Оценка риска» — максимальный риск службы узла (0…100), число с десятыми во всю
+      плитку (.krisk), цвет по порогам макета, переведённым в шкалу 0…100
+      (≥80 — bad, ≥60 — warn, ≥40 — info, иначе ok), круги уровней критичности (a.crit);
+   2) «Уязвимости» — всего CVE узла (c.vuln.length = CNT.vuln) + круги по бэндам CVSS;
+   3) «Аудит» — «провалено из проверок» (c.fail / c.chk) + круги по уровням находок (SEV);
+   4) «СЗИ» — подтверждено N из 5 + чипсы EDR / Агент / Антивирус / SIEM / Сканер
+      (M12.16: все пять — по полям модели edr/agent/av/siem/scanner, как в ovSide;
+      «нет данных» — только если поля нет в записи);
+   5) «Сбор данных» — дата последнего сбора (invAt, иначе seen) + чипсы доступных
+      источников сбора (COL_SRC / colOk).
+   Значения — только из cardCtx (c.kpi, c.a). */
 function ovKpi(c) {
     const k = c.kpi
       , a = c.a
+      , vl = k.vulns
       , crL = Object.keys(CRIT).map(x => [x === a.crit ? (CRIT[x].c || C.dim) : C.dim, 'Критичность: ' + (CRIT[x].l || x)])
-      , szT = (key, l) => a[key] === undefined || a[key] === null ? [C.dim, l + ': нет данных'] : [a[key] ? C.ok : C.warn, l + (a[key] ? ': обнаружен' : ': не обнаружен')]
-      , secL = [
-            [a.edr ? C.ok : C.warn, a.edr ? 'EDR активен' : 'EDR не покрыт'],
-            [a.agent ? C.ok : C.dim, a.agent ? 'Агент установлен' : 'Агент не установлен']
-        ].concat(SEC_F.map(x => szT(x[0], x[1])));
+      , lvC = {
+            critical: CH.bad,
+            high: CH.warn,
+            medium: CH.info,
+            low: CH.slate
+        }
+      , rk = k.risk
+      , rcV = rk >= 80 ? CH.bad : rk >= 60 ? CH.warn : rk >= 40 ? CH.info : CH.ok
+      , szC = [[a.edr ? CH.ok : CH.slate, 'EDR'], [a.agent ? CH.ok : CH.slate, 'Агент']]
+        .concat(SEC_F.map(x => [a[x[0]] ? CH.ok : CH.slate, x[0] === 'av' ? 'Антивирус' : x[1]]))
+      , srcC = COL_SRC.map(s => [colOk(a, s) ? (SRC[s] || {
+            c: CH.slate
+        }).c : CH.slate, (SRC[s] || {
+            l: s
+        }).l])
+      , lastT = a.invAt || a.seen || '';
     return kpiGrid(5, [
-        ['Оценка риска', k.risk, rc(k.risk), 'максимальный риск службы узла', 'krisk', kDots(crL)],
-        ['Критических CVE', k.crit, k.crit ? CH.bad : CH.ok, 'CVSS ≥ 9.0 · из ' + c.vuln.length + ' CVE'],
-        ['Провалено проверок', k.fail, k.fail ? CH.warn : CH.ok, 'из ' + c.chk.length + ' проверок'],
-        ['Нарушений', k.fnd, k.fnd ? CH.bad : CH.ok, 'открытых нарушений узла'],
-        ['Средства защиты', k.szi + ' / 5', CH.info, 'EDR · Агент · Антивирус · SIEM · Сканер', '', kDots(secL)]
+        ['Оценка риска', (+rk).toFixed(1), rcV, 'максимальный риск службы узла', 'krisk', kDots(crL)],
+        ['Уязвимости', vl.total, vl.critical ? CH.bad : vl.total ? CH.warn : CH.ok, 'CVSS ≥ 9.0: ' + vl.critical + ' из ' + vl.total, 'k18', kLvDots(vl, lvC)],
+        ['Аудит', k.aud.failed + ' <span class="kvs">из ' + k.aud.total + '</span>', k.aud.failed ? CH.warn : CH.ok, 'нарушений по проверкам узла', 'k18', kLvDots(k.fndLv, lvC)],
+        ['СЗИ', k.szi + ' / 5', k.szi === 5 ? CH.ok : k.szi ? CH.warn : CH.bad, 'средства защиты из модели', 'k18', kChips(szC.map(x => chip(x[0], x[1])))],
+        ['Сбор данных', lastT ? dt(lastT) : '—', lastT ? CH.info : C.dim, 'последний сбор · источников: ' + COL_SRC.filter(s => colOk(a, s)).length, 'ksm', kChips(srcC.map(x => chip(x[0], x[1])))]
     ])
 }
 /* Группы полей DEVICE_FORM по ключам (M12.2): [{k, l, i, cells}] — ячейки строятся по схеме
@@ -203,82 +290,48 @@ function ovSec(k, i, l, body, cnt) {
    Данные — только из модели и cardCtx (c). M12.16: антивирус, SIEM и сканер уязвимостей —
    поля модели av / siem / scanner (true — обнаружен, false — не обнаружен, поля нет
    в записи — «нет данных»); правка (o.edit) — переключатели dModalSwitch тех же полей
-   (состав — группа sec в DEVICE_FORM). «Последний ответ» агента — поле seen. */
+   (состав — группа sec в DEVICE_FORM). «Последний ответ» агента — поле seen.
+   M12.19: версии СЗИ — аддитивные ключи записи edrVer / avVer / siemVer / scannerVer:
+   выводятся рядом со статусом («EDR · 7.2»), только если ключ есть в записи; полей в
+   DEVICE_FIELDS у них нет (DEVICE_SCHEMA_VERSION не менялся, dNorm сохраняет лишние ключи) */
 function ovSide(a, c, o) {
     c = c || cardCtx(a);
     const ed = !!(o && o.edit)
       , sf = (DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'sec')[0] || {
             f: []
         }).f.map(k => dField(k)).filter(f => f && dModalFieldOk(f, a))
-      , szV = k => a[k] === undefined || a[k] === null ? ovNd : a[k] ? chip(CH.ok, 'Обнаружен', 'check') : '<span class="dim">Не обнаружен</span>';
+      , szV = v => a[v.k] === undefined || a[v.k] === null ? ovNd : a[v.k] ? chip(CH.ok, 'Обнаружен', 'check') + szVer(v.ver) : '<span class="dim">Не обнаружен</span>'
+      , szVer = v => a[v] ? ' <span class="dim">·</span> <span class="mono">' + H(a[v]) + '</span>' : ''
+      , szRows = sf.map(f => row(f.l, szV({
+            k: f.k,
+            ver: f.k + 'Ver'
+        })));
     return ovSec('sec', 'shield', 'Средства безопасности', desc([
-        row('EDR', a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')),
+        row('EDR', (a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')) + szVer('edrVer')),
         row('Агент', a.agent ? ovMon(a.agent) : ovNd)
     ]) + (sf.length ? (ed ? '<div class="grid mgrid">' + sf.map(f => dModalSwitch(f, a)).join('') + '</div>'
-        : desc(sf.map(f => row(f.l, szV(f.k))))) : ''))
+        : desc(szRows)) : ''))
 }
 
-/* ===== Панель «Сбор данных» Overview (M12.18) =====
-   Информационная сводка: какой сбор активен и параметры сбора узла — поля группы collect
-   DEVICE_FORM (состав — g.ff, 14 полей). Строки и их порядок ОДИНАКОВЫ в просмотре и в
-   правке: просмотр — только значения (только чтение), правка (o.edit) — контролы формы
-   (dModalCtl) и read-only поля с кнопкой «Изменить вручную» (политика M11.1).
-   Отдельной секции «Агент» больше нет: агент, его версия, порт и дата установки — строки
-   этой панели (ovSide — только «Средства безопасности»). */
-function ovCtl(a, k, ed) {
-    const f = dField(k);
-    if (!f || !dModalFieldOk(f, a))
-        return '';
-    if (!ed) {
-        if (f.comp === 'switch')
-            return (f.k === 'edr' ? a.edr !== false : !!dGet(a, f.k)) ? chip(CH.ok, 'Да', 'check') : '<span class="dim">Нет</span>';
-        return (DVIEW[f.view] || DVIEW.text)(f, a) || ovNo
+/* ===== Панель «Сбор данных» Overview (M12.18; M12.19 — список источников) =====
+   Свёрнутая секция правой колонки «Общей информации»: список источников сбора узла
+   (SSH / SNMP / Агент / Коллектор / Ручной ввод) — только просмотр, контролов нет.
+   Строка: источник (SRC) · доступность (colAvail) · последний сбор (colLast).
+   Профиль сбора, окно сканирования, порт агента и «Параметры подключения» (conn.*)
+   правятся на вкладке «Сбор данных» (colTab + вкладка формы collect, M12.19);
+   живая сводка «активный сбор / обнаружено / инвентаризация» — там же в форме. */
+function ovCollect(a) {
+    const rows = COL_SRC.map(k => {
+        const x = SRC[k] || {
+                l: k,
+                c: C.dim
+            }
+          , lt = colLast(a, k);
+        return row(x.l, colAvail(a, k) + (lt ? ' <span class="dim">·</span> <span class="mono">' + H(dt(lt)) + '</span>' : ''))
     }
-    const ro = dRoReason(f, a, true);
-    if (ro)
-        return '<span class="mo-v' + (f.mono ? ' mono' : '') + '">' + (dRoText(f, a) ? H(dRoText(f, a)) : '<span class="dim">—</span>') + '</span>'
-            + (isSysField(f) ? '' : B({
-                act: 'ro-m',
-                id: f.k,
-                i: 'edit',
-                tip: dRoTip(f, a, true),
-                v: 'gh',
-                sz: 'sm'
-            }));
-    if (f.comp === 'switch')
-        return dModalSw(f, a, '');
-    return dModalCtl(f, a)
-}
-/* Строка панели: одно значение или несколько полей (правка — ряд контролов .ovr-f,
-   просмотр — значения через разделитель «·») */
-function ovLine(a, ks, ed) {
-    const v = ks.map(k => ovCtl(a, k, ed)).filter(Boolean);
-    if (!v.length)
-        return '';
-    return ed ? '<div class="ovr-f">' + v.join('') + '</div>' : v.join(' <span class="dim">·</span> ')
-}
-function ovCollect(a, o) {
-    const ed = !!(o && o.edit)
-      , s = SRC[a.src] || SRC.manual
-      , rows = [
-            ['Источник данных', ['src']],
-            ['Узел сбора', ['col']],
-            ['Обнаружено впервые', ['discoveredAt']],
-            ['Последняя инвентаризация', ['invAt']],
-            ['Параметры подключения', ['conn.p', 'conn.port', 'conn.acc']],
-            ['Повышение привилегий', ['priv']],
-            ['Агент', ['agent']],
-            ['Порт агента', ['cport']],
-            ['Установлен', ['agentAt']],
-            ['Окно сканирования', ['wFrom', 'wTo']],
-            ['EDR', ['edr']]
-        ].map(x => {
-            const v = ovLine(a, x[1], ed);
-            return v ? row(x[0], v) : ''
-        }
-        ).filter(Boolean)
-      , act = row('Активный сбор', chip(s.c, s.l) + (a.invAt ? ' <span class="dim">·</span> <span class="mono">' + H(dt(a.invAt)) + '</span>' : ''));
-    return ovSec('collect', 'radar', 'Сбор данных', desc([act].concat(rows)))
+    )
+      , act = row('Активный сбор', chip((SRC[a.src] || SRC.manual).c, (SRC[a.src] || SRC.manual).l) + (a.invAt ? ' <span class="dim">·</span> <span class="mono">' + H(dt(a.invAt)) + '</span>' : ''));
+    return ovSec('collect', 'radar', 'Сбор данных', desc([act].concat(rows)), COL_SRC.filter(k => colOk(a, k)).length)
 }
 
 /* Вкладка «Общая информация» = Overview страницы устройства (M12.2; раскладка — M12.15):
@@ -315,19 +368,15 @@ function cfgTab(c) {
    сбора, собранные данные и запуск сбора (data-act="collect-run" → startJob(a.id, src),
    js/views/events.js). Состав — SRC: SSH, SNMP, Агент, Коллектор, Ручной ввод.
    Доступность: профиль подключения (conn.p), агент (edr / agent), узел сбора (col),
-   ручной ввод доступен всегда. Последний сбор: агент — последний ответ (seen), иначе —
-   последняя инвентаризация, если узел собирался этим источником (src / invAt).
+   ручной ввод доступен всегда (colAvail). Последний сбор — colLast.
    Собрано: службы с этим s.src и атрибуты с этим источником (kvRows, ATTR_SRC).
-   Ручной ввод не собирается — кнопка недоступна. Счётчика у вкладки нет. */
-const COL_SRC = ['ssh', 'snmp', 'agent', 'collector', 'manual'];
+   Ручной ввод не собирается — кнопка недоступна. Счётчика у вкладки нет.
+   M12.19: под таблицей — панель «Параметры подключения» (только чтение: протокол conn.p,
+   порт conn.port, учётная запись conn.acc — поля профиля сбора; правятся они на этой же
+   вкладке в форме устройства, группа collect DEVICE_FORM) */
 function colTab(c) {
     const a = c.a
       , kv = kvRows(a)
-      , avail = k => k === 'agent' ? (a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn'))
-        : k === 'manual' ? chip(CH.slate, 'Ручной ввод')
-        : k === 'collector' ? (COLN(a.col) ? '<span class="mono">' + H(COLN(a.col).n) + '</span>' : '<span class="dim">Не назначен</span>')
-        : (a.conn && a.conn.p === k ? chip(CH.info, 'Настроен') : '<span class="dim">Не настроен</span>')
-      , lastT = k => k === 'agent' ? a.seen : (k !== 'manual' && a.src === k ? (a.invAt || a.seen) : '')
       , cnt = k => {
             const n1 = c.sv.filter(x => x.src === k).length
               , n2 = kv.filter(x => x.s === k).length;
@@ -335,10 +384,11 @@ function colTab(c) {
         };
     const rows = COL_SRC.map(k => {
         const x = SRC[k] || {
-            l: k,
-            c: C.dim
-        };
-        return tr(null, null, [chip(x.c, x.l), avail(k), lastT(k) ? '<span class="mono">' + H(dt(lastT(k))) + '</span>' : '<span class="dim">—</span>', cnt(k), B({
+                l: k,
+                c: C.dim
+            }
+          , lt = colLast(a, k);
+        return tr(null, null, [chip(x.c, x.l), colAvail(a, k), lt ? '<span class="mono">' + H(dt(lt)) + '</span>' : '<span class="dim">—</span>', cnt(k), B({
             act: 'collect-run',
             id: k,
             i: 'play',
@@ -347,7 +397,8 @@ function colTab(c) {
             sz: 'sm',
             dis: k === 'manual'
         })])
-    });
+    })
+      , conn = ['conn.p', 'conn.port', 'conn.acc'].map(k => dField(k)).filter(f => f && dModalFieldOk(f, a));
     return '<div class="al i">' + ic('radar', 16) + '<div><b>Сбор данных узла</b>Показаны источники сбора: доступность, время последнего сбора и что собрано. Сбор запускается здесь же — задание выполняется по выбранному источнику, а достоверность данных определяется источником сбора.</div></div>'
         + tbl([{
             l: 'Источник'
@@ -361,6 +412,7 @@ function colTab(c) {
             l: '',
             w: 44
         }], rows)
+        + (conn.length ? '<div class="sect">' + ic('plug', 13) + '<span>Параметры подключения</span></div>' + fgrid(conn.map(f => dViewCell(a, f))) : '')
 }
 
 /* Ключ сегмента для фильтра вкладки «Сети» (M8.3): id справочника SEGMENTS, иначе пусто */
