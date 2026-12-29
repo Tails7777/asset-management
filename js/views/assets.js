@@ -481,7 +481,8 @@ function pAsset() {
            в плитке «Аудит» — «провалено из всего» (c.fail.length / c.chk.length) */
         aud: c.fail.length,
         dup: c.dup.length,
-        attrs: kvRows(a).length
+        attrs: kvRows(a).length,
+        collect: (a.sources || []).length || 0
     };
     const T = DEVICE_TABS.filter(x => !x.sub || x.sub.indexOf(sub) > -1).map(x => CNT[x.k] != null ? Object.assign({}, x, {
         c: CNT[x.k]
@@ -500,7 +501,7 @@ function pAsset() {
       , LC = LIFE[a.lifecycle] || LIFE.active;
     /* Тело вкладки — js/views/card-tabs.js (cardTabs): ov/cfg/collect/net/svc/vuln/aud/rel/dup/attrs */
     const body = cardTabs(T, tab, a, c);
-    return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + chip(LC.c, LC.l, 'hist') + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + (ou ? ' · ' + H(ou.n) : '') + (org ? ' · ' + H(org.n) : '') + ' · Последнее обновление: <span class="mono">' + H(dt(upT)) + '</span>' + (upT ? ' ' + chip(upS.c, upS.l) : '') + (a.discoveredAt ? ' · Обнаружено: <span class="mono">' + H(dt(a.discoveredAt)) + '</span>' : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + (a.lifecycle !== 'active' ? B({
+    return '<div class="ph"><div>' + bc() + '<h1 style="gap:8px">' + ic(SB.i, 20) + '<span class="mono">' + H(a.host) + '</span>' + chip(SB.c, SB.l, SB.i) + chip((CRIT[a.crit] || {}).c || C.dim, (CRIT[a.crit] || {}).l || a.crit || '—') + chip(LC.c, LC.l, 'hist') + '</h1><p>' + H(a.ip) + ' · ' + H(a.osn) + (ou ? ' · ' + H(ou.n) : '') + (org ? ' · ' + H(org.n) : '') + ' · Последнее обновление: <span class="mono">' + H(dt(upT)) + '</span>' + (upT ? ' ' + chip(upS.c, upS.l) : '') + (a.discoveredAt ? ' · Обнаружено: <span class="mono">' + H(dt(a.discoveredAt)) + '</span>' : '') + '</p></div><div class="sp"></div><div class="ibgrp">' + (a.lifecycle !== 'active' ? B({
         act: 'lc-set',
         id: 'active',
         i: 'check',

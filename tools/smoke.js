@@ -1146,7 +1146,7 @@ T('M12.10: правая колонка обзора — 1 секция (M12.18: 
             return has(h, l)
         })
       , secs = (h.match(/ovs-h/g) || []).length;
-    return !gone.length && secs === 1 && has(h, 'Средства безопасности') && !has(h, 'Данные по сети') && has(h, 'Агент')
+    return !gone.length && secs === 1 && has(h, 'Данные по безопасности') && !has(h, 'Данные по сети') && !has(h, 'Агент')
         && !has(h, 'data-id="agent"')
         ? true : JSON.stringify({
             gone: gone,
@@ -1162,7 +1162,7 @@ T('M12.10: страница устройства — без скрытых по�
       , gone = ['Жизненный цикл', 'Расположение', 'Помещение', 'Контракт на поддержку', 'Результаты действий'].filter(function (l) {
             return has(h, l)
         });
-    return !gone.length && has(h, 'Средства безопасности') && has(h, 'class="mvc"') && has(h, 'Оценка риска')
+    return !gone.length && has(h, 'Данные по безопасности') && has(h, 'class="mvc"') && has(h, 'Оценка риска')
         ? true : JSON.stringify({
             gone: gone
         })
@@ -1326,11 +1326,11 @@ T('M12.14a: вкладка «Связи» скрыта в форме, поля �
             mtab: has(he, 'data-act="mtab"')
         })
 });
-T('M12.14a: перечень средств безопасности — 5 строк', function () {
+T('M12.14a: перечень средств безопасности — 4 строки (EDR/Антивирус/SIEM/Сканер)', function () {
     var a = S.assets[0]
       , h = ovSide(a, cardCtx(a))
-      , p = h.split('Средства безопасности').pop() || ''
-      , need = ['EDR', 'Агент', 'Антивирус', 'SIEM', 'Сканер уязвимостей']
+      , p = h.split('Данные по безопасности').pop() || ''
+      , need = ['EDR', 'Антивирус', 'SIEM', 'Сканер уязвимостей']
       , miss = need.filter(function (l) {
             return !has(p, '<div class="dk">' + l + '</div>')
         });
@@ -1345,7 +1345,7 @@ T('M12.14a: Overview — без «Данных по сети» и счётчик
       , gone = ['Данные по сети', 'Межсетевой экран', 'Uptime', 'Последний пользователь', 'Провалено проверок', 'Открытых нарушений', 'Статус защиты'].filter(function (l) {
             return has(h, l)
         });
-    return !gone.length && has(h, 'Средства безопасности') ? true : JSON.stringify({
+    return !gone.length && has(h, 'Данные по безопасности') ? true : JSON.stringify({
         gone: gone
     })
 });
@@ -1356,7 +1356,7 @@ T('M12.14a: карточка-просмотр — без disabled-инпутов
     S.amode = 'view';
     S.tab = 'ov';
     var h = page()
-      , ok = !has(h, ' disabled') && has(h, 'Оценка риска') && has(h, 'Средства безопасности') && !has(h, 'Данные по сети');
+      , ok = !has(h, ' disabled') && has(h, 'Оценка риска') && has(h, 'Данные по безопасности') && !has(h, 'Данные по сети');
     return ok ? true : JSON.stringify({
         dis: has(h, ' disabled')
     })
@@ -1933,7 +1933,7 @@ T('M12.17: секции «Агент» нет — её данные на вкл�
             edit: true,
             tab: 'collect'
         });
-    return !has(he, 'data-act="dcol" data-id="agent"') && has(he, 'Агент')
+    return !has(he, 'data-act="dcol" data-id="agent"') && !has(he, 'Агент')
         && has(hc, 'Активный сбор') && !has(hc, 'Порт агента')
         && has(ht, 'Порт агента') && has(ht, 'Повышение привилегий') && has(ht, 'Обнаружено впервые')
         && has(ht, 'Параметры подключения') ? true : 'agent data not in collect tab'

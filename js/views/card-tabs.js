@@ -325,32 +325,28 @@ function ovSide(a, c, o) {
             k: f.k,
             ver: f.k + 'Ver'
         })));
-    return ovSec('sec', 'shield', 'Средства безопасности', desc([
-        row('EDR', (a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')) + szVer('edrVer')),
-        row('Агент', a.agent ? ovMon(a.agent) : ovNd)
+    return ovSec('sec', 'shield', 'Данные по безопасности', desc([
+        row('EDR', (a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')) + szVer('edrVer'))
     ]) + (sf.length ? (ed ? '<div class="grid mgrid">' + sf.map(f => dModalSwitch(f, a)).join('') + '</div>'
         : desc(szRows)) : ''))
 }
 
-/* ===== Панель «Сбор данных» Overview (M12.18; M12.19 — список источников) =====
-   Свёрнутая секция правой колонки «Общей информации»: список источников сбора узла
-   (SSH / SNMP / Агент / Коллектор / Ручной ввод) — только просмотр, контролов нет.
-   Строка: источник (SRC) · доступность (colAvail) · последний сбор (colLast).
-   Профиль сбора, окно сканирования, порт агента и «Параметры подключения» (conn.*)
-   правятся на вкладке «Сбор данных» (colTab + вкладка формы collect, M12.19);
-   живая сводка «активный сбор / обнаружено / инвентаризация» — там же в форме. */
+/* ===== Панель «Сбор данных» Overview (M12.21 — read-only дашборд ключ-значение) =====
+   Свёрнутая секция правой колонки «Общей информации»: сводка по источникам сбора узла
+   (SSH / SNMP / Агент / Коллектор / Ручной ввод) строками «ключ — значение» — только
+   просмотр, без таблицы и контролов. Профиль сбора, окно сканирования и «Параметры
+   подключения» (conn.*) правятся на вкладке «Сбор данных» (colTab). */
 function ovCollect(a) {
-    const rows = COL_SRC.map(k => {
-        const x = SRC[k] || {
-                l: k,
-                c: C.dim
-            }
-          , lt = colLast(a, k);
-        return row(x.l, colAvail(a, k) + (lt ? ' <span class="dim">·</span> <span class="mono">' + H(dt(lt)) + '</span>' : ''))
-    }
-    )
-      , act = row('Активный сбор', chip((SRC[a.src] || SRC.manual).c, (SRC[a.src] || SRC.manual).l) + (a.invAt ? ' <span class="dim">·</span> <span class="mono">' + H(dt(a.invAt)) + '</span>' : ''));
-    return ovSec('collect', 'radar', 'Сбор данных', desc([act].concat(rows)), COL_SRC.filter(k => colOk(a, k)).length)
+    const coln = COLN(a.col)
+      , rows = [
+            row('Активный сбор', chip((SRC[a.src] || SRC.manual).c, (SRC[a.src] || SRC.manual).l) + (colLast(a, 'manual') || a.invAt ? ' <span class="dim">·</span> <span class="mono">' + H(dt(a.invAt || a.seen)) + '</span>' : '')),
+            row('SSH', a.conn && a.conn.p === 'ssh' ? chip(CH.info, 'Настроен') : '<span class="dim">Не настроен</span>'),
+            row('SNMP', a.conn && a.conn.p === 'snmp' ? chip(CH.info, 'Настроен') : '<span class="dim">Не настроен</span>'),
+            row('Агент', a.edr ? chip(CH.ok, 'Активен', 'check') : '<span class="dim">Не назначен</span>'),
+            row('Коллектор', coln ? '<span class="mono">' + H(coln.n) + '</span>' : '<span class="dim">Не назначен</span>'),
+            row('Вручную', a.src === 'manual' ? chip(CH.slate, 'Ручной ввод') : '<span class="dim">—</span>')
+        ];
+    return ovSec('collect', 'radar', 'Сбор данных', desc(rows), COL_SRC.filter(k => colOk(a, k)).length)
 }
 
 /* Вкладка «Общая информация» = Overview страницы устройства (M12.2; раскладка — M12.15):
