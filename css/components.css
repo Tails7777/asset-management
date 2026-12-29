@@ -153,7 +153,6 @@
 .kl {
                 font-size: 11px;
                 letter-spacing: .02em;
-                text-transform: uppercase;
                 color: var(--txt2);
                 font-weight: 700;
                 display: flex;
@@ -1236,7 +1235,6 @@ table.tbl thead th .th {
                 font-size: 11px;
                 font-weight: 700;
                 letter-spacing: .02em;
-                text-transform: uppercase;
                 color: var(--txt2)
             }
 
@@ -1714,7 +1712,7 @@ table.tbl thead th .th {
 /* ===== DS v2.3 — KPI, панели, секции, tech ===== */
 .kpi-val {
                 font-family: var(--mono);
-                font-size: var(--font-kpi);
+                font-size: 22px;
                 font-weight: 600;
                 line-height: 1
             }
@@ -1723,6 +1721,34 @@ table.tbl thead th .th {
                 font-size: 13px;
                 font-weight: 500;
                 color: var(--txt2)
+            }
+
+.kpi-val.risk-bad {
+                color: var(--ch-bad)
+            }
+
+.kpi-val.risk-warn {
+                color: var(--ch-warn)
+            }
+
+.kpi-val.risk-info {
+                color: var(--ch-info)
+            }
+
+.kpi-val.risk-ok {
+                color: var(--ch-ok)
+            }
+
+.kpi.risk {
+                border-color: rgba(194,95,107,.35)
+            }
+
+.kpi.risk.warn {
+                border-color: rgba(192,145,60,.35)
+            }
+
+.kpi.risk.ok {
+                border-color: rgba(63,158,124,.35)
             }
 
 .kpi-tools {
@@ -1755,6 +1781,59 @@ table.tbl thead th .th {
                 color: var(--ch-warn);
                 border-color: rgba(192,145,60,.35);
                 background: rgba(192,145,60,.12)
+            }
+
+.kpi-hd {
+                font-size: 11px;
+                color: var(--txt2);
+                display: flex;
+                align-items: center;
+                gap: 4px
+            }
+
+.kpi-hd .n {
+                font-family: var(--mono);
+                font-size: 10px;
+                color: var(--label)
+            }
+
+.kpi-circles {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 11px;
+                color: var(--txt2);
+                flex-wrap: wrap
+            }
+
+.kpi-circles .c {
+                display: inline-flex;
+                align-items: center;
+                gap: 3px;
+                font-family: var(--mono)
+            }
+
+.kpi-circles .c i {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                display: inline-block
+            }
+
+.kpi-circles .c.cr i {
+                background: var(--ch-bad)
+            }
+
+.kpi-circles .c.ch i {
+                background: var(--ch-warn)
+            }
+
+.kpi-circles .c.cm i {
+                background: var(--ch-info)
+            }
+
+.kpi-circles .c.cl i {
+                background: var(--ch-ok)
             }
 
 .panel {

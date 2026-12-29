@@ -447,10 +447,21 @@
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 102 ok, 0 FAIL`, `dom: ok`.
     - **Не входит в M12.19:** модель не расширялась — версии СЗИ читаются из необязательных ключей записи (в `DEVICE_FIELDS` их нет, `dNorm` лишние ключи сохраняет); таблица вкладки `collect` по-прежнему на `tbl` (исключение DS 4.10 — M13).
 
+39. **DS v2.3 — приглушённая палитра + иерархия границ + единые плитки KPI** (коммит `4f52e6d`, ветка `dev`):
+    - `css/tokens.css` (единственное место цветов): токены палитры (`--font-kpi` 18px и др.) + `css/components.css` — унифицированные плитки: `.kpi-val`, `.kpi-val.sm`, `.kpi-tools`, `.tool` (`.on/.off/.warn`), панели `.panel/.panel-hd` (`.panel-hd` — `--txt`, 12px/600).
+40. **label'ы Overview — sentence case + `--txt2`** (коммит `a8ccd09`, ветка `dev`): правка цветов/размеров label'ов плиток и заголовков секций (`.fk`/`.kl`/`.ovs-h`); ошибочно добавил `text-transform: uppercase` — откатывается в M12.21.
+41. **M12.21 — плитки KPI по прототипу `renderKpiTiles` + откат uppercase** (ветка `dev`, hash — см. `git log`):
+    - `css/components.css`: `.fk`/`.kl` — убран `text-transform: uppercase` (sentence case, `--txt2`); `.kpi-val` — 22px (риск) + `.kpi-val.risk-*` (цвета), `.kpi.risk[.warn/.ok]` (границы); добавлены `.kpi-hd`, `.kpi-hd .n`, `.kpi-circles` + круги `.c.cr/ch/cm/cl` (точки 7px, `ch-bad/warn/info/ok`);
+    - `css/views.css`: `.ovs-h` — убран uppercase + цвет `--txt`; `.kpig .krisk .kv` — 22px;
+    - `js/views/card-tabs.js`: `ovKpi` переписан строго по прототипу (5 плиток, `data-act="tab"` → vuln/aud/svc/collect): «Оценка риска» (число `.toFixed(1)`, класс `risk-*`, без кругов), «Уязвимости» (всего + круги `.kpi-circles`), «Аудит соответствия» (`fail` + «нарушений из `chk`» + круги по `sev`), «СЗИ» (без числа — 4 чипа `.tool` EDR/AV/SIEM/Сканер), «Сбор данных» (`.n` = доступные источники, значение `invAt||seen`, чипы `COL_SRC`); новые `kCircles`, `secTool`, `srcTool`;
+    - `tools/smoke.js`: обновлены проверки ovKpi (5 плиток, `.kpi-circles` ×2, отсутствие `.kdot`/`krisk`/«/ 5»/«Антивирус»/«Средства защиты», `data-act="tab"` ×5) и плитки «Сбор данных» (`.n`); `CNT.aud` TODO сохранён; **тестов 102**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 102 ok, 0 FAIL`, `dom: ok`.
+
+
 
 ---
 
-## 5. Текущее промежуточное состояние после M12.19 (важно!)
+## 5. Текущее промежуточное состояние после M12.21 (важно!)
 - Каркас: `pAsset()` = шапка + `CNT` / `T` / `tab` + `tabs(T, tab)` + `cardTabs(T, tab, a, c)`;
   тела вкладок — в `js/views/card-tabs.js` (`cardCtx`, `ovTab … attrsTab`), счётчики — в `CNT` внутри `pAsset()`
   (единственное место расчёта).
@@ -582,9 +593,10 @@
   `vuln` = число CVE (= строки секции «Уязвимости (CVE)»; **ПО в счётчик не входит**),
   `aud` = проваленные проверки, `dup` = группы совпадений в реестре,
   `attrs` = пары «ключ — значение»; у `ov` / `cfg` / `collect` / `rel` — нет.
-  Счётчиков в шапке нет (blueprint §9 M3 их не задаёт). KPI-плитки — M9 / M12.14b: `ovKpi` —
-  5 плиток (`kpiGrid(5)`, `c5`) над таб-баром карточки и над формой правки, `relTab` — 3 KPI
-  (в теле вкладки), обе через `kpiGrid` из `cardCtx.kpi` (см. §8).
+  Счётчиков в шапке нет (blueprint §9 M3 их не задаёт). KPI-плитки — M12.21: `ovKpi` —
+  5 плиток строго по прототипу `renderKpiTiles` (`.kpi-hd`/`.kpi-val`/`.kpi-circles`/`.kpi-tools`,
+  `data-act="tab"` → vuln/aud/svc/collect) над таб-баром карточки и над формой правки;
+  `relTab` — 3 KPI через `kpiGrid` (см. §8).
 - Страница устройства (M12.1): большая модалка `mAsset` удалена; создание/правка — страница
   (`js/views/device-page.js`): `pAsset()` — просмотр `#/device/<id>`, `pDevForm()` — `#/device/<id>/edit`
   и `#/device/new`; адреса — `js/views/route.js` (`hashOf` / `hashParse` / `hashSync` / `hashApply`).
@@ -1043,11 +1055,11 @@ python tools/verify.py
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: M12.19 завершена — Overview по макету: 5 плиток KPI, info 10 полей
-    (inheritCrit отдельным переключателем), ovCollect — только чтение, группа collect
-    (14 полей, conn.*) — на вкладке формы «Сбор данных», colTab — read-only панель
-    «Параметры подключения», версии СЗИ — из необязательных ключей записи; тестов 102;
-    см. PROJECT_STATE §4 п. 38, §5.
+    Контекст: M12.21 завершена — плитки KPI по прототипу `renderKpiTiles` (5 плиток:
+    «Оценка риска» числом без кругов, «Уязвимости» + круги, «Аудит соответствия» + круги,
+    «СЗИ» чипами без числа, «Сбор данных» с датой и чипами источников; `data-act="tab"`),
+    label'ы sentence case (`--txt2`), `.ovs-h` → `--txt`; тестов 102;
+    см. PROJECT_STATE §4 п. 41 (также п. 39 DS v2.3 и п. 40 label'ы), §5.
     Активный план — context/summaries/M_TASKS.md.
     Задача: M13 — правило в .clinerules (+ context/WORKFLOW.md, если нужно): таблицы ВНУТРИ
     карточки устройства — исключение из DS 4.10 (не требуют TL(cfg) + tlBar(cfg): тулбара,

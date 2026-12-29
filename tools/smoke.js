@@ -1382,32 +1382,45 @@ T('M12.14b: вкладка «Сбор данных» — 5 источников 
             dis: has(h, 'aria-label="Ручной ввод — сбор не выполняется" disabled')
         })
 });
-T('M12.19: 5 плиток KPI по макету — риск, уязвимости, аудит, СЗИ, сбор данных', function () {
+T('M12.21: 5 плиток KPI по прототипу — риск, уязвимости, аудит, СЗИ, сбор данных', function () {
     var a = S.assets[0]
       , c = cardCtx(a)
       , k = c.kpi
       , h = ovKpi(c)
       , tiles = (h.match(/class="kpi[ "]/g) || []).length
-      , dots = (h.match(/class="kdot"/g) || []).length
-      , rcV = k.risk >= 80 ? CH.bad : k.risk >= 60 ? CH.warn : k.risk >= 40 ? CH.info : CH.ok
-      , need = ['Оценка риска', 'Уязвимости', 'Аудит', 'СЗИ', 'Сбор данных']
+      , kdots = (h.match(/class="kdot/g) || []).length
+      , circles = (h.match(/class="kpi-circles"/g) || []).length
+      , tabs = (h.match(/data-act="tab"/g) || []).length
+      , csv = c.vuln.length
+      , af = c.fail.length
+      , at = c.chk.length
+      , rkL = k.risk >= 80 ? 'bad' : k.risk >= 60 ? 'warn' : k.risk >= 40 ? 'info' : 'ok'
+      , need = ['Оценка риска', 'Уязвимости', 'Аудит соответствия', 'СЗИ', 'Сбор данных']
       , miss = need.filter(function (l) {
-            return !has(h, '<div class="kl">' + l + '</div>')
+            return !has(h, '<div class="kpi-hd">' + l)
         })
-      , ok = has(h, 'kpig c5') && tiles === 5 && !miss.length && has(h, 'krisk')
-        && has(h, (+k.risk).toFixed(1)) && has(h, 'color:' + rcV)
-        && has(h, 'k18') && has(h, 'ksm') && has(h, 'kch')
-        && has(h, k.aud.failed + ' <span class="kvs">из ' + k.aud.total + '</span>')
-        && has(h, k.szi + ' / 5') && has(h, 'EDR') && has(h, 'Агент') && has(h, 'Антивирус')
-        && has(h, 'SIEM') && has(h, 'Сканер') && has(h, 'SSH') && has(h, 'SNMP')
-        && dots === 12 && !has(h, 'Критических CVE') && !has(h, 'Средства защиты') && !has(h, 'Нарушений');
+      , ok = has(h, 'kpig c5') && tiles === 5 && !miss.length
+        && has(h, 'kpi risk') && has(h, 'kpi-val risk-' + rkL) && has(h, (+k.risk).toFixed(1))
+        && has(h, 'kpi-val" style="font-size:18px">' + csv)
+        && has(h, 'font-size:18px">' + af) && has(h, 'нарушений из ' + at)
+        && circles === 2 && kdots === 0
+        && has(h, 'class="c cr"') && has(h, 'class="c ch"') && has(h, 'class="c cm"') && has(h, 'class="c cl"')
+        && has(h, 'tool ') && has(h, 'EDR') && has(h, '>AV<') && has(h, '>SIEM<') && has(h, '>Сканер<')
+        && has(h, '>SSH<') && has(h, '>SNMP<') && has(h, '>Агент<') && has(h, '>Коллектор<') && has(h, '>Ручной ввод<')
+        && tabs === 5
+        && !has(h, '/ 5') && !has(h, 'Антивирус') && !has(h, 'Средства защиты')
+        && !has(h, 'kdot') && !has(h, 'kch') && !has(h, 'krisk') && !has(h, 'ksm');
     return ok ? true : JSON.stringify({
         tiles: tiles,
         miss: miss,
-        dots: dots,
+        kdots: kdots,
+        circles: circles,
+        tabs: tabs,
         risk: k.risk,
-        aud: k.aud,
-        szi: k.szi
+        rkL: rkL,
+        csv: csv,
+        af: af,
+        at: at
     })
 });
 T('M12.14b: плитки — над таб-баром карточки и над формой правки', function () {
@@ -2118,19 +2131,22 @@ T('M12.19: вкладка «Сбор данных» — «Параметры п�
             sel: has(h, '<select')
         })
 });
-T('M12.19: плитка «Сбор данных» — дата последнего сбора и источники', function () {
+T('M12.21: плитка «Сбор данных» — дата последнего сбора и источники', function () {
     var a = S.assets[0]
       , c = cardCtx(a)
       , h = ovKpi(c)
-      , t = a.invAt || a.seen;
-    return has(h, dt(t)) && has(h, 'источников: ' + COL_SRC.filter(function (s) {
-        return colOk(a, s)
-    }).length) && has(h, SRC.manual.l) ? true : JSON.stringify({
-        t: dt(t),
-        ok: COL_SRC.map(function (s) {
+      , t = a.invAt || a.seen
+      , n = COL_SRC.filter(function (s) {
             return colOk(a, s)
+        }).length;
+    return has(h, dt(t)) && has(h, '<span class="n">' + n + '</span>') && has(h, '>' + SRC.manual.l + '<')
+        && has(h, '>SSH<') && has(h, '>SNMP<') && has(h, '>Агент<') && has(h, '>Коллектор<') ? true : JSON.stringify({
+            t: dt(t),
+            n: n,
+            ok: COL_SRC.map(function (s) {
+                return colOk(a, s)
+            })
         })
-    })
 });
 T('M12.18: страница устройства в просмотре — без инлайн-правки', function () {
     var a = S.assets[0];

@@ -581,7 +581,7 @@ table.fx {
             }
 
 .kpig .krisk .kv {
-                font-size: var(--font-kpi)
+                font-size: 22px
             }
 
 .kdots {
@@ -786,11 +786,10 @@ table.fx {
                 border: 0;
                 border-radius: var(--r-card);
                 background: transparent;
-                color: var(--txt2);
+                color: var(--txt);
                 font-size: 12px;
                 font-weight: 600;
                 letter-spacing: .02em;
-                text-transform: uppercase;
                 text-align: left;
                 cursor: pointer;
                 transition: background var(--dur) ease-out

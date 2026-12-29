@@ -226,30 +226,49 @@ function ovKpi(c) {
     const k = c.kpi
       , a = c.a
       , vl = k.vulns
-      , crL = Object.keys(CRIT).map(x => [x === a.crit ? (CRIT[x].c || C.dim) : C.dim, 'Критичность: ' + (CRIT[x].l || x)])
-      , lvC = {
-            critical: CH.bad,
-            high: CH.warn,
-            medium: CH.info,
-            low: CH.slate
-        }
       , rk = k.risk
-      , rcV = rk >= 80 ? CH.bad : rk >= 60 ? CH.warn : rk >= 40 ? CH.info : CH.ok
-      , szC = [[a.edr ? CH.ok : CH.slate, 'EDR'], [a.agent ? CH.ok : CH.slate, 'Агент']]
-        .concat(SEC_F.map(x => [a[x[0]] ? CH.ok : CH.slate, x[0] === 'av' ? 'Антивирус' : x[1]]))
-      , srcC = COL_SRC.map(s => [colOk(a, s) ? (SRC[s] || {
-            c: CH.slate
-        }).c : CH.slate, (SRC[s] || {
-            l: s
-        }).l])
-      , lastT = a.invAt || a.seen || '';
-    return kpiGrid(5, [
-        ['Оценка риска', (+rk).toFixed(1), rcV, 'максимальный риск службы узла', 'krisk', kDots(crL)],
-        ['Уязвимости', vl.total, vl.critical ? CH.bad : vl.total ? CH.warn : CH.ok, 'CVSS ≥ 9.0: ' + vl.critical + ' из ' + vl.total, 'k18', kLvDots(vl, lvC)],
-        ['Аудит', k.aud.failed + ' <span class="kvs">из ' + k.aud.total + '</span>', k.aud.failed ? CH.warn : CH.ok, 'нарушений по проверкам узла', 'k18', kLvDots(k.fndLv, lvC)],
-        ['СЗИ', k.szi + ' / 5', k.szi === 5 ? CH.ok : k.szi ? CH.warn : CH.bad, 'средства защиты из модели', 'k18', kChips(szC.map(x => chip(x[0], x[1])))],
-        ['Сбор данных', lastT ? dt(lastT) : '—', lastT ? CH.info : C.dim, 'последний сбор · источников: ' + COL_SRC.filter(s => colOk(a, s)).length, 'ksm', kChips(srcC.map(x => chip(x[0], x[1])))]
-    ])
+      , rkL = rk >= 80 ? 'bad' : rk >= 60 ? 'warn' : rk >= 40 ? 'info' : 'ok'
+      , rc = 'risk-' + rkL
+      , last = a.invAt || a.seen || ''
+      , n = COL_SRC.filter(s => colOk(a, s)).length;
+    return '<div class="grid kpig c5">'
+        + '<div class="kpi risk' + (rkL === 'info' ? '' : ' ' + rkL) + '" data-act="tab" data-id="vuln" data-tip="Перейти к уязвимостям">'
+        + '<div class="kpi-hd">Оценка риска</div><div class="kpi-val ' + rc + '">' + (+rk).toFixed(1) + '</div></div>'
+        + '<div class="kpi" data-act="tab" data-id="vuln" data-tip="Перейти к уязвимостям">'
+        + '<div class="kpi-hd">Уязвимости</div><div class="kpi-val" style="font-size:18px">' + c.vuln.length + '</div>'
+        + kCircles([['cr', 'Критические', vl.critical], ['ch', 'Высокие', vl.high], ['cm', 'Средние', vl.medium], ['cl', 'Низкие', vl.low]]) + '</div>'
+        + '<div class="kpi" data-act="tab" data-id="aud" data-tip="Перейти к аудиту">'
+        + '<div class="kpi-hd">Аудит соответствия</div><div class="kpi-val" style="font-size:18px">' + c.fail.length
+        + ' <span style="font-size:11px;color:var(--txt2);font-weight:400">нарушений из ' + c.chk.length + '</span></div>'
+        + kCircles([['cr', 'Критические', k.fndLv.critical], ['ch', 'Высокие', k.fndLv.high], ['cm', 'Средние', k.fndLv.medium], ['cl', 'Низкие', k.fndLv.low]]) + '</div>'
+        + '<div class="kpi" data-act="tab" data-id="svc" data-tip="Перейти к средствам защиты">'
+        + '<div class="kpi-hd">СЗИ</div><div class="kpi-tools">'
+        + secTool('EDR', a.edr) + secTool('AV', a.av) + secTool('SIEM', a.siem) + secTool('Сканер', a.scanner)
+        + '</div></div>'
+        + '<div class="kpi" data-act="tab" data-id="collect" data-tip="Перейти к сбору данных">'
+        + '<div class="kpi-hd">Сбор данных <span class="n">' + n + '</span></div><div class="kpi-val sm">' + (last ? dt(last) : '—') + '</div>'
+        + '<div class="kpi-tools">' + COL_SRC.map(s => srcTool(a, s)).join('') + '</div></div>'
+        + '</div>'
+}
+/* Круги плитки (M12.21): [класс, подпись, число] → ряд .kpi-circles (css/components.css).
+   Классы cr/ch/cm/cl — цвета ch-bad/warn/info/ok (DS). Точка + число + tooltip. */
+function kCircles(l) {
+    return '<div class="kpi-circles">' + l.map(x => '<span class="c ' + x[0] + '" data-tip="' + H(x[1]) + ': ' + (x[2] || 0) + '" aria-label="' + H(x[1]) + ': ' + (x[2] || 0) + '"><i></i>' + (x[2] || 0) + '</span>').join('') + '</div>'
+}
+/* Чип средства защиты (M12.21, прототип secTool): имя + флаг → .tool.on/.off */
+function secTool(name, on) {
+    return '<span class="tool ' + (on ? 'on' : 'off') + '" data-tip="' + H(name) + ': ' + (on ? 'активен' : 'не активен') + '">' + H(name) + '</span>'
+}
+/* Чип источника сбора (M12.21): SSH/SNMP/Агент/Коллектор/Ручной ввод — доступность как в
+   colTab (colOk): on — доступен (в т.ч. ручной ввод), warn — агент не покрыт, off — недоступен */
+function srcTool(a, k) {
+    const x = SRC[k] || {
+            l: k
+        }
+      , on = colOk(a, k)
+      , cls = on ? 'on' : (k === 'agent' ? 'warn' : 'off')
+      , tip = on ? 'доступен' : k === 'agent' ? 'не покрыт' : 'не настроен';
+    return '<span class="tool ' + cls + '" data-tip="' + H(x.l) + ': ' + tip + '">' + H(x.l) + '</span>'
 }
 /* Группы полей DEVICE_FORM по ключам (M12.2): [{k, l, i, cells}] — ячейки строятся по схеме
    (dViewCell — только чтение, M12.18), поля фильтруются применимостью к подтипу
