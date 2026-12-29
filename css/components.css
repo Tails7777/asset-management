@@ -154,7 +154,7 @@
                 font-size: 11px;
                 letter-spacing: .02em;
                 text-transform: uppercase;
-                color: var(--label);
+                color: var(--txt2);
                 font-weight: 700;
                 display: flex;
                 align-items: center;
@@ -710,7 +710,7 @@ input[type=checkbox]:checked::after {
 
 .tab {
                 padding: 8px 12px;
-                font-size: 13px;
+                font-size: 12px;
                 font-weight: 600;
                 color: var(--txt2);
                 cursor: pointer;
@@ -1236,7 +1236,8 @@ table.tbl thead th .th {
                 font-size: 11px;
                 font-weight: 700;
                 letter-spacing: .02em;
-                color: var(--label)
+                text-transform: uppercase;
+                color: var(--txt2)
             }
 
 .fc .fe {
