@@ -1394,13 +1394,14 @@ T('M12.21: 5 плиток KPI по прототипу — риск, уязвим
       , csv = c.vuln.length
       , af = c.fail.length
       , at = c.chk.length
-      , rkL = k.risk >= 80 ? 'bad' : k.risk >= 60 ? 'warn' : k.risk >= 40 ? 'info' : 'ok'
+      , rk10 = k.risk / 10
+      , rkL = rk10 >= 8 ? 'bad' : rk10 >= 6 ? 'warn' : rk10 >= 4 ? 'info' : 'ok'
       , need = ['Оценка риска', 'Уязвимости', 'Аудит соответствия', 'СЗИ', 'Сбор данных']
       , miss = need.filter(function (l) {
             return !has(h, '<div class="kpi-hd">' + l)
         })
       , ok = has(h, 'kpig c5') && tiles === 5 && !miss.length
-        && has(h, 'kpi risk') && has(h, 'kpi-val risk-' + rkL) && has(h, (+k.risk).toFixed(1))
+        && has(h, 'kpi risk') && has(h, 'kpi-val risk-' + rkL) && has(h, rk10.toFixed(1))
         && has(h, 'kpi-val" style="font-size:18px">' + csv)
         && has(h, 'font-size:18px">' + af) && has(h, 'нарушений из ' + at)
         && circles === 2 && kdots === 0

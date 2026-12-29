@@ -733,6 +733,14 @@ table.fx {
                 user-select: text
             }
 
+/* Поля формы устройства — фон как в просмотре (без тёмного --input), как в прототипе:
+   значения карточки выводятся прозрачным текстом, а не заливкой поля ввода */
+.mform .inp,
+.mform select.inp,
+.mform textarea.inp {
+                background: transparent
+            }
+
 .mo-v {
                 flex: 1;
                 min-width: 0;

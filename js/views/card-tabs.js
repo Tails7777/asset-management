@@ -227,13 +227,14 @@ function ovKpi(c) {
       , a = c.a
       , vl = k.vulns
       , rk = k.risk
-      , rkL = rk >= 80 ? 'bad' : rk >= 60 ? 'warn' : rk >= 40 ? 'info' : 'ok'
+      , rk10 = rk / 10
+      , rkL = rk10 >= 8 ? 'bad' : rk10 >= 6 ? 'warn' : rk10 >= 4 ? 'info' : 'ok'
       , rc = 'risk-' + rkL
       , last = a.invAt || a.seen || ''
       , n = COL_SRC.filter(s => colOk(a, s)).length;
     return '<div class="grid kpig c5">'
         + '<div class="kpi risk' + (rkL === 'info' ? '' : ' ' + rkL) + '" data-act="tab" data-id="vuln" data-tip="Перейти к уязвимостям">'
-        + '<div class="kpi-hd">Оценка риска</div><div class="kpi-val ' + rc + '">' + (+rk).toFixed(1) + '</div></div>'
+        + '<div class="kpi-hd">Оценка риска</div><div class="kpi-val ' + rc + '">' + rk10.toFixed(1) + '</div></div>'
         + '<div class="kpi" data-act="tab" data-id="vuln" data-tip="Перейти к уязвимостям">'
         + '<div class="kpi-hd">Уязвимости</div><div class="kpi-val" style="font-size:18px">' + c.vuln.length + '</div>'
         + kCircles([['cr', 'Критические', vl.critical], ['ch', 'Высокие', vl.high], ['cm', 'Средние', vl.medium], ['cl', 'Низкие', vl.low]]) + '</div>'
