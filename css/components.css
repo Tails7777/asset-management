@@ -139,10 +139,10 @@
             }
 
 .kpi {
-                padding: 13px 14px;
+                padding: var(--pad-kpi);
                 border-radius: var(--r-card);
                 border: 1px solid var(--line);
-                background: var(--surface);
+                background: var(--surface2);
                 transition: border-color var(--dur) ease-out
             }
 
@@ -1640,4 +1640,239 @@ table.tbl thead th .th {
 .att-sel {
                 font-family: var(--sans);
                 font-size: 11.5px
+            }
+
+/* ===== DS v2.3 — чипы статусов/источников/ЖЦ ===== */
+.chip.ok {
+                color: var(--ch-ok);
+                border-color: rgba(63,158,124,.35);
+                background: rgba(63,158,124,.12)
+            }
+
+.chip.warn {
+                color: var(--ch-warn);
+                border-color: rgba(192,145,60,.35);
+                background: rgba(192,145,60,.12)
+            }
+
+.chip.bad {
+                color: var(--ch-bad);
+                border-color: rgba(194,95,107,.35);
+                background: rgba(194,95,107,.12)
+            }
+
+.chip.info {
+                color: var(--ch-info);
+                border-color: rgba(78,144,180,.35);
+                background: rgba(78,144,180,.12)
+            }
+
+.chip.src {
+                font-family: var(--mono);
+                font-size: var(--font-chip-src);
+                height: var(--height-chip-src);
+                padding: 0 5px;
+                color: var(--label)
+            }
+
+.chip.src.manual {
+                color: var(--ch-ind);
+                border-color: rgba(99,102,241,.22)
+            }
+
+.chip.lc-active {
+                color: var(--ch-ok);
+                border-color: rgba(63,158,124,.35);
+                background: rgba(63,158,124,.12)
+            }
+
+.chip.lc-discovered {
+                color: var(--ch-info);
+                border-color: rgba(78,144,180,.35);
+                background: rgba(78,144,180,.12)
+            }
+
+.chip.lc-repair {
+                color: var(--ch-warn);
+                border-color: rgba(192,145,60,.35);
+                background: rgba(192,145,60,.12)
+            }
+
+.chip.lc-missing {
+                color: var(--ch-warn);
+                border-color: rgba(192,145,60,.35);
+                background: rgba(192,145,60,.12)
+            }
+
+.chip.lc-decommissioned {
+                color: var(--ch-bad);
+                border-color: rgba(194,95,107,.35);
+                background: rgba(194,95,107,.12)
+            }
+
+/* ===== DS v2.3 — KPI, панели, секции, tech ===== */
+.kpi-val {
+                font-family: var(--mono);
+                font-size: var(--font-kpi);
+                font-weight: 600;
+                line-height: 1
+            }
+
+.kpi-val.sm {
+                font-size: 13px;
+                font-weight: 500;
+                color: var(--txt2)
+            }
+
+.kpi-tools {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px
+            }
+
+.tool {
+                font-size: 10px;
+                font-family: var(--mono);
+                padding: 1px 5px;
+                border-radius: var(--r-chip);
+                border: 1px solid var(--line)
+            }
+
+.tool.on {
+                color: var(--ch-ok);
+                border-color: rgba(63,158,124,.35);
+                background: rgba(63,158,124,.12)
+            }
+
+.tool.off {
+                color: var(--ch-bad);
+                border-color: rgba(194,95,107,.35);
+                background: rgba(194,95,107,.12)
+            }
+
+.tool.warn {
+                color: var(--ch-warn);
+                border-color: rgba(192,145,60,.35);
+                background: rgba(192,145,60,.12)
+            }
+
+.panel {
+                background: var(--surface);
+                border: 1px solid var(--line);
+                border-radius: var(--r-card);
+                overflow: hidden
+            }
+
+.panel-hd {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                padding: 11px 14px;
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--txt);
+                cursor: pointer;
+                user-select: none;
+                transition: background var(--dur) ease-out
+            }
+
+.panel-hd:hover {
+                background: var(--surface2)
+            }
+
+.panel-hd .caret {
+                display: inline-flex;
+                color: var(--label);
+                transition: transform .15s ease-out
+            }
+
+.panel.collapsed .panel-hd .caret {
+                transform: rotate(-90deg)
+            }
+
+.panel-title {
+                white-space: nowrap
+            }
+
+.panel-hd .cnt {
+                font-family: var(--mono);
+                font-size: 11px;
+                color: var(--label)
+            }
+
+.panel-hd-actions {
+                margin-left: auto;
+                display: flex;
+                align-items: center;
+                gap: 4px
+            }
+
+.panel-body {
+                padding: 0 14px 14px
+            }
+
+.panel.collapsed .panel-body {
+                display: none
+            }
+
+.sect-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 4px 0;
+                border-bottom: 1px solid var(--line3);
+                font-size: 12px
+            }
+
+.sect-row:last-child {
+                border-bottom: 0
+            }
+
+.sect-row .nm {
+                flex: 1;
+                color: var(--txt)
+            }
+
+.sect-row .st {
+                font-family: var(--mono);
+                font-size: 11px
+            }
+
+.sect-row .st.ok {
+                color: var(--ch-ok)
+            }
+
+.sect-row .st.warn {
+                color: var(--ch-warn)
+            }
+
+.sect-row .st.bad {
+                color: var(--ch-bad)
+            }
+
+.sect-row .det {
+                color: var(--label);
+                font-size: 11px;
+                font-family: var(--mono)
+            }
+
+.tech-sub {
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--txt);
+                margin: 12px 0 8px;
+                padding-top: 10px;
+                border-top: 1px solid var(--line)
+            }
+
+.tech-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px
+            }
+
+@media (max-width: 520px) {
+                .tech-grid {
+                    grid-template-columns: 1fr
+                }
             }

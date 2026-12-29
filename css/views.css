@@ -577,11 +577,11 @@ table.fx {
             }
 
 .kpig .kv {
-                font-size: 22px
+                font-size: var(--font-kpi)
             }
 
 .kpig .krisk .kv {
-                font-size: 34px
+                font-size: var(--font-kpi)
             }
 
 .kdots {
@@ -602,7 +602,7 @@ table.fx {
    «из N» внутри значения — .kvs (мельче, приглушённо); ряд чипсов плитки — .kch
    (перенос по строкам). Только токены DS, новых цветов нет */
 .kpig .k18 .kv {
-                font-size: 18px
+                font-size: var(--font-kpi)
             }
 
 .kpig .ksm .kv {
@@ -760,9 +760,13 @@ table.fx {
                 grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,.82fr)
             }
 
+.ovg {
+                gap: var(--gap-col)
+            }
+
 .ovc {
                 display: grid;
-                gap: 12px;
+                gap: var(--gap-row);
                 align-content: start;
                 min-width: 0
             }

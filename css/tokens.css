@@ -1,4 +1,4 @@
-/* Токены дизайн-системы Efros AM (DS v2.2) */
+/* Токены дизайн-системы Efros AM (DS v2.3 — приглушённая палитра, иерархия границ) */
 :root {
                 --bg: #0F111A;
                 --surface: #141925;
@@ -41,6 +41,13 @@
                 --r-card: 8px;
                 --r-btn: 6px;
                 --r-chip: 4px;
+                --gap-col: 14px;
+                --gap-row: 14px;
+                --pad-section: 14px;
+                --pad-kpi: 10px 12px;
+                --font-kpi: 18px;
+                --font-chip-src: 10px;
+                --height-chip-src: 18px;
                 --shadow: 0 4px 6px -1px rgba(0,0,0,.3),0 2px 4px -1px rgba(0,0,0,.2);
                 --sans: 'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
                 --mono: 'JetBrains Mono','SF Mono',Consolas,monospace;
