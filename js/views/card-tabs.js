@@ -114,7 +114,7 @@ function cardCtx(a) {
             bp: bpR ? fOf(hOfBp(bpR.id)).length : 0,
             ok: okR ? fOf(hOfOk(okR.id)).length : 0,
             is: isR ? hOfIs(isR.id).length : 0,
-            risk: sv.length ? Math.max.apply(null, sv.map(s => s.risk || 0)) : 0,
+            risk: calcAssetRisk(a, { sw: sw, sv: sv, keys: Object.keys(ports), f: f, chk: chk, nets: nets }).score,
             szi: (a.edr ? 1 : 0) + (a.agent ? 1 : 0) + (a.av ? 1 : 0) + (a.siem ? 1 : 0) + (a.scanner ? 1 : 0),
             vulns: {
                 total: vuln.length,
@@ -227,14 +227,17 @@ function ovKpi(c) {
       , a = c.a
       , vl = k.vulns
       , rk = k.risk
-      , rk10 = rk / 10
-      , rkL = rk10 >= 8 ? 'bad' : rk10 >= 6 ? 'warn' : rk10 >= 4 ? 'info' : 'ok'
+      , rr = calcAssetRisk(a, c)
+      , rkL = rr.band
       , rc = 'risk-' + rkL
       , last = a.invAt || a.seen || ''
-      , n = COL_SRC.filter(s => colOk(a, s)).length;
+      , n = COL_SRC.filter(s => colOk(a, s)).length
+      , riskTip = 'Факторы риска · ' + RISK_LABELS.v + ' ' + rr.v.toFixed(1) + ' / ' + RISK_LABELS.a + ' ' + rr.a.toFixed(1)
+        + ' / ' + RISK_LABELS.e + ' ' + rr.e.toFixed(1) + ' / ' + RISK_LABELS.c + ' ' + rr.c.toFixed(1)
+        + ' · меры ×' + rr.ctrl.toFixed(2) + (rr.kev ? ' · KEV' : '');
     return '<div class="grid kpig c5">'
-        + '<div class="kpi risk' + (rkL === 'info' ? '' : ' ' + rkL) + '" data-act="tab" data-id="vuln" data-tip="Перейти к уязвимостям">'
-        + '<div class="kpi-hd">Оценка риска</div><div class="kpi-val ' + rc + '">' + rk10.toFixed(1) + '</div></div>'
+        + '<div class="kpi risk' + (rkL === 'info' ? '' : ' ' + rkL) + '" data-act="tab" data-id="vuln" data-tip="' + H(riskTip) + '">'
+        + '<div class="kpi-hd">Оценка риска</div><div class="kpi-val ' + rc + '">' + rk.toFixed(1) + '</div></div>'
         + '<div class="kpi" data-act="tab" data-id="vuln" data-tip="Перейти к уязвимостям">'
         + '<div class="kpi-hd">Уязвимости</div><div class="kpi-val" style="font-size:18px">' + c.vuln.length + '</div>'
         + kCircles([['cr', 'Критические', vl.critical], ['ch', 'Высокие', vl.high], ['cm', 'Средние', vl.medium], ['cl', 'Низкие', vl.low]]) + '</div>'
@@ -301,35 +304,23 @@ function ovSec(k, i, l, body, cnt) {
         + ic('chev', 13) + '<span class="ovs-t">' + H(l) + '</span>' + (cnt != null ? '<b class="ovs-c mono">' + cnt + '</b>' : '') + '</button>'
         + (off ? '' : '<div class="ovs-b">' + body + '</div>') + '</div>'
 }
-/* Правая колонка Overview (M12.10; M12.14a — чистый Overview): сворачиваемая секция
-   «Средства безопасности» (перечень: EDR, агент, антивирус, SIEM, сканер уязвимостей).
-   M12.18: секция «Агент» убрана — её данные стали строками панели «Сбор данных» (ovCollect)
-   «Данные по сети» (IP/MAC/маска/шлюз/DNS — они в полях карточки), ЖЦ, связи, дубликаты,
-   результаты действий и счётчики KPI из Overview убраны (счётчики — в плитках ovKpi);
-   вкладки «Связи» и «Дубликаты» остаются на своих табах.
-   Данные — только из модели и cardCtx (c). M12.16: антивирус, SIEM и сканер уязвимостей —
-   поля модели av / siem / scanner (true — обнаружен, false — не обнаружен, поля нет
-   в записи — «нет данных»); правка (o.edit) — переключатели dModalSwitch тех же полей
-   (состав — группа sec в DEVICE_FORM). «Последний ответ» агента — поле seen.
-   M12.19: версии СЗИ — аддитивные ключи записи edrVer / avVer / siemVer / scannerVer:
-   выводятся рядом со статусом («EDR · 7.2»), только если ключ есть в записи; полей в
-   DEVICE_FIELDS у них нет (DEVICE_SCHEMA_VERSION не менялся, dNorm сохраняет лишние ключи) */
+/* Правая колонка Overview (M12.10; M12.14a — чистый Overview): секция
+   «Данные по безопасности». M12.24: edit-ветка убрана — во view и edit рендерится
+   ОДИН дашборд: EDR + антивирус + SIEM + сканер уязвимостей, каждый с версией
+   (edrVer / avVer / siemVer / scannerVer). Точки редактирования av/siem/scanner —
+   переключатели вкладки формы «Сбор данных» (группа collect); здесь только просмотр.
+   «Сбор данных» (источники) — отдельная панель ovCollect (read-only ключ-значение). */
 function ovSide(a, c, o) {
     c = c || cardCtx(a);
-    const ed = !!(o && o.edit)
-      , sf = (DEVICE_FORM.filter(g => g.tab === 'ov' && g.k === 'sec')[0] || {
-            f: []
-        }).f.map(k => dField(k)).filter(f => f && dModalFieldOk(f, a))
-      , szV = v => a[v.k] === undefined || a[v.k] === null ? ovNd : a[v.k] ? chip(CH.ok, 'Обнаружен', 'check') + szVer(v.ver) : '<span class="dim">Не обнаружен</span>'
-      , szVer = v => a[v] ? ' <span class="dim">·</span> <span class="mono">' + H(a[v]) + '</span>' : ''
-      , szRows = sf.map(f => row(f.l, szV({
-            k: f.k,
-            ver: f.k + 'Ver'
-        })));
+    const szV = (k, vk) => a[k] === undefined || a[k] === null ? ovNd
+        : a[k] ? chip(CH.ok, 'Обнаружен', 'check') + (a[vk] ? ' <span class="dim">·</span> <span class="mono">' + H(a[vk]) + '</span>' : '')
+        : '<span class="dim">Не обнаружен</span>';
     return ovSec('sec', 'shield', 'Данные по безопасности', desc([
-        row('EDR', (a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')) + szVer('edrVer'))
-    ]) + (sf.length ? (ed ? '<div class="grid mgrid">' + sf.map(f => dModalSwitch(f, a)).join('') + '</div>'
-        : desc(szRows)) : ''))
+        row('EDR', (a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn')) + (a.edrVer ? ' <span class="dim">·</span> <span class="mono">' + H(a.edrVer) + '</span>' : '')),
+        row('Антивирус', szV('av', 'avVer')),
+        row('SIEM', szV('siem', 'siemVer')),
+        row('Сканер уязвимостей', szV('scanner', 'scannerVer'))
+    ]))
 }
 
 /* ===== Панель «Сбор данных» Overview (M12.21 — read-only дашборд ключ-значение) =====

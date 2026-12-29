@@ -848,3 +848,27 @@ table.fx {
                 }
             }
 
+/* Админка оценки риска (M12.24): .admin-page / .weight-row / .weight-slider */
+.admin-page {
+                max-width: 720px
+            }
+
+.weight-row {
+                display: grid;
+                grid-template-columns: 140px 1fr 88px;
+                gap: 12px;
+                align-items: center;
+                padding: 8px 0
+            }
+
+.weight-lbl {
+                font-size: 12.5px;
+                color: var(--label);
+                font-weight: 500
+            }
+
+.weight-slider {
+                width: 100%;
+                accent-color: var(--ind, #6366F1)
+            }
+

@@ -1561,6 +1561,18 @@ document.addEventListener('click', e => {
         main();
         toast('Параметры рандомизированы', '', 's');
         break;
+    case 'settings':
+        go('admin');
+        break;
+    case 'admin-save':
+        adminSave();
+        break;
+    case 'admin-reset':
+        adminReset();
+        break;
+    case 'admin-export':
+        adminExport();
+        break;
     case 'reset':
         S.modal = {
             t: 'reset'

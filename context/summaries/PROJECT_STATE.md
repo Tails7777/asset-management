@@ -463,12 +463,27 @@
     - `tools/smoke.js`: подписи «Средства безопасности»→«Данные по безопасности», перечень СЗИ 4 строки (без «Агент»), секция ovSide без «Агент»; тестов 102;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 102 ok, 0 FAIL`, `dom: ok`.
 
+43. **M12.24 — единый дашборд правой колонки, шкала риска 0-10, движок оценки риска + админка весов** (ветка `dev`):
+    - `js/schema/risk.js` (новый): `calcAssetRisk(a, c)` → `{score, v, a, e, c, ctrl, kev, band, override?}`; формула `Risk = clamp(0.45·V + 0.30·A + 0.15·E + 0.10·C, 0, 10) × M_ctrl`, KEV-пол `max(Risk, 6)`; факторы: V (насыщение CVE по CVSS+EPSS/KEV с затуханием), A (критичность + подтип + КЦД H), E (интернет + running + порты + зона DMZ/untrust), C (комплаенс по fail/находкам), M_ctrl (EDR/AV/SIEM/Сканер, min 0.55); `a.riskOverride != null` → ручной score; `getRiskWeights()` / `getRiskThresholds()` (localStorage `efros-am-ds21.riskWeights` / `.riskThresholds`, валидация, иначе дефолт + `console.warn`); `riskBand`;
+    - `js/constants.js`: `RISK_WEIGHTS_DEFAULT`, `RISK_THRESHOLDS_DEFAULT`, `RISK_LABELS`;
+    - `js/views/admin.js` (новый): `pAdmin()` (#/admin) — 4 слайдера весов (0.00–1.00) + сумма, 3 порога, кнопки «Сохранить»/«Сброс»/«Экспорт JSON»/«Импорт JSON»; `adminSave/adminReset/adminExport/adminImportText/adminImportFile`;
+    - `js/schema/device-schema.js`: `DEVICE_FORM.collect.f/ff` += `av/siem/scanner` (переключатели — вкладка формы «Сбор данных»); удалена ov-группа `sec`; `DEVICE_FIELDS` += `riskOverride` (`comp: 'num'`, `tab: null`); `DEVICE_SCHEMA_VERSION=1` не менялся;
+    - `js/schema/render.js`: убрана ветка `SX = G(['sec'])` в `dModalTabHTML('ov')`;
+    - `js/views/card-tabs.js`: `ovSide` — read-only дашборд «Данные по безопасности» (EDR/AV/SIEM/Сканер с версиями) одинаковый в view/edit (edit-ветка убрана); `cardCtx.kpi.risk = calcAssetRisk(...).score`; `ovKpi` «Оценка риска» — шкала 0-10, цвет `risk-<band>`, тултип «Факторы риска V/A/E/C/меры»;
+    - `js/views/assets.js`: `CNT.collect = COL_SRC.filter(s => colOk(a, s)).length`;
+    - `js/views/route.js`: `admin` в `RTP`; `js/views/shell.js`: страница `admin`, иконка `settings` в шапке; `js/views/events.js`: case `settings`/`admin-save`/`admin-reset`/`admin-export`;
+    - `js/data/seed.js`: `kev: true` у CVE-2022-0543 и CVE-2021-41773 (демо KEV);
+    - `css/views.css`: `.admin-page` / `.weight-row` / `.weight-slider`;
+    - `index.html`: `js/schema/risk.js` (после card-tabs.js), `js/views/admin.js` (после shell.js);
+    - `tools/smoke.js`: обновлены M12.16/M12.17 (ovSide read-only в edit, переключатели на табе collect), M12.21 (шкала 0-10); +14 тестов M12.24 (пустой→ok, srv-db-01>4, KEV, ctrl, override, кастомные веса/пороги, ovKpi-шкала/тултип, ovSide view=edit, pAdmin, hashParse, collect-форма, riskOverride, CNT.collect) — **тестов 116**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 116 ok, 0 FAIL`, `dom: ok`.
+
 
 
 
 ---
 
-## 5. Текущее промежуточное состояние после M12.21 (важно!)
+## 5. Текущее промежуточное состояние после M12.24 (важно!)
 - Каркас: `pAsset()` = шапка + `CNT` / `T` / `tab` + `tabs(T, tab)` + `cardTabs(T, tab, a, c)`;
   тела вкладок — в `js/views/card-tabs.js` (`cardCtx`, `ovTab … attrsTab`), счётчики — в `CNT` внутри `pAsset()`
   (единственное место расчёта).
@@ -485,14 +500,10 @@
   не выводятся — группа `legacy` из `DEVICE_FORM` снята),
   центр — «Системные настройки» (`sys` = `seen, host, hostnames, fqdns, domains, ips, macs, dns`) +
   «Технические параметры» (`tech` = `cpus, ramGb, hdds, diskGb`, M12.16),
-  право — `ovSide` (панель `sec` «Средства безопасности» — перечень EDR, Агент, Антивирус, SIEM,
-  Сканер уязвимостей; `av/siem/scanner` — поля модели, в просмотре «Обнаружен / Не обнаружен / нет
-  данных», в правке — переключатели `m-av` / `m-siem` / `m-scanner`; секция «Агент» снята в M12.18;
-  M12.19 — версии СЗИ из необязательных ключей записи `edrVer/avVer/siemVer/scannerVer`:
-  «EDR · 7.2») +
-  «Сбор данных» (`collect` — M12.19: только чтение, `ovCollect(a)`: «Активный сбор» + 5 источников
-  `COL_SRC` строкой «источник · доступность · дата последнего сбора», контролов нет — правка ушла
-  на вкладку «Сбор данных»).
+  право — `ovSide` — read-only дашборд «Данные по безопасности» (EDR + Антивирус + SIEM +
+  Сканер уязвимостей, с версиями `edrVer/avVer/siemVer/scannerVer`), одинаковый в view и edit (M12.24);
+  точки редактирования `av/siem/scanner` — переключатели на вкладке формы «Сбор данных» (группа `collect`);
+  «Сбор данных» (`collect`) — только чтение, `ovCollect(a)`.
   Класс `.ovb` и `.sect` в обзоре
   сняты (M12.15); «Данные по сети» и счётчики секции убраны в M12.14a; плитки KPI (`ovKpi`) из тела
   вкладки убраны в M12.14b — они рендерятся **над таб-баром** карточки (`<div class="ovk">`,
@@ -658,6 +669,10 @@
 
 ## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M13 (правило DS 4.10 для таблиц в карточке), затем M14 / M15
 **Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
+Сделано в M12.24 (см. §4 п. 43): единый read-only дашборд правой колонки («Данные по безопасности» +
+«Сбор данных») в view/edit, «Оценка риска» шкалой 0-10 с разбивкой факторов в тултипе, движок
+`calcAssetRisk` (`js/schema/risk.js`) + админка весов/порогов (`js/views/admin.js`, #/admin),
+`CNT.collect` = доступные источники, `av/siem/scanner` правятся на вкладке формы «Сбор данных»; тестов 116.
 Сделано в M12.19 (см. §4 п. 38): Overview по макету — 5 плиток KPI («Оценка риска», «Уязвимости»,
 «Аудит», «СЗИ», «Сбор данных»), версии СЗИ из необязательных ключей записи (`edrVer` …),
 `inheritCrit` — отдельное поле `info` (10 полей), `ovCollect` — только чтение (список источников),
@@ -777,6 +792,11 @@ python tools/verify.py
 ---
 
 ## 8. Тех-долг и риски
+- **Движок риска (M12.24) — тех-долг:** EPSS используется как порог-балл 0..1 из демо-данных, без
+  перцентильного рейтинга (полноценный EPSS-перцентиль — отдельная задача); каталог БДУ (банк данных
+  угроз) для KEV/эксплуатируемости не подключён — `w.kev` проставляется в `seed.js` вручную (демо).
+  Веса/пороги хранятся в отдельных ключах `efros-am-ds21.riskWeights` / `.riskThresholds` (конверт
+  `efros-am-ds21` не менялся); `riskOverride` — `comp: 'num'`, `tab: null` (в UI не выводится).
 - **Пробел blueprint (закрывается M15):** 14 полей секции `collect` (M1 перенёс их на `tab: 'cfg'`)
   сейчас не выводятся ни на одной вкладке — в `blueprint/common.md` (§9) отдельной микрозадачи на профиль сбора нет.
 - **`.al` в `cfgTab`** — M9: текст переписан под профиль сбора (портов и CVE не упоминает);
@@ -1062,11 +1082,11 @@ python tools/verify.py
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: M12.21 завершена — плитки KPI по прототипу `renderKpiTiles` (5 плиток:
-    «Оценка риска» числом без кругов, «Уязвимости» + круги, «Аудит соответствия» + круги,
-    «СЗИ» чипами без числа, «Сбор данных» с датой и чипами источников; `data-act="tab"`),
-    label'ы sentence case (`--txt2`), `.ovs-h` → `--txt`; тестов 102;
-    см. PROJECT_STATE §4 п. 41 (также п. 39 DS v2.3 и п. 40 label'ы), §5.
+    Контекст: M12.24 завершена — движок оценки риска (js/schema/risk.js, calcAssetRisk),
+    админка весов/порогов (js/views/admin.js, #/admin), «Оценка риска» шкалой 0-10 с разбивкой
+    в тултипе, единый read-only дашборд правой колонки (ovSide «Данные по безопасности» +
+    ovCollect «Сбор данных»), av/siem/scanner правятся на вкладке формы «Сбор данных»;
+    тестов 116; см. PROJECT_STATE §4 п. 43, §5, §8.
     Активный план — context/summaries/M_TASKS.md.
     Задача: M13 — правило в .clinerules (+ context/WORKFLOW.md, если нужно): таблицы ВНУТРИ
     карточки устройства — исключение из DS 4.10 (не требуют TL(cfg) + tlBar(cfg): тулбара,
@@ -1081,7 +1101,7 @@ python tools/verify.py
     НЕ читай: `context/summaries/blueprint/` целиком (для вкладки X — только `blueprint/common.md` + `blueprint/X.md`), js/**, css/**,
     Concept, roadmap, _legacy/*.
 
-    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 102 ok 0 FAIL, dom: ok).
+    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 116 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 
     После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §9).

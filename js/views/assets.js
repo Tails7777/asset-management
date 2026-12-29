@@ -482,7 +482,7 @@ function pAsset() {
         aud: c.fail.length,
         dup: c.dup.length,
         attrs: kvRows(a).length,
-        collect: (a.sources || []).length || 0
+        collect: COL_SRC.filter(s => colOk(a, s)).length
     };
     const T = DEVICE_TABS.filter(x => !x.sub || x.sub.indexOf(sub) > -1).map(x => CNT[x.k] != null ? Object.assign({}, x, {
         c: CNT[x.k]

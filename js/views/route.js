@@ -7,7 +7,7 @@
    hashApply() по hashchange/popstate (F5, «Назад»/«Вперёд»). Черновик формы (S.form)
    при смене маршрута сбрасывается: адрес всегда соответствует чистому состоянию. */
 
-const RTP = ['dash', 'bp-list', 'bp-detail', 'ok-list', 'ok-detail', 'is-list', 'is-detail', 'assets', 'networks', 'net-detail', 'netdevices', 'dev-detail', 'services', 'svc-detail', 'orgs', 'grps', 'collection', 'findings', 'tasks'];
+const RTP = ['dash', 'bp-list', 'bp-detail', 'ok-list', 'ok-detail', 'is-list', 'is-detail', 'assets', 'networks', 'net-detail', 'netdevices', 'dev-detail', 'services', 'svc-detail', 'orgs', 'grps', 'collection', 'findings', 'tasks', 'admin'];
 
 /* hash по текущему состоянию: страница устройства — #/device/... , список — #/devices */
 function hashOf() {

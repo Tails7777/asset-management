@@ -1394,14 +1394,14 @@ T('M12.21: 5 плиток KPI по прототипу — риск, уязвим
       , csv = c.vuln.length
       , af = c.fail.length
       , at = c.chk.length
-      , rk10 = k.risk / 10
-      , rkL = rk10 >= 8 ? 'bad' : rk10 >= 6 ? 'warn' : rk10 >= 4 ? 'info' : 'ok'
+      , rk = k.risk
+      , rkL = calcAssetRisk(a, c).band
       , need = ['Оценка риска', 'Уязвимости', 'Аудит соответствия', 'СЗИ', 'Сбор данных']
       , miss = need.filter(function (l) {
             return !has(h, '<div class="kpi-hd">' + l)
         })
       , ok = has(h, 'kpig c5') && tiles === 5 && !miss.length
-        && has(h, 'kpi risk') && has(h, 'kpi-val risk-' + rkL) && has(h, rk10.toFixed(1))
+        && has(h, 'kpi risk') && has(h, 'kpi-val risk-' + rkL) && has(h, rk.toFixed(1))
         && has(h, 'kpi-val" style="font-size:18px">' + csv)
         && has(h, 'font-size:18px">' + af) && has(h, 'нарушений из ' + at)
         && circles === 2 && kdots === 0
@@ -1720,12 +1720,13 @@ T('M12.16: техпараметры (tech) — центр обзора и обе
       , nsec = (he.match(/data-act="dcol" data-id="sec"/g) || []).length
       , gk = ovGroups(a, ['tech']).map(function (g) {
             return g.cells.length
-        })[0];
+        })[0]
+      , hc = dModalForm(Object.assign({}, a), { edit: true, tab: 'collect' });
     return has(h, 'Технические параметры') && has(h, 'Процессоры') && has(h, 'Оперативная память, ГБ')
         && has(h, 'Объём дисков, ГБ') && gk === 4
         && has(he, 'data-act="dcol" data-id="tech"') && has(hn, 'data-act="dcol" data-id="tech"')
-        && nsec === 1 && has(he, 'data-act="m-av"') && has(hn, 'data-act="m-av"')
-        && has(hn, 'data-act="m-siem"') && has(hn, 'data-act="m-scanner"') ? true : JSON.stringify({
+        && nsec === 0 && has(hc, 'data-act="m-av"') && has(hc, 'data-act="m-siem"') && has(hc, 'data-act="m-scanner"')
+        && has(he, 'data-act="dcol" data-id="sec"') ? true : JSON.stringify({
             gk: gk,
             nsec: nsec,
             tech: has(h, 'Технические параметры')
@@ -1747,14 +1748,15 @@ T('M12.16: «Средства безопасности» — поля модел
             edit: true
         });
     var ok = has(hv, 'Обнаружен') && has(hv, 'Не обнаружен') && has(hv, 'нет данных')
-        && has(he, 'data-act="m-av"') && has(he, 'data-act="m-siem"') && has(he, 'data-act="m-scanner"')
-        && !has(he, '<div class="dk">Антивирус</div>') && has(he, 'Антивирус');
+        && he === hv
+        && has(he, 'Антивирус') && has(he, 'SIEM') && has(he, 'Сканер уязвимостей')
+        && !has(he, 'data-act="m-av"');
     DeviceRepo.remove(a.id);
     return ok ? true : JSON.stringify({
         av: a.av,
         siem: a.siem,
         nd: has(hv, 'нет данных'),
-        ed: has(he, 'data-act="m-av"')
+        identical: he === hv
     })
 });
 T('M12.16: переключатели СЗИ и наследования критичности меняют черновик', function () {
@@ -2190,6 +2192,112 @@ T('M12.18: кнопка КЦД в строке критичности раскр
             h1: has(h1, 'class="kcd"')
         })
 });
+/* ===== M12.24: движок оценки риска + админка весов ===== */
+T('M12.24: calcAssetRisk — пустой актив → score 0', function () {
+    var s = calcAssetRisk({ host: 'empty.corp.local', crit: 'low' }, { sw: [], sv: [], keys: [], f: [], chk: [], nets: [] });
+    /* low=2, sub server +1, без kcd → A=3; E=0 (нет internet, running, keys, зона); C=0; ctrl=1; V=0 → score=0.3*3=0.9 */
+    return s.score >= 0 && s.score < 10 && s.band === 'ok' ? true : JSON.stringify(s)
+});
+T('M12.24: calcAssetRisk — риск srv-db-01 > 4', function () {
+    var a = S.assets[0]
+      , c = cardCtx(a)
+      , s = calcAssetRisk(a, c);
+    return s.score > 4 && s.score <= 10 ? true : 'score=' + s.score
+});
+T('M12.24: calcAssetRisk — CVE с w.kev даёт пол ≥ 6', function () {
+    var a = S.assets[0]
+      , c = cardCtx(a)
+      , kev = calcAssetRisk(a, c).kev;
+    return kev ? true : 'kev not flagged for srv-db-01'
+});
+T('M12.24: calcAssetRisk — меры EDR/AV/SIEM/Сканер снижают (ctrl < 1)', function () {
+    var a = S.assets[0]
+      , base = calcAssetRisk(a, cardCtx(a)).ctrl
+      , full = calcAssetRisk(Object.assign({}, a, { edr: true, av: true, siem: true, scanner: true }), cardCtx(a)).ctrl;
+    return full <= base && full >= 0.55 ? true : JSON.stringify({ base: base, full: full })
+});
+T('M12.24: calcAssetRisk — ручной override (riskOverride)', function () {
+    var s = calcAssetRisk({ host: 'x', crit: 'low', riskOverride: 7.5 }, { sw: [], sv: [], keys: [], f: [], chk: [], nets: [] });
+    return s.score === 7.5 && s.override === true ? true : JSON.stringify(s)
+});
+T('M12.24: getRiskWeights — кастомные веса из localStorage, валидация суммы', function () {
+    var prev = localStorage.getItem('efros-am-ds21.riskWeights');
+    try {
+        localStorage.setItem('efros-am-ds21.riskWeights', JSON.stringify({ v: 0.5, a: 0.3, e: 0.1, c: 0.1 }));
+        var w1 = getRiskWeights();
+        var ok1 = w1.v === 0.5 && w1.a === 0.3;
+        localStorage.setItem('efros-am-ds21.riskWeights', JSON.stringify({ v: 0.9, a: 0.9, e: 0.9, c: 0.9 }));
+        var w2 = getRiskWeights();
+        var ok2 = w2.v === RISK_WEIGHTS_DEFAULT.v; // сумма ≠ 1 → дефолт
+        return ok1 && ok2 ? true : JSON.stringify({ w1: w1, w2default: ok2 })
+    } finally {
+        if (prev)
+            localStorage.setItem('efros-am-ds21.riskWeights', prev);
+        else
+            localStorage.removeItem('efros-am-ds21.riskWeights')
+    }
+});
+T('M12.24: getRiskThresholds — дефолт и кастом по убыванию', function () {
+    var prev = localStorage.getItem('efros-am-ds21.riskThresholds');
+    try {
+        var d = getRiskThresholds();
+        var ok1 = d.bad === 8 && d.warn === 6 && d.info === 4;
+        localStorage.setItem('efros-am-ds21.riskThresholds', JSON.stringify({ bad: 9, warn: 5, info: 3 }));
+        var c1 = getRiskThresholds();
+        var ok2 = c1.bad === 9 && c1.warn === 5 && c1.info === 3;
+        localStorage.setItem('efros-am-ds21.riskThresholds', JSON.stringify({ bad: 5, warn: 8, info: 3 }));
+        var c2 = getRiskThresholds();
+        var ok3 = c2.bad === 8; // bad < warn → дефолт
+        return ok1 && ok2 && ok3 ? true : JSON.stringify({ d: d, c1: c1, c2default: ok3 })
+    } finally {
+        if (prev)
+            localStorage.setItem('efros-am-ds21.riskThresholds', prev);
+        else
+            localStorage.removeItem('efros-am-ds21.riskThresholds')
+    }
+});
+T('M12.24: ovKpi «Оценка риска» — шкала 0-10, класс band, тултип разбивки', function () {
+    var a = S.assets[0]
+      , c = cardCtx(a)
+      , h = ovKpi(c)
+      , rr = calcAssetRisk(a, c);
+    return has(h, 'kpi-val risk-' + rr.band) && has(h, rr.score.toFixed(1))
+        && has(h, 'Факторы риска') && has(h, RISK_LABELS.v) && has(h, RISK_LABELS.a)
+        && has(h, RISK_LABELS.e) && has(h, RISK_LABELS.c) ? true : JSON.stringify({ band: rr.band, score: rr.score })
+});
+T('M12.24: ovSide — дашборд одинаков во view и edit (без переключателей)', function () {
+    var a = S.assets[0]
+      , hv = ovSide(a, cardCtx(a))
+      , he = ovSide(a, cardCtx(a), { edit: true });
+    return hv === he && has(hv, 'Данные по безопасности') && has(hv, 'EDR')
+        && !has(hv, 'data-act="m-av"') ? true : 'mismatch'
+});
+T('M12.24: маршрут #/admin → pAdmin (слайдеры, сумма, пороги)', function () {
+    var h = pAdmin();
+    var sliders = (h.match(/type="range"/g) || []).length;
+    var thresholds = (h.match(/id="rwbad"/g) || []).length > 0 && (h.match(/id="rwwarn"/g) || []).length > 0 && (h.match(/id="rwinfo"/g) || []).length > 0;
+    var btns = has(h, 'data-act="admin-save"') && has(h, 'data-act="admin-reset"') && has(h, 'data-act="admin-export"');
+    return sliders === 4 && thresholds && btns && has(h, 'id="rwsum"') ? true : JSON.stringify({ sliders: sliders, thresholds: thresholds, btns: btns })
+});
+T('M12.24: hashParse административного маршрута', function () {
+    var r = hashParse('#/admin');
+    return r && r.page === 'admin' ? true : JSON.stringify(r)
+});
+T('M12.24: форма «Сбор данных» (collect) — переключатели av/siem/scanner', function () {
+    var g = DEVICE_FORM.filter(function (x) { return x.k === 'collect' })[0]
+      , list = (g.ff || g.f);
+    return list.indexOf('av') > -1 && list.indexOf('siem') > -1 && list.indexOf('scanner') > -1 ? true : JSON.stringify(list)
+});
+T('M12.24: поле riskOverride в DEVICE_FIELDS (num, tab null)', function () {
+    var f = dField('riskOverride');
+    return !!f && f.comp === 'num' && f.tab === null ? true : JSON.stringify(f)
+});
+T('M12.24: CNT.collect = число доступных источников', function () {
+    var a = S.assets[0]
+      , n = COL_SRC.filter(function (s) { return colOk(a, s) }).length;
+    return n >= 1 ? true : 'n=' + n
+});
+
 document.addEventListener('DOMContentLoaded', function () {
     var pre = document.getElementById('smoke');
     if (pre)

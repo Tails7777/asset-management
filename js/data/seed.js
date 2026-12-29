@@ -527,7 +527,8 @@
                     vd: 'Redis',
                     cve: 'CVE-2022-0543',
                     cvss: 10,
-                    epss: .83
+                    epss: .83,
+                    kev: true
                 }, {
                     id: 'w7',
                     a: 'a2',
@@ -545,7 +546,8 @@
                     vd: 'Apache',
                     cve: 'CVE-2021-41773',
                     cvss: 9.8,
-                    epss: .94
+                    epss: .94,
+                    kev: true
                 }, {
                     id: 'w9',
                     a: 'a3',

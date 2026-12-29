@@ -247,6 +247,19 @@ const PRIVL = {
         l: 'Администратор'
     }
 };
+/* Оценка риска (M12.24): веса факторов формулы Risk = clamp(0.45·V + 0.30·A + 0.15·E + 0.10·C, 0, 10) × M_ctrl.
+   Веса и пороги настраиваются в #/admin и хранятся в отдельных ключах localStorage
+   (efros-am-ds21.riskWeights / .riskThresholds); это дефолты, сам конверт efros-am-ds21 не меняется */
+const RISK_WEIGHTS_DEFAULT = {
+    v: 0.45, a: 0.30, e: 0.15, c: 0.10
+};
+const RISK_THRESHOLDS_DEFAULT = {
+    bad: 8, warn: 6, info: 4
+};
+const RISK_LABELS = {
+    v: 'Уязвимость', a: 'Критичность', e: 'Экспозиция', c: 'Комплаенс'
+};
+
 /* Протоколы подключения автоинвентаризации и порты по умолчанию */
 const CONNP = {
     ssh: {

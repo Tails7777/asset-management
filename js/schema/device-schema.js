@@ -202,16 +202,8 @@ const DEVICE_FORM = [{
     k: 'collect',
     l: 'Сбор данных',
     i: 'radar',
-    f: ['src', 'invAt', 'col', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'agent', 'cport', 'agentAt', 'wFrom', 'wTo', 'edr'],
-    ff: ['src', 'col', 'invAt', 'discoveredAt', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'agent', 'cport', 'agentAt', 'wFrom', 'wTo', 'edr']
-}, {
-    /* M12.16: источники СЗИ — правая колонка обзора; в просмотре и правке строки
-       секции строит ovSide (EDR, агент + av/siem/scanner), при создании — панель формы */
-    tab: 'ov',
-    k: 'sec',
-    l: 'Средства безопасности',
-    i: 'shield',
-    f: ['av', 'siem', 'scanner']
+    f: ['src', 'invAt', 'col', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'agent', 'cport', 'agentAt', 'wFrom', 'wTo', 'edr', 'av', 'siem', 'scanner'],
+    ff: ['src', 'col', 'invAt', 'discoveredAt', 'conn.p', 'conn.port', 'conn.acc', 'priv', 'agent', 'cport', 'agentAt', 'wFrom', 'wTo', 'edr', 'av', 'siem', 'scanner']
 }];
 
 
@@ -987,6 +979,17 @@ const DEVICE_FIELDS = [
         sys: true,
         ro: true,
         api: DEVICE_PROV.lastSeen
+    }, {
+        /* M12.24: ручной override оценки риска (0..10). tab: null / form: null — в UI
+           не выводится (правится движком calcAssetRisk); значение сохраняется dNorm как
+           лишний ключ записи, DEVICE_SCHEMA_VERSION не менялся */
+        k: 'riskOverride',
+        l: 'Ручная оценка риска',
+        sec: 'ident',
+        tab: null,
+        comp: 'num',
+        view: 'text',
+        api: 'riskOverride'
     }
 ];
 

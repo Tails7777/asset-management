@@ -469,7 +469,6 @@ function dModalTabHTML(tab, v, edit, cx) {
         const G = keys => DEVICE_FORM.filter(g => g.tab === 'ov' && keys.indexOf(g.k) > -1)
           , L = G(['info', 'os', 'rel'])
           , M = G(['sys', 'tech'])
-          , SX = G(['sec'])
           , ext = edit ? [] : dModalTabs(v).filter(t => t.k !== 'ov')
           , extra = ext.map(t => ({
                 l: t.l,
@@ -481,7 +480,7 @@ function dModalTabHTML(tab, v, edit, cx) {
           , c = edit ? (cx || cardCtx(v)) : null
           , gHTML = list => list.map(g => dModalGroupHTML(g, v, edit)).join('');
         return '<div class="mform' + (c ? ' c3' : '') + '"><div class="mform-c">' + gHTML(L) + '</div>'
-            + '<div class="mform-c">' + gHTML(M) + (c ? '' : gHTML(SX)) + '</div>'
+            + '<div class="mform-c">' + gHTML(M) + '</div>'
             + (c ? '<div class="mform-c">' + ovSide(v, c, {
                 edit: true
             }) + ovCollect(v) + '</div>' : '') + '</div>' + extra

@@ -101,7 +101,8 @@ function render() {
         grps: ['Группы устройств', 'Логические объединения устройств'],
         collection: ['Сбор данных', 'Задания инвентаризации'],
         findings: ['Нарушения', 'Эвристики и комплаенс'],
-        tasks: ['Задачи', 'Ремедиация и контроль']
+        tasks: ['Задачи', 'Ремедиация и контроль'],
+        admin: ['Администрирование', 'Веса и пороги оценки риска']
     };
     /* M12.1: заголовок каркаса для страницы устройства зависит от режима (правка/создание) */
     const t = S.page === 'asset-detail' && S.amode === 'new' ? ['Новое устройство', 'Создание записи реестра устройств'] : S.page === 'asset-detail' && S.amode === 'edit' ? ['Редактирование устройства', 'Схема полей, read-only по источнику данных'] : (T[S.page] || ['', '']);
@@ -127,6 +128,12 @@ function render() {
         act: 'export',
         i: 'dl',
         tip: 'Экспорт снимка JSON',
+        v: 'gh',
+        sz: 'sm'
+    }) + B({
+        act: 'settings',
+        i: 'gear',
+        tip: 'Администрирование',
         v: 'gh',
         sz: 'sm'
     }) + '</div></header><div class="body"><aside class="side' + (S.nav ? ' open' : '') + '"><div class="brand"><div class="mark">' + ic('shield', 16) + '</div><div><b>Efros AM</b><span>DS v2.1</span></div></div><nav class="nav" aria-label="Основная навигация">' + nav.map(n => n.g ? '<div class="ng">' + H(n.g) + '</div>' : '<div class="ni' + (S.page === n.k ? ' on' : '') + '" data-act="page" data-id="' + n.k + '" role="button" tabindex="0"><i>' + ic(n.i, 15) + '</i><span>' + H(n.l) + '</span>' + (n.b ? '<em>' + n.b + '</em>' : '') + '</div>').join('') + '</nav><div class="sf"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="dot"></span>SSoT · реестр устройств</div><div class="mono" style="font-size:11px">БП → ОКИИ → ИС → Устройство → Сеть</div></div></aside>' + (S.nav ? '<div class="scrim" data-act="nav" style="z-index:70"></div>' : '') + '<main class="main"><div class="page" id="page">' + page() + '</div></main></div></div>';
@@ -207,6 +214,8 @@ function page() {
         return pOrgs();
     case 'grps':
         return pGrps()
+    case 'admin':
+        return pAdmin()
     }
     return ''
 }
