@@ -494,6 +494,11 @@
     - `css/views.css`: `.collect-block/.collect-toolbar/.check-col/.collect-chk/.avail-*/.proto-grid/.proto-card(.off)/.proto-name/.proto-port/.proto-desc/.proto-mark/.sched-cell/.sched-none/.sched-edit/.modal-overlay/.modal(.conn-modal)/.modal-hd/.modal-body/.modal-footer/.conn-grid/.conn-fix/.conn-hint/.conn-row/.chk-in/.seg-row/.seg-btn(.on)` (+ медиа 760px); `.src-form` / `.collect-menu` удалены; только токены DS;
     - `tools/smoke.js`: 3 теста M12.25 переписаны (тулбар + 7 колонок + карточки протоколов; пустое состояние colspan=7; CRUD через модалки + чекбоксы + запуск), 2 теста заменены (модалка подключения + inline-расписание; форма источника/меню) и добавлены 2 новых (`colSchedText`; `CONN_PROTOCOLS` / `SCHED_TYPES` / `WEEKDAYS`) — **тестов 120**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 120 ok, 0 FAIL`, `dom: ok`.
+46. **M12.25 (правка UI) — поля модалки подключения тёмные, тулбар иконочный, кнопка запуска в строке** (ветка `dev`; hash — `git log -1 --format=%h`):
+    - `js/views/card-tabs.js`: `colConnField` — всем `input` добавлен `class="inp"` (`port` — `inp mono`) → тёмный фон `var(--input)` как у полей формы устройства; `colRow` — в блок действий добавлена кнопка запуска `collect-run` (`play`, `data-id = s.id`, `manual` → `dis`, `data-tip` «Запустить сбор: <label>»); `colTab` — кнопки тулбара переведены на иконочные `B()`: «Добавить источник» (`collect-add`, `plus`, `pri`) и «Запустить сбор» (`collect-run`, `play`, `gh`, `cnt` = число выбранных), вместо текстовых `.btn`;
+    - `css/views.css`: `.conn-grid .inp` / `.conn-row .inp` — `background: var(--input); color: var(--txt)`; новый блок `.modal-overlay .inp / select.inp / textarea.inp` и `.modal-overlay select.inp option` — тёмный фон полей и списка (браузерный белый не допускается); удалено неиспользуемое правило `.collect-toolbar .btn`;
+    - `tools/smoke.js`: тест вкладки collect обновлён (иконочные кнопки: `data-tip` вместо текста, `collect-run` в строке `data-id="ssh"`), тест модалки — проверка `class="inp"` у `data-conn-field="host"` / `port`; тестов 120;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 120 ok, 0 FAIL`, `dom: ok`.
 
 
 

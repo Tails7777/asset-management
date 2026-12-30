@@ -599,12 +599,6 @@ input[type=range]::-moz-range-thumb {
                 color: var(--label)
             }
 
-.collect-toolbar .btn {
-                display: inline-flex;
-                align-items: center;
-                gap: 6px
-            }
-
 .check-col {
                 width: 36px;
                 text-align: center
@@ -833,7 +827,23 @@ input[type=range]::-moz-range-thumb {
 
 .conn-grid .inp,
 .conn-row .inp {
-                width: 100%
+                width: 100%;
+                background: var(--input);
+                color: var(--txt)
+            }
+
+/* поля модалки подключения (M12.25): тёмный фон var(--input) как у полей формы
+   устройства — браузерный белый фон у input/select внутри .modal не допускается */
+.modal-overlay .inp,
+.modal-overlay select.inp,
+.modal-overlay textarea.inp {
+                background: var(--input);
+                color: var(--txt)
+            }
+
+.modal-overlay select.inp option {
+                background: var(--surface);
+                color: var(--txt)
             }
 
 .conn-fix {

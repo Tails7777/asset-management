@@ -551,6 +551,15 @@ function colRow(s, idx) {
       , chk = '<input type="checkbox" class="collect-chk" data-src-id="' + H(s.id) + '" data-act="collect-src" data-id="' + H(s.id) + '"' + ((S.selectedSources || {})[s.id] ? ' checked' : '') + ' aria-label="Выбрать источник: ' + H(s.label) + '">'
       , acts = '<div class="att-a">'
         + B({
+            act: 'collect-run',
+            id: s.id,
+            i: 'play',
+            tip: (s.src || s.id) === 'manual' ? 'Ручной ввод — сбор не выполняется' : 'Запустить сбор: ' + s.label,
+            v: 'gh',
+            sz: 'sm',
+            dis: (s.src || s.id) === 'manual'
+        })
+        + B({
             act: 'collect-edit',
             id: s.id,
             i: 'edit',
@@ -579,7 +588,7 @@ function colRow(s, idx) {
 /* Поля формы подключения (прототип renderConnModal): host/port/user/authType/... —
    значения в S.connModal.data через data-conn-field (js/views/events.js → conn-field) */
 function colConnField(f, d, protoDef) {
-    const i = (k, l, t, ph) => '<div class="field"><label>' + H(l) + '</label><input' + (t ? ' type="' + t + '"' : '') + ' data-conn-field="' + k + '" value="' + H(d[k] == null ? '' : d[k]) + '" placeholder="' + H(ph || '') + '" autocomplete="off"></div>'
+    const i = (k, l, t, ph) => '<div class="field"><label>' + H(l) + '</label><input class="inp' + (t === 'number' ? ' mono' : '') + '"' + (t ? ' type="' + t + '"' : '') + ' data-conn-field="' + k + '" value="' + H(d[k] == null ? '' : d[k]) + '" placeholder="' + H(ph || '') + '" autocomplete="off"></div>'
       , seg = (k, l, list, cur) => '<div class="field"><label>' + H(l) + '</label><div class="seg-row">'
         + list.map(o => '<button type="button" class="seg-btn' + (cur === o.v ? ' on' : '') + '" data-act="conn-field" data-id="' + k + '" data-val="' + H(o.v) + '">' + H(o.l) + '</button>').join('')
         + '</div></div>';
@@ -716,8 +725,21 @@ function colTab(c) {
       , nSel = srcs.filter(s => sel[s.id]).length
       , allSel = srcs.length > 0 && nSel === srcs.length
       , head = '<div class="collect-block"><div class="collect-toolbar">'
-        + '<button type="button" class="btn sm pri" data-act="collect-add" data-tip="Добавить источник" aria-label="Добавить источник">' + ic('plus', 15) + ' Добавить источник</button>'
-        + '<button type="button" class="btn sm" data-act="collect-run"' + (nSel ? ' data-val="' + nSel + '"' : '') + ' data-tip="Запустить сбор по выбранным" aria-label="Запустить сбор">' + ic('play', 15) + ' Запустить сбор' + (nSel ? ' (' + nSel + ')' : '') + '</button>'
+        + B({
+            act: 'collect-add',
+            i: 'plus',
+            tip: 'Добавить источник',
+            v: 'pri',
+            sz: 'sm'
+        })
+        + B({
+            act: 'collect-run',
+            i: 'play',
+            tip: nSel ? 'Запустить сбор по выбранным: ' + nSel : 'Запустить сбор по выбранным',
+            v: 'gh',
+            sz: 'sm',
+            cnt: nSel || null
+        })
         + '<span class="spacer"></span>'
         + '<span class="cnt mono">' + srcs.length + ' источн.</span>'
         + '</div>'

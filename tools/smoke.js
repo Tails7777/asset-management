@@ -1377,11 +1377,12 @@ T('M12.25: вкладка «Сбор данных» — тулбар, 7 коло
             return t.k === 'collect' && t.l === 'Сбор данных'
         });
     return tab && !miss.length && !ncol.length && has(h, 'class="collect-block"') && has(h, 'class="collect-toolbar"')
-        && has(h, 'data-act="collect-add"') && has(h, 'Добавить источник')
-        && has(h, 'data-act="collect-run"') && has(h, 'Запустить сбор')
+        && has(h, 'data-act="collect-add"') && has(h, 'data-tip="Добавить источник"')
+        && has(h, 'data-act="collect-run"') && has(h, 'data-tip="Запустить сбор по выбранным"')
         && has(h, 'data-act="collect-src-all"') && has(h, 'data-src-id="')
         && has(h, 'class="cnt mono"') && has(h, 'источн.')
         && has(h, 'data-act="collect-edit"') && has(h, 'data-act="collect-del"')
+        && has(h, 'data-act="collect-run" data-id="ssh"') && has(h, 'Запустить сбор: SSH')
         && has(h, 'class="avail-section"') && has(h, 'class="proto-grid"') && has(h, 'class="proto-card"')
         && has(h, 'data-act="proto-pick"') && has(h, 'порт 22')
         && has(h, 'Порт 22') === false && has(h, 'Нет источников') === false
@@ -2264,7 +2265,8 @@ T('M12.25: модалка подключения и inline-редактор ра
         && has(hm, 'class="seg-row"') && has(hm, 'class="seg-btn on"')
         && has(hm, 'data-conn-field="host"') && has(hm, 'data-conn-field="port"')
         && has(hm, 'data-conn-field="authType"') && has(hm, 'data-conn-field="password"')
-        && has(hm, 'data-conn-field="schedType"') && has(hm, 'data-conn-field="schedVal"');
+        && has(hm, 'data-conn-field="schedType"') && has(hm, 'data-conn-field="schedVal"')
+        && has(hm, 'class="inp" data-conn-field="host"') && has(hm, 'class="inp mono" data-conn-field="port"');
     /* mode edit: без сегментов протокола и без расписания */
     S.connModal = { mode: 'edit', sourceIndex: 0, sourceLabel: 'SSH', data: colConnDefault('ssh') };
     var he = colConnModal(S.connModal);
