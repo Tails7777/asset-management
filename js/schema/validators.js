@@ -18,6 +18,11 @@ const vRx = {
 const vIp4 = v => vRx.ipv4.test(v) && v.split('.').every(o => +o >= 0 && +o <= 255)
   , vIp6 = v => vRx.ipv6.test(v) && v.indexOf(':') > -1
   , vMac = v => vRx.mac.test(v);
+/* CIDR (M8.2): IPv4-адрес и префикс 0…32 — формат записи реестра сетей */
+const vCidr = v => {
+    const p = String(v == null ? '' : v).trim().split('/');
+    return p.length === 2 && vIp4(p[0]) && /^\d{1,2}$/.test(p[1]) && +p[1] <= 32
+};
 
 /* Чтение и запись значения поля устройства, в том числе вложенного (conn.p) */
 const dGet = (a, k) => String(k).indexOf('.') > 0 ? ((a || {})[String(k).split('.')[0]] || {})[String(k).split('.')[1]] : (a || {})[k];
@@ -29,16 +34,28 @@ function dSet(a, k, v) {
     } else
         a[k] = v
 }
-/* Пары «ключ — значение» атрибутов: объект со строковыми значениями */
+/* Атрибуты устройства: массив строк [{k, v, s}] — как мультизначные поля ([{v, s}]).
+   s — источник из ATTR_SRC (js/constants.js), неизвестный/отсутствующий → 'manual'.
+   Legacy-формат {k: v} читается как s: 'manual'. Пустое/некорректное значение → [].
+   Повтор ключа отбрасывается (первая строка приоритетнее) */
 function dKv(v) {
-    const out = {};
-    if (v && typeof v === 'object' && !Array.isArray(v))
-        Object.keys(v).forEach(k => {
-            const kk = String(k).trim();
-            if (kk)
-                out[kk] = String(v[k] == null ? '' : v[k])
-        }
-        );
+    const out = []
+      , seen = Object.create(null);
+    const put = (k, val, s) => {
+        const kk = String(k == null ? '' : k).trim();
+        if (!kk || seen[kk])
+            return;
+        seen[kk] = 1;
+        out.push({
+            k: kk,
+            v: String(val == null ? '' : val),
+            s: ATTR_SRC[s] ? s : 'manual'
+        })
+    };
+    if (Array.isArray(v))
+        v.forEach(x => x && typeof x === 'object' ? put(x.k, x.v, x.s) : put(x, '', 'manual'));
+    else if (v && typeof v === 'object')
+        Object.keys(v).forEach(k => put(k, v[k], 'manual'));
     return out
 }
 
@@ -48,6 +65,9 @@ function dNorm(a) {
     if (!a)
         return a;
     const host = String(a.host || '')
+      /* M12.16: исходные скаляры ОС — до значений по умолчанию (для переноса в список oses) */
+      , osRaw = a.os
+      , osnRaw = a.osn
       , def = {
         desc: '',
         org: '',
@@ -96,6 +116,11 @@ function dNorm(a) {
         a.discoveredAt = a.seen || now();
     a.groups = Array.isArray(a.groups) ? a.groups.slice() : [];
     a.tags = Array.isArray(a.tags) ? a.tags.slice() : [];
+    /* сети устройства (M8.1): канон — массив a.nets (мультихоум), «Сеть» (a.net) остаётся первичной.
+       Миграция: нет a.nets → [a.net]; оба есть → объединение без потерь и дублей;
+       элемент-объект {id} допускается и приводится к id (порядок: первичная сеть первой) */
+    const nsAll = (a.net ? [a.net] : []).concat(Array.isArray(a.nets) ? a.nets : []).map(x => typeof x === 'string' ? x : x && x.id ? x.id : '').filter(Boolean);
+    a.nets = nsAll.filter((x, i) => nsAll.indexOf(x) === i);
     a.attrs = dKv(a.attrs);
     a.kcd = Object.assign({
         cr: 'X',
@@ -122,11 +147,188 @@ function dNorm(a) {
     a.dns = mv(a.dns);
     if (!a.ip && a.ips.length)
         a.ip = a.ips[0].v;
+    /* FQDN и домены (M12.3): канон — списки [{v, s}], как ips/macs/dns.
+       Legacy-скаляры fqdn/domain переносятся в списки (источник — источник данных
+       записи, иначе «вручную»); сами скаляры — производные от первого значения */
+    const msrc = a.src && SRC[a.src] ? a.src : 'manual';
+    a.fqdns = mv(a.fqdns && a.fqdns.length ? a.fqdns : a.fqdn ? [{
+        v: a.fqdn,
+        s: msrc
+    }] : []);
+    a.domains = mv(a.domains && a.domains.length ? a.domains : a.domain ? [{
+        v: a.domain,
+        s: msrc
+    }] : []);
+    a.fqdn = a.fqdns.length ? a.fqdns[0].v : host;
+    a.domain = a.domains.length ? a.domains[0].v : '';
+    /* ОС узла (M12.16): канон — список [{v: {platform, version}, s}], как fqdns.
+       Legacy-скаляры os/osn переносятся в список (источник — источник данных записи);
+       сами скаляры — производные от первой строки */
+    const omv = x => {
+        const o = x && typeof x === 'object' && x.v && typeof x.v === 'object' ? x.v : {}
+          , p = String(o.platform == null ? '' : o.platform).trim()
+          , n = String(o.version == null ? '' : o.version).trim();
+        return {
+            v: {
+                platform: p,
+                version: n
+            },
+            s: x && x.s && SRC[x.s] ? x.s : 'manual'
+        }
+    }
+      , oLeg = osRaw || osnRaw ? [{
+            v: {
+                /* платформа — исходный скаляр, иначе значение по умолчанию поля os (def) */
+                platform: osRaw || a.os || '',
+                version: osnRaw || ''
+            },
+            s: msrc
+        }] : [];
+    a.oses = (Array.isArray(a.oses) && a.oses.length ? a.oses : oLeg).map(omv);
+    if (a.oses.length) {
+        a.os = a.oses[0].v.platform || a.os;
+        a.osn = a.oses[0].v.version || a.osn
+    }
+    /* Технические параметры (M12.24): процессоры [{v, ramGb, s}] и диски [{v, sizeGb, s}] —
+       составные значения; скаляры ramGb / diskGb — производные (сумма размеров). */
+    const tmv = (arr, sizeKey) => (Array.isArray(arr) ? arr : []).map(x => {
+        const o = x && typeof x === 'object' ? x : { v: x };
+        const sz = o[sizeKey];
+        return {
+            v: o.v != null ? o.v : '',
+            [sizeKey]: sz != null && sz !== '' ? sz : '',
+            s: o.s && SRC[o.s] ? o.s : 'manual'
+        }
+    });
+    a.cpus = tmv(a.cpus, 'ramGb');
+    a.hdds = tmv(a.hdds, 'sizeGb');
+    a.ramGb = a.cpus.reduce((s, x) => s + (Number(x.ramGb) || 0), 0) || '';
+    a.diskGb = a.hdds.reduce((s, x) => s + (Number(x.sizeGb) || 0), 0) || '';
     return a
 }
 /* Прежнее имя нормализации (используется в state.js и events.js) */
 function astNorm(a) {
     return dNorm(a)
+}
+
+/* ===== Read-only политика поля устройства (M11/M11.1) =====
+   Единый источник правды для формы, карточки, валидации и репозитория.
+   Источник значения поля: у списков [{v, s}] — по элементам, у одиночных — src записи.
+   Системные и производные (sys/ro) — только просмотр всегда; поля сбора (auto)
+   редактируемы, если пусты или источник «вручную», иначе — «Изменить вручную». */
+const DRO_SYS = 'Системное поле · только просмотр'
+  , DRO_AUTO = 'Заполнено автоматически: '
+  , isSysField = f => !!(f && (f.sys || f.ro))
+  , dRoBlank = v => v === undefined || v === null || v === '' || v === '—' || v === '–' || v === '-';
+function dModalSrcOf(f, v) {
+    const val = dGet(v || {}, f.k);
+    if (Array.isArray(val) && val.length && val.every(x => x && typeof x === 'object' && x.s !== undefined))
+        return val.every(x => x.s === 'manual') ? 'manual' : (val.filter(x => x.s !== 'manual')[0] || {}).s;
+    return (v || {}).src || 'manual'
+}
+/* Причина read-only рендера/правки поля: '' — поле редактируемо */
+function dRoReason(f, v, edit) {
+    if (!f)
+        return '';
+    if (f.sys || f.ro)
+        return DRO_SYS;
+    if (!edit || !f.auto || f.comp === 'switch' || f.comp === 'kcd' || f.comp === 'mv' || f.comp === 'kv')
+        return '';
+    const val = dGet(v || {}, f.k);
+    if (val === undefined || val === null || val === '' || (Array.isArray(val) && !val.length))
+        return '';
+    const s = dModalSrcOf(f, v);
+    if (!s || s === 'manual')
+        return '';
+    return DRO_AUTO + ((SRC[s] || {}).l || s)
+}
+/* Единый хелпер доступности поля для правки (форма, карточка, валидация, репозиторий) */
+function isEditableField(f, v, edit) {
+    return !dRoReason(f, v, edit)
+}
+/* Тултип read-only поля: для полей сбора — с подсказкой о ручной разблокировке */
+function dRoTip(f, v, edit) {
+    const why = dRoReason(f, v, edit);
+    return why && !isSysField(f) ? why + ' · Изменить вручную' : why
+}
+/* Нормализация значения для сравнения «изменилось ли»: пустые и прочерк — пусто */
+function dCmpVal(v) {
+    if (dRoBlank(v))
+        return '';
+    if (Array.isArray(v))
+        return JSON.stringify(v.map(x => x && typeof x === 'object' ? (x.v && typeof x.v === 'object' ? x.v : String(x.v == null ? '' : x.v)) : String(x)));
+    if (typeof v === 'object')
+        return JSON.stringify(v);
+    return String(v).trim()
+}
+function dSameVal(x, y) {
+    return dCmpVal(x) === dCmpVal(y)
+}
+/* Удаление ключа записи (в т.ч. вложенного conn.p) из копии */
+function dPathDrop(o, k) {
+    const p = String(k).split('.');
+    if (p.length < 2) {
+        delete o[k];
+        return
+    }
+    if (!o[p[0]] || typeof o[p[0]] !== 'object')
+        return;
+    const cp = Object.assign({}, o[p[0]]);
+    delete cp[p[1]];
+    o[p[0]] = cp
+}
+/* Гард записи read-only полей (M11.1): изменения системных и auto-полей относительно
+   текущей записи игнорируются (значение остаётся как в prev); по каждому — предупреждение
+   {k, lvl: 'w', ro: 1, msg}. Пустые значения и «—» изменением не считаются (в т.ч. очистка).
+   Ручной ввод в auto-поле (было пусто или источник «вручную») переводит src записи в 'manual'.
+   Возвращает {clean — запись без запрещённых изменений, warn — предупреждения} */
+function dRoGuard(prev, rec) {
+    const clean = Object.assign({}, rec)
+      , warn = []
+      , view = prev || {};
+    let manual = false;
+    if (!rec)
+        return {
+            clean: clean,
+            warn: warn
+        };
+    DEVICE_FIELDS.forEach(f => {
+        if (!f.comp || f.comp === 'kcd' || f.comp === 'kv')
+            return;
+        const p = String(f.k).split('.')
+          , has = p.length > 1 ? !!(rec[p[0]] && typeof rec[p[0]] === 'object' && p[1] in rec[p[0]]) : Object.prototype.hasOwnProperty.call(rec, f.k);
+        if (!has)
+            return;
+        const nv = dGet(rec, f.k)
+          , ov = dGet(view, f.k);
+        if (dSameVal(nv, ov))
+            return;
+        const why = dRoReason(f, view, true);
+        if (why) {
+            /* read-only: правка и очистка игнорируются; предупреждение — только по значению */
+            dPathDrop(clean, f.k);
+            if (!dRoBlank(nv))
+                warn.push({
+                    k: f.k,
+                    lvl: 'w',
+                    ro: 1,
+                    msg: f.l + ' — ' + why + ' · изменение проигнорировано'
+                });
+            return
+        }
+        /* ручной ввод в auto-поле — источник записи становится «вручную» */
+        if (f.auto && f.comp !== 'mv' && !dRoBlank(nv))
+            manual = true
+    }
+    );
+    /* источник «вручную» ставится, если вызывающий не передал иной src явно */
+    const rsrc = dGet(rec, 'src');
+    if (manual && (rsrc === undefined || rsrc === null || rsrc === '' || rsrc === view.src))
+        clean.src = 'manual';
+    return {
+        clean: clean,
+        warn: warn
+    }
 }
 
 /* Проверка одного значения поля по схеме: '' — значение корректно, иначе текст ошибки */
@@ -172,10 +374,24 @@ function dCheckField(k, v, rec) {
         return 'обязательное поле';
     return ''
 }
-/* Проверка значения мультизначного поля (IP / MAC / DNS) */
+/* Проверка значения мультизначного поля (IP / MAC / DNS / список ОС) */
 function dCheckMv(k, v) {
-    const f = dField(k)
-      , s = v == null ? '' : String(v).trim();
+    const f = dField(k);
+    /* M12.16: строка списка ОС — {platform, version}: платформа из справочника OS_LIST,
+       версия — свободный текст (может быть пустой) */
+    if (f && f.kind === 'os') {
+        const o = v && typeof v === 'object' ? v : {}
+          , p = String(o.platform == null ? '' : o.platform).trim()
+          , n = String(o.version == null ? '' : o.version).trim();
+        if (!p && !n)
+            return 'значение не заполнено';
+        if (!p)
+            return 'не указана платформа ОС';
+        if (!OS_LIST.some(x => x[0] === p))
+            return 'платформа отсутствует в справочнике: ' + OS_LIST.map(x => x[1]).join(', ');
+        return ''
+    }
+    const s = v == null ? '' : String(v).trim();
     if (!s)
         return 'значение не заполнено';
     if (!f || f.kind !== 'val')
@@ -184,7 +400,7 @@ function dCheckMv(k, v) {
         return vIp4(s) || vIp6(s) ? '' : 'ожидается IPv4 или IPv6';
     if (f.fmts === 'mac')
         return vMac(s) ? '' : 'формат AA:BB:CC:DD:EE:FF';
-    if (f.fmts === 'dns')
+    if (f.fmts === 'dns' || f.fmts === 'fqdn' || f.fmts === 'domain')
         return vRx.dns.test(s) ? '' : 'ожидается доменное имя';
     return ''
 }
@@ -215,7 +431,7 @@ function validateDevice(rec, o) {
             return;
         if (f.comp === 'mv') {
             const arr = Array.isArray(a[f.k]) ? a[f.k] : [];
-            if (f.kind === 'val')
+            if (f.kind === 'val' || f.kind === 'os')
                 arr.forEach((x, i) => {
                     const val = x && x.v != null ? x.v : typeof x === 'string' ? x : ''
                       , e = dCheckMv(f.k, val);
@@ -275,6 +491,9 @@ function validateDevice(rec, o) {
             lvl: 'w',
             msg: 'Подразделение «' + ouO.n + '» не входит в организацию «' + orgO.n + '»'
         });
+    /* M11.1: изменения read-only полей относительно текущей записи (o.prev) — предупреждения */
+    if (o.prev)
+        dRoGuard(o.prev, rec).warn.forEach(w => out.push(w));
     return out
 }
 

@@ -513,6 +513,20 @@ input[type=range]::-moz-range-thumb {
                 .sim {
                     position: static
                 }
+
+                /* вкладка attrs (M7.2): две колонки схлопываются в одну (группы над таблицей) */
+                .att {
+                    grid-template-columns: 1fr
+                }
+
+                .att-g {
+                    flex-direction: row;
+                    flex-wrap: wrap
+                }
+
+                .att-gb {
+                    width: auto
+                }
             }
 
 @media(max-width: 560px) {
@@ -524,3 +538,848 @@ input[type=range]::-moz-range-thumb {
                     grid-template-columns: 74px 1fr 40px
                 }
             }
+
+/* вкладка «Сбор данных» (M12.25, прототип renderCollectTab): заголовок панели —
+   название + счётчик источников, справа иконочные кнопки (добавить / запустить);
+   форма источника (src-form) и меню запуска сбора (collect-menu) — сетка на токенах DS */
+/* .sect-h (заголовок панели) оставлен для обратной совместимости вёрстки; вкладка
+   «Сбор данных» с M12.25 его не использует (тулбар .collect-toolbar) */
+.sect-h {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                margin: 14px 0 8px;
+                font-size: 11px;
+                letter-spacing: .02em;
+                text-transform: uppercase;
+                color: var(--label);
+                font-weight: 700
+            }
+
+.sect-h .sect-t {
+                flex: 0 1 auto
+            }
+
+.sect-h .sect-c {
+                font-size: 11px;
+                padding: 1px 6px;
+                border: 1px solid var(--line);
+                border-radius: 4px;
+                color: var(--txt2)
+            }
+
+.sect-h .sect-a {
+                display: flex;
+                gap: 4px;
+                margin-left: auto
+            }
+
+/* вкладка «Сбор данных» (M12.25, прототип renderCollectTab / renderConnModal /
+   renderProtoPicker / renderScheduleEditor): блок источников, тулбар, чекбоксы строк,
+   карточки протоколов, inline-расписание — только токены DS */
+.collect-block {
+                display: flex;
+                flex-direction: column;
+                gap: 10px
+            }
+
+.collect-toolbar {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 6px
+            }
+
+.collect-toolbar .spacer {
+                flex: 1 1 auto
+            }
+
+.collect-toolbar .cnt {
+                font-size: 11px;
+                color: var(--label)
+            }
+
+.check-col {
+                width: 36px;
+                text-align: center
+            }
+
+.collect-chk,
+.check-col input[type="checkbox"] {
+                cursor: pointer;
+                accent-color: var(--btn-hi)
+            }
+
+.avail-section {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                padding-top: 4px;
+                border-top: 1px solid var(--line)
+            }
+
+.avail-title {
+                font-size: 11px;
+                letter-spacing: .02em;
+                text-transform: uppercase;
+                color: var(--label);
+                font-weight: 700
+            }
+
+.avail-subtitle {
+                font-size: 11px;
+                color: var(--txt2)
+            }
+
+.avail-empty {
+                align-items: center;
+                color: var(--label);
+                font-size: 12px;
+                padding: 14px 0
+            }
+
+.proto-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+                gap: 8px
+            }
+
+.proto-card {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                padding: 10px 12px;
+                border: 1px solid var(--line);
+                border-radius: var(--r-card);
+                background: var(--surface);
+                cursor: pointer;
+                transition: border-color var(--dur),background var(--dur)
+            }
+
+.proto-card:hover,
+.proto-card:focus-visible {
+                border-color: var(--line2);
+                background: var(--surface2)
+            }
+
+.proto-card.off {
+                opacity: .5;
+                cursor: default
+            }
+
+.proto-name {
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--txt)
+            }
+
+.proto-port {
+                font-size: 11px;
+                font-family: var(--mono);
+                color: var(--label)
+            }
+
+.proto-desc {
+                font-size: 11px;
+                line-height: 1.45;
+                color: var(--txt2)
+            }
+
+.proto-mark {
+                position: absolute;
+                top: 6px;
+                right: 8px;
+                font-size: 11px;
+                color: var(--ch-ok)
+            }
+
+.sched-cell {
+                display: inline-block;
+                max-width: 100%;
+                padding: 2px 6px;
+                border: 1px dashed var(--line2);
+                border-radius: var(--r-chip);
+                font-size: 12px;
+                color: var(--txt);
+                cursor: pointer;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis
+            }
+
+.sched-cell:hover,
+.sched-cell:focus-visible {
+                border-color: var(--indigo);
+                color: var(--link-hi)
+            }
+
+.sched-none {
+                color: var(--label)
+            }
+
+/* Inline-редактор расписания: показывается отдельной строкой под таблицей
+   (tr.sched-row > td colspan) — поля широкие, время/тип читаются */
+.sched-row > td {
+                background: var(--surface);
+                padding: 8px 10px
+            }
+
+.sched-edit {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 8px;
+                min-width: 0
+            }
+
+.sched-edit .inp {
+                min-width: 0;
+                font-size: 12px
+            }
+
+.sched-edit .sched-type {
+                flex: 0 0 210px;
+                width: 210px
+            }
+
+.sched-edit .sched-val,
+.sched-edit .sched-day {
+                flex: 1 1 160px;
+                min-width: 150px;
+                width: auto
+            }
+
+.sched-edit .sched-day {
+                flex: 0 0 190px
+            }
+
+/* Модалка настройки подключения / выбора протокола (M12.25, прототип modal-*) */
+.modal-overlay {
+                position: fixed;
+                inset: 0;
+                z-index: 90;
+                display: grid;
+                place-items: center;
+                padding: 16px;
+                overflow: auto;
+                background: var(--scrim)
+            }
+
+.modal {
+                width: min(600px,100%);
+                max-height: 90vh;
+                display: flex;
+                flex-direction: column;
+                background: var(--overlay);
+                border: 1px solid var(--line2);
+                border-radius: var(--r-card);
+                box-shadow: var(--shadow)
+            }
+
+.modal.conn-modal {
+                width: min(660px,100%)
+            }
+
+.modal-hd {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                padding: 13px 16px;
+                border-bottom: 1px solid var(--line)
+            }
+
+.modal-hd .title {
+                flex: 1 1 auto;
+                font-size: 14px;
+                font-weight: 700;
+                color: var(--txt)
+            }
+
+.modal-body {
+                padding: 16px;
+                overflow-y: auto
+            }
+
+.modal-footer {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                padding: 12px 16px;
+                border-top: 1px solid var(--line)
+            }
+
+/* Кнопки подвала модалок вкладки «Сбор данных» (M12.25): «Сохранить» — синяя заливка
+   (.btn.pri), «Отмена» — только синий контур (.btn.out). Базового .btn в DS нет —
+   класс живёт только внутри .modal-footer (токены DS) */
+.modal-footer .btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                height: 28px;
+                padding: 0 12px;
+                font-size: 12px;
+                font-family: inherit;
+                color: var(--txt);
+                background: var(--surface2);
+                border: 1px solid var(--line2);
+                border-radius: var(--r-btn);
+                cursor: pointer;
+                white-space: nowrap;
+                transition: background var(--dur) ease-out,border-color var(--dur) ease-out,color var(--dur) ease-out
+            }
+
+.modal-footer .btn:hover {
+                background: var(--surface);
+                border-color: var(--line2)
+            }
+
+.modal-footer .btn.sm {
+                height: 26px;
+                padding: 0 10px;
+                font-size: 11px
+            }
+
+.modal-footer .btn.pri {
+                background: var(--btn);
+                border-color: transparent;
+                color: #fff
+            }
+
+.modal-footer .btn.pri:hover {
+                background: var(--btn-hi);
+                color: #fff
+            }
+
+.modal-footer .btn.out {
+                background: transparent;
+                border-color: var(--indigo);
+                color: var(--link-hi)
+            }
+
+.modal-footer .btn.out:hover {
+                background: var(--btn-soft);
+                color: var(--indigo-hi)
+            }
+
+.conn-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px 12px
+            }
+
+.conn-grid .field {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                min-width: 0
+            }
+
+.conn-grid .field.proto,
+.conn-grid .field:first-child {
+                grid-column: 1/-1
+            }
+
+.conn-grid label,
+.conn-row label {
+                font-size: 11px;
+                color: var(--label)
+            }
+
+.conn-grid .inp,
+.conn-row .inp {
+                width: 100%;
+                background: var(--input);
+                color: var(--txt)
+            }
+
+/* поля модалки подключения (M12.25): тёмный фон var(--input) как у полей формы
+   устройства — браузерный белый фон у input/select внутри .modal не допускается */
+.modal-overlay .inp,
+.modal-overlay select.inp,
+.modal-overlay textarea.inp {
+                background: var(--input);
+                color: var(--txt)
+            }
+
+.modal-overlay select.inp option {
+                background: var(--surface);
+                color: var(--txt)
+            }
+
+.conn-fix {
+                cursor: default
+            }
+
+/* Хост: select из IP устройства + поле «Другой адрес…» (M12.25) */
+.conn-host,
+.conn-host-in {
+                width: 100%
+            }
+
+.conn-host-in {
+                margin-top: 6px
+            }
+
+/* Поле во всю ширину сетки модалки (описание источника) */
+.conn-grid .field.conn-full {
+                grid-column: 1/-1
+            }
+
+.conn-hint {
+                margin-bottom: 10px;
+                font-size: 12px;
+                color: var(--txt2)
+            }
+
+.conn-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-top: 12px;
+                padding-top: 12px;
+                border-top: 1px solid var(--line)
+            }
+
+.conn-row .inp {
+                flex: 1 1 auto;
+                width: auto
+            }
+
+.conn-row .inp:first-of-type {
+                flex: 0 0 160px
+            }
+
+.chk-in {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+                color: var(--txt)
+            }
+
+.seg-row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px
+            }
+
+.seg-btn {
+                padding: 4px 9px;
+                font-size: 11px;
+                font-family: inherit;
+                color: var(--txt2);
+                background: transparent;
+                border: 1px solid var(--line2);
+                border-radius: var(--r-btn);
+                cursor: pointer;
+                transition: background var(--dur),border-color var(--dur),color var(--dur)
+            }
+
+.seg-btn:hover {
+                border-color: var(--indigo);
+                color: var(--txt)
+            }
+
+.seg-btn.on {
+                color: var(--txt);
+                background: var(--btn-soft);
+                border-color: var(--btn-hi)
+            }
+
+@media(max-width: 760px) {
+                .conn-grid {
+                    grid-template-columns: 1fr
+                }
+
+                .sched-edit {
+                    flex-wrap: wrap
+                }
+            }
+
+/* вкладка «Сети» (M8.2): панель кнопок реестра сетей над таблицей сетей устройства */
+.net-f {
+                display: flex;
+                justify-content: flex-end;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-bottom: 6px
+            }
+
+/* таблица вкладки «Сети» (M8.4): фиксированные ширины колонок — «Сеть» и «Сегмент» стоят
+   рядом, остаток ширины забирает колонка действий (кнопки прижаты вправо, .att-a) */
+table.fx {
+                table-layout: fixed
+            }
+
+/* Таблица вкладки «Сбор данных» (M12.25): 9 колонок с фиксированными ширинами; при узком
+   контейнере таблица НЕ сжимает колонки (порт/пользователь читаются), а скроллится .tw */
+table.fx.coltbl {
+                min-width: 1140px
+            }
+
+table.fx.coltbl thead th,
+table.fx.coltbl tbody td {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis
+            }
+
+table.fx.coltbl tbody td:nth-child(6) {
+                white-space: normal
+            }
+
+/* плитки KPI карточки актива (M9): сетка задаётся классом (c5 / c4 / c3 — число плиток),
+   значение — .kv размером плитки (моноширинный — .mono), пояснение — .kd;
+   цвета значений — CH (js/constants.js), новых токенов нет.
+   M12.14b: c5 — 5 плиток Overview (над таб-баром карточки и над формой правки — .ovk),
+   .krisk — «Оценка риска»: число во всю плитку (34px), .kdots / .kdot — круги-индикаторы
+   (уровни критичности, средства защиты) */
+.kpig {
+                margin-top: 12px
+            }
+
+.kpig.c5 {
+                grid-template-columns: repeat(5,minmax(0,1fr))
+            }
+
+.kpig.c4 {
+                grid-template-columns: repeat(4,minmax(0,1fr))
+            }
+
+.kpig.c3 {
+                grid-template-columns: repeat(3,minmax(0,1fr))
+            }
+
+.kpig .kv {
+                font-size: var(--font-kpi)
+            }
+
+.kpig .krisk .kv {
+                font-size: 22px
+            }
+
+.kdots {
+                display: flex;
+                gap: 5px;
+                margin-top: 8px
+            }
+
+.kdots .kdot {
+                display: block;
+                width: 8px;
+                height: 8px;
+                border-radius: 4px
+            }
+
+/* M12.19: состав плиток Overview по макету — «Аудит» и «СЗИ» с составным значением
+   («3 из 18», «4 / 5») — .k18 (18px), «Сбор данных» с датой и чипсами — .ksm (15px);
+   «из N» внутри значения — .kvs (мельче, приглушённо); ряд чипсов плитки — .kch
+   (перенос по строкам). Только токены DS, новых цветов нет */
+.kpig .k18 .kv {
+                font-size: var(--font-kpi)
+            }
+
+.kpig .ksm .kv {
+                font-size: 15px
+            }
+
+.kpig .kv .kvs {
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--txt2)
+            }
+
+.kpi .kch {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                margin-top: 8px
+            }
+
+/* полоса плиток KPI над таб-баром карточки / над формой правки (M12.14b) */
+.ovk {
+                margin-bottom: 12px
+            }
+
+@media(max-width: 900px) {
+                .kpig.c5,.kpig.c4,.kpig.c3 {
+                    grid-template-columns: repeat(2,minmax(0,1fr))
+                }
+            }
+
+@media(max-width: 560px) {
+                .kpig.c5,.kpig.c4,.kpig.c3 {
+                    grid-template-columns: 1fr
+                }
+            }
+
+/* модальное окно устройства (M10): сетка полей — .mgrid (2 колонки, на узких экранах 1),
+   полноширинные ячейки — .mg-full, отступы — .mg-top (12px) / .mg-label (4px).
+   Прежние инлайновые grid-template-columns / grid-column:1/-1 / margin-top из
+   dModalForm / dModalField / dModalSwitch / dModalGroups (js/schema/render.js) перенесены сюда;
+   значения и токены прежние, новых цветов нет */
+.mgrid {
+                grid-template-columns: 1fr 1fr
+            }
+
+.mg-full {
+                grid-column: 1/-1
+            }
+
+.mg-top {
+                margin-top: 12px
+            }
+
+.mg-label {
+                margin-top: 4px
+            }
+
+@media(max-width: 760px) {
+                .mgrid {
+                    grid-template-columns: 1fr
+                }
+            }
+
+/* Строка критичности в форме устройства (M12.17; M12.19 — переключатель .sw из строки
+   снят, наследование критичности — обычное поле сетки): критичность (селект) + КЦД
+   (компактные сегменты .kcd) — одна ячейка .mg-full .mg-crit; на узких экранах элементы
+   переносятся по строкам. Только токены DS, новых цветов нет */
+.mg-crit {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px
+            }
+
+.mg-crit > div:first-child {
+                flex: 1 1 140px;
+                min-width: 0
+            }
+
+.mg-crit .kcd {
+                flex: 0 1 auto;
+                min-width: 0
+            }
+
+/* M12.18: раскрытый конструктор КЦД (кнопка .ib в строке критичности) — своя строка
+   во всю ширину ячейки .mg-crit */
+.mg-kcd {
+                flex: 1 1 100%;
+                min-width: 0
+            }
+
+/* Большая карточка устройства (M10.1/M11): модалка .mdl.mlg и сплит формы .mform
+   (2 колонки: актив | системные настройки + сбор данных; на узких экранах 1).
+   .mo-ro — read-only поле формы: значение видно и копируется, подпись источника.
+   Только токены DS, новых цветов нет */
+.mdl.mlg {
+                width: min(1100px,100%)
+            }
+
+.mform {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+                align-items: start
+            }
+
+.mform-c {
+                display: grid;
+                gap: 12px;
+                min-width: 0
+            }
+
+.mform-g .sect {
+                margin: 0 0 8px
+            }
+
+.mo-ro {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-height: 32px;
+                padding: 6px 10px;
+                background: transparent;
+                border: 1px solid var(--line);
+                border-radius: var(--r-btn);
+                font-size: 13px;
+                cursor: default;
+                user-select: text
+            }
+
+/* Поля формы устройства — тёмный фон var(--input) как у обычных полей ввода;
+   списки значений (dModalList / dModalOsList / dModalTechList) наследуют тот же фон */
+.mform .inp,
+.mform select.inp,
+.mform textarea.inp {
+                background: var(--input)
+            }
+
+.mo-v {
+                flex: 1;
+                min-width: 0;
+                overflow-wrap: anywhere
+            }
+
+.mo-s {
+                font-size: 11px;
+                color: var(--txt2);
+                white-space: nowrap
+            }
+
+@media(max-width: 900px) {
+                .mform {
+                    grid-template-columns: 1fr
+                }
+            }
+
+/* Overview страницы устройства (M12.2; M12.15 — все секции обзора сворачиваемые):
+   3 колонки — актив + ОС | системные настройки | секции + сбор данных, адаптив 3 → 2 → 1.
+   Секции .ovs: заголовок-кнопка .ovs-h (aria-expanded; иконка chev повёрнута в свёрнутой
+   секции .off), тело .ovs-b. Третья колонка правки (.mform.c3) — те же .ovs.
+   Только токены DS, новых цветов нет */
+.ovg,.mform.c3 {
+                grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,.82fr)
+            }
+
+.ovg {
+                gap: var(--gap-col)
+            }
+
+.ovc {
+                display: grid;
+                gap: var(--gap-row);
+                align-content: start;
+                min-width: 0
+            }
+
+.ovs {
+                border: 1px solid var(--line);
+                border-radius: var(--r-card);
+                background: var(--surface)
+            }
+
+.ovs-h {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                width: 100%;
+                padding: 9px 11px;
+                border: 0;
+                border-radius: var(--r-card);
+                background: transparent;
+                color: var(--txt);
+                font-size: 12px;
+                font-weight: 600;
+                letter-spacing: .02em;
+                text-align: left;
+                cursor: pointer;
+                transition: background var(--dur) ease-out
+            }
+
+.ovs-h:hover {
+                background: var(--surface2)
+            }
+
+.ovs-h svg {
+                flex: none;
+                color: var(--txt2);
+                transition: transform var(--dur) ease-out
+            }
+
+.ovs.off .ovs-h svg {
+                transform: rotate(-90deg)
+            }
+
+.ovs-t {
+                flex: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+.ovs-c {
+                font-size: 11px;
+                font-weight: 600;
+                color: var(--txt2)
+            }
+
+.ovs-b {
+                padding: 9px 11px 11px;
+                border-top: 1px solid var(--line3)
+            }
+
+/* Список источников сбора в панели «Сбор данных» (M12.25): разделитель от сводки
+   «Активный сбор / SSH-хост / Активность» и плотные строки «источник — хост — статус» */
+.ovl {
+                margin-top: 8px;
+                padding-top: 8px;
+                border-top: 1px solid var(--line3);
+                display: flex;
+                flex-direction: column
+            }
+
+.ovl .dr {
+                border-bottom: 1px solid var(--line3)
+            }
+
+.ovl .dr:last-child {
+                border-bottom: none
+            }
+
+.ovl .dk {
+                width: 140px;
+                padding: 6px 8px 6px 0;
+                font-size: 11px;
+                color: var(--label);
+                font-weight: 700
+            }
+
+.ovl .dv {
+                padding: 6px 0;
+                font-size: 12px;
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 5px;
+                justify-content: flex-start
+            }
+
+@media(max-width: 1100px) {
+                .ovg,.mform.c3 {
+                    grid-template-columns: minmax(0,1fr) minmax(0,1fr)
+                }
+            }
+
+@media(max-width: 760px) {
+                .ovg,.mform.c3 {
+                    grid-template-columns: 1fr
+                }
+            }
+
+/* Админка оценки риска (M12.24): .admin-page / .weight-row / .weight-slider */
+.admin-page {
+                max-width: 720px
+            }
+
+.weight-row {
+                display: grid;
+                grid-template-columns: 140px 1fr 88px;
+                gap: 12px;
+                align-items: center;
+                padding: 8px 0
+            }
+
+.weight-lbl {
+                font-size: 12.5px;
+                color: var(--label);
+                font-weight: 500
+            }
+
+.weight-slider {
+                width: 100%;
+                accent-color: var(--ind, #6366F1)
+            }
+

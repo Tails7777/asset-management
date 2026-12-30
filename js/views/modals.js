@@ -1,8 +1,8 @@
 /* ===== Efros AM · views: модальные окна =====
    Каркас mw() и роутер модалок modal() по S.modal.t. */
 
-function mw(icon, col, title, body, okIcon, okTip, act, dgr) {
-    return '<div class="mdl" role="dialog" aria-modal="true"><div class="mdl-h"><span style="color:' + col + '">' + ic(icon, 16) + '</span><h3>' + H(title) + '</h3><div class="sp"></div>' + B({
+function mw(icon, col, title, body, okIcon, okTip, act, dgr, cls) {
+    return '<div class="mdl' + (cls ? ' ' + cls : '') + '" role="dialog" aria-modal="true"><div class="mdl-h"><span style="color:' + col + '">' + ic(icon, 16) + '</span><h3>' + H(title) + '</h3><div class="sp"></div>' + B({
         act: 'mclose',
         i: 'x',
         tip: 'Закрыть',
@@ -25,8 +25,6 @@ function modal() {
     const m = S.modal;
     if (!m)
         return '';
-    if (m.t === 'asset')
-        return mAsset(m);
     if (m.t === 'svc') {
         const s = m.id ? SV(m.id) : null
           , v = m.v || {};
@@ -46,6 +44,18 @@ function modal() {
         return mOrg(m);
     if (m.t === 'grp')
         return mGrp(m);
+    if (m.t === 'net')
+        return mNet(m);
+    if (m.t === 'netlink') {
+        const l = m.list || [];
+        return mw('link', C.ind, 'Привязать сеть из реестра', l.length ? '<div><label class="fl">Сеть реестра</label><select class="inp" data-f="id" style="width:100%">' + l.map(x => opt(x.id, x.n + ' · ' + x.cidr + ' · VLAN ' + x.vlan, (m.v || {}).id)).join('') + '</select></div>' + '<div class="al i">' + ic('link', 16) + '<div><b>Запись реестра не меняется</b>Привязка меняет только карточку устройства: сеть добавляется в набор сетей узла; первичная сеть не заменяется.</div></div>' : empty('Свободных сетей нет', 'Все сети реестра уже привязаны к устройству — создайте новую запись'), 'check', 'Привязать сеть', l.length ? 'net-link-ok' : 'mclose');
+    }
+    if (m.t === 'netdel')
+        return mw('trash', C.bad, 'Удалить сеть из реестра', '<div class="al d">' + ic('warn', 16) + '<div><b>Запись реестра сетей сессии</b>Сеть «' + H(m.n) + '» (' + H(m.cidr) + ') будет удалена из реестра до перезагрузки. Устройства эту сеть не используют; отмена действия недоступна.</div></div>', 'trash', 'Удалить из реестра', 'net-del-ok', true);
+    if (m.t === 'rounlock')
+        return mw('edit', C.warn, 'Изменить поле вручную', '<div class="al w">' + ic('warn', 16) + '<div><b>Поле «' + H(m.l || '') + '» — ' + H(m.why || '') + '</b>Подтвердите ручной ввод: источник данных устройства станет «Вручную», и поля сбора (имя узла, IP, ОС, агент) будут доступны для правки.</div></div>', 'edit', 'Изменить вручную', 'ro-unlock-ok');
+    if (m.t === 'life')
+        return mw('hist', C.info, m.title || 'Смена стадии жизненного цикла', '<div class="al i">' + ic('hist', 16) + '<div><b>Подтвердите смену стадии</b>' + H(m.text || '') + ' Стадия жизненного цикла видна в шапке карточки и учитывается при инвентаризации парка.</div></div>', 'check', 'Сменить статус', 'lc-ok');
     if (m.t === 'del')
         return mw('trash', C.bad, m.title, '<div class="al d">' + ic('warn', 16) + '<div><b>Подтвердите удаление</b>' + H(m.text) + ' Действие можно отменить в течение 9 секунд.</div></div>', 'trash', 'Удалить безвозвратно', 'del-ok', true);
     if (m.t === 'reset')
@@ -90,11 +100,26 @@ function modal() {
     return ''
 }
 
-/* Модальное окно устройства: состав, порядок и подписи полей — по схеме устройства
-   (DEVICE_FORM в js/schema/device-schema.js), контролы ввода — dModalForm
-   (js/schema/render.js). Значения полей собираются в S.modal.v по data-f. */
-function mAsset(m) {
-    const a = m.id ? A(m.id) : null
-      , v = m.v || {};
-    return mw('server', C.info, a ? 'Редактирование устройства' : 'Новое устройство', dModalForm(v), 'save', a ? 'Сохранить изменения' : 'Создать устройство', 'asset-save')
+/* Модальное окно записи реестра сетей (M8.2): создание и правка сети сессии.
+   Поля — data-f (собираются в S.modal.v): n — наименование, cidr — CIDR (уникальный
+   в реестре), vlan — 0…4094, seg — сегмент (SEGMENTS), z — зона (ZONES, «по сегменту»),
+   gw — шлюз (DEVS). Запись живёт только в сессии, localStorage не пишется.
+   Новая запись сразу привязывается к устройству карточки (js/views/events.js, net-save) */
+function mNet(m) {
+    const x = m.id ? NT(m.id) : null
+      , v = m.v || {}
+      , g = k => v[k] != null ? v[k] : x && x[k] != null ? x[k] : ''
+      , seg = segOf(g('seg'))
+      , z = zoneOf(g('z'))
+      , segL = seg ? seg.l : ''
+      , zId = z ? z.id : ''
+      , f = (k, l, ph) => '<div><label class="fl">' + l + '</label><input class="inp" data-f="' + k + '" style="width:100%" value="' + H(g(k)) + '" placeholder="' + ph + '" autocomplete="off"></div>';
+    return mw('net', C.ind, x ? 'Изменение сети в реестре' : 'Новая сеть в реестре', '<div class="grid" style="grid-template-columns:1fr 1fr">'
+        + f('n', 'Наименование', 'LAN · Office')
+        + f('cidr', 'CIDR', '10.10.30.0/24')
+        + f('vlan', 'VLAN (0–4094)', '30')
+        + '<div><label class="fl">Сегмент</label><select class="inp" data-f="seg" style="width:100%">' + Object.keys(SEGMENTS).map(k => opt(SEGMENTS[k].l, SEGMENTS[k].l, segL)).join('') + '</select></div>'
+        + '<div><label class="fl">Зона безопасности</label><select class="inp" data-f="z" style="width:100%">' + opt('', 'По сегменту', zId) + Object.keys(ZONES).map(k => opt(k, ZONES[k].l, zId)).join('') + '</select></div>'
+        + '<div><label class="fl">Шлюз / оборудование</label><select class="inp" data-f="gw" style="width:100%">' + opt('', 'Не указано', g('gw')) + DEVS.map(d => opt(d.id, d.n + ' · ' + d.role, g('gw'))).join('') + '</select></div>'
+        + '</div>' + '<div class="al w">' + ic('warn', 16) + '<div><b>Реестр сетей меняется только в сессии</b>CIDR должен быть уникальным; правка затрагивает все устройства, ссылающиеся на сеть' + (x ? ' (' + hOfNet(x.id).length + ')' : '') + '. После перезагрузки реестр вернётся к исходному.</div></div>', 'save', x ? 'Сохранить изменения' : 'Создать сеть', 'net-save')
 }

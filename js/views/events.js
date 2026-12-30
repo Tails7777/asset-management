@@ -9,6 +9,218 @@ function kcdOf(v, k) {
     const old = (v.kcd || {})[k];
     return KCDL[old] ? old : 'X'
 }
+/* Черновик формы устройства (M12.1): страница устройства (S.form, js/views/device-page.js)
+   или форма малого модального окна (S.modal.v) */
+function devDraft() {
+    return S.form && S.form.v ? S.form.v : (S.modal && S.modal.v ? S.modal.v : null)
+}
+
+/* ===== Мультизначные списки в форме устройства (M12.4) =====
+   Правка черновика (devDraft): группы — data-act="m-grp", теги и значения — здесь.
+   Список копируется при первом касании: черновик правки — поверхностная копия
+   записи реестра (devFormInit), мутировать массивы записи нельзя */
+function fmMvArr(v, k) {
+    let cur = v[k];
+    if (typeof cur === 'string')
+        cur = cur.split(',').map(x => x.trim()).filter(Boolean);
+    const arr = Array.isArray(cur) ? cur.map(x => x && typeof x === 'object' ? Object.assign({}, x, x.v && typeof x.v === 'object' ? {
+        v: Object.assign({}, x.v)
+    } : null) : x) : [];
+    v[k] = arr;
+    return arr
+}
+/* Фокус на поле значения строки i списка k формы (M12.16: у списка ОС сначала
+   селект платформы, затем поле версии) */
+function fmFocus(k, i) {
+    const x = document.querySelector('select[data-fm="' + k + '"][data-fi="' + i + '"]')
+      || document.querySelector('input[data-fm="' + k + '"][data-fi="' + i + '"]')
+      || document.querySelector('input[data-fm="' + k + '"]');
+    if (!x)
+        return;
+    x.focus();
+    try {
+        x.select()
+    } catch (e) {}
+}
+function fmMvAdd(k) {
+    const v = devDraft();
+    if (!v || !k)
+        return;
+    const arr = fmMvArr(v, k);
+    /* M12.16: строка списка ОС — составное значение {platform, version};
+       M12.24: строка процессора/диска — плоская {v, ramGb|sizeGb, s} */
+    arr.push(mvKind(k) === 'os' ? {
+        v: {
+            platform: '',
+            version: ''
+        },
+        s: 'manual'
+    } : mvKind(k) === 'cpu' ? {
+        v: '',
+        ramGb: '',
+        s: 'manual'
+    } : mvKind(k) === 'disk' ? {
+        v: '',
+        sizeGb: '',
+        s: 'manual'
+    } : {
+        v: '',
+        s: 'manual'
+    });
+    main();
+    fmFocus(k, arr.length - 1)
+}
+function fmMvDel(id) {
+    const v = devDraft()
+      , p = String(id).split(':')
+      , k = p[0]
+      , i = parseInt(p[1], 10) || 0;
+    if (!v || !k)
+        return;
+    const arr = fmMvArr(v, k);
+    if (i < 0 || i >= arr.length)
+        return;
+    arr.splice(i, 1);
+    mvSync(v, k);
+    main()
+}
+/* Значение строки списка (change по data-fm): формат — по схеме поля, скаляры
+   ip/fqdn/domain синхронизируются с первой строкой (mvSync, как в dNorm).
+   M12.16: составное значение (список ОС) — data-fmf = platform | version */
+function fmMvCommit(el) {
+    const v = devDraft()
+      , k = el.dataset.fm
+      , part = el.dataset.fmf || ''
+      , i = parseInt(el.dataset.fi, 10) || 0;
+    if (!v || !k)
+        return;
+    const arr = fmMvArr(v, k)
+      , cur = arr[i] || (part ? {
+            v: {
+                platform: '',
+                version: ''
+            },
+            s: 'manual'
+        } : {
+            v: '',
+            s: 'manual'
+        })
+      , val = String(el.value == null ? '' : el.value).trim();
+    if (mvLock(k, cur)) {
+        mvRoToast(k, cur);
+        el.value = part ? String((cur.v || {})[part] == null ? '' : (cur.v || {})[part]) : cur.v || '';
+        return
+    }
+    /* M12.24: строка процессора/диска — плоская {v, ramGb|sizeGb, s}; part пишется в cur */
+    if ((k === 'cpus' || k === 'hdds') && part) {
+        cur[part] = val;
+        cur.s = cur.s || 'manual';
+        arr[i] = cur;
+        mvSync(v, k);
+        main();
+        return
+    }
+    if (part) {
+        const old = cur.v && typeof cur.v === 'object' ? cur.v : {
+                platform: '',
+                version: ''
+            }
+          , nv = Object.assign({}, old);
+        nv[part] = val;
+        const err = mvCheck(k, nv);
+        if (err) {
+            toast('Некорректное значение', k.toUpperCase() + ' · ' + err, 'w');
+            el.value = String(old[part] == null ? '' : old[part]);
+            main();
+            return
+        }
+        cur.v = nv;
+        cur.s = cur.s || 'manual';
+        arr[i] = cur;
+        mvSync(v, k);
+        main();
+        return
+    }
+    if (val) {
+        const err = mvCheck(k, val);
+        if (err) {
+            toast('Некорректное значение', k.toUpperCase() + ' · ' + err, 'w');
+            el.value = cur.v || '';
+            return
+        }
+    }
+    cur.v = val;
+    arr[i] = cur;
+    mvSync(v, k);
+    main()
+}
+/* Источник значения строки списка (change по data-fms) */
+function fmMvSrc(el) {
+    const v = devDraft()
+      , k = el.dataset.fms
+      , i = parseInt(el.dataset.fi, 10) || 0;
+    if (!v || !k)
+        return;
+    const arr = fmMvArr(v, k);
+    if (!arr[i] || arr[i].s === el.value)
+        return;
+    arr[i].s = el.value;
+    main()
+}
+/* Выбор уровня КЦД в форме (data-act="fm-kcd"): требование:уровень → черновик
+   (kcdOf читает kcdcr/kcdir/kcdar) */
+function fmKcd(id) {
+    const v = devDraft()
+      , p = String(id).split(':');
+    if (!v || !KCDA.some(g => g.k === p[0]) || !KCDL[p[1]])
+        return;
+    v['kcd' + p[0]] = p[1];
+    main()
+}
+/* Новый тег из поля ввода формы/карточки (change по data-fmnew | data-msnew) */
+function fmMvTag(el) {
+    const v = devDraft()
+      , k = el.dataset.fmnew || el.dataset.msnew
+      , val = String(el.value == null ? '' : el.value).trim();
+    if (!v || !k || !val)
+        return;
+    const arr = fmMvArr(v, k);
+    if (arr.some(x => String(x).toLowerCase() === val.toLowerCase())) {
+        toast('Тег уже есть', val, 'w');
+        el.value = '';
+        return
+    }
+    arr.push(val);
+    main()
+}
+/* Переключатель значения мультиселект-списка формы (M12.13, change по чекбоксу
+   data-ms): groups — id групп справочника S.grps, tags — значения тегов. Правка
+   черновика S.form.v без перерисовки: список остаётся раскрытым, точечно
+   обновляются счётчик выбранных и чипсы под списком (js/views/ui.js: msel) */
+function fmMsToggle(el) {
+    const v = devDraft()
+      , k = el.dataset.ms
+      , val = String(el.value == null ? '' : el.value);
+    if (!v || !k || !val)
+        return;
+    const arr = (Array.isArray(v[k]) ? v[k] : []).slice()
+      , i = arr.indexOf(val);
+    if (el.checked) {
+        if (i < 0)
+            arr.push(val);
+    } else if (i > -1)
+        arr.splice(i, 1);
+    v[k] = arr;
+    const w = el.closest('.msel-w');
+    if (!w)
+        return;
+    const n = w.querySelector('.msel-n');
+    if (n)
+        n.textContent = String(arr.length);
+    const c = w.querySelector('.msel-v');
+    if (c)
+        c.innerHTML = msChips(k === 'groups' ? arr.map(x => GRP(x) ? GRP(x).n : x) : arr);
+}
 
 document.addEventListener('click', e => {
     if (S.rel && !e.target.closest('#rel') && !e.target.closest('.cntb'))
@@ -153,9 +365,66 @@ document.addEventListener('click', e => {
         S.tab = id;
         main();
         break;
+    case 'dcol':
+        /* M12.2/M12.15: сворачивание секций Overview (S.dcol — сессия, не в localStorage;
+           ключ — группа DEVICE_FORM или sec/agent; работает и в просмотре, и в правке:
+           черновик полей остаётся в S.form.v) */
+        S.dcol[id] = !S.dcol[id];
+        main();
+        break;
+    case 'mtab':
+        /* вкладка формы устройства (M10.1/M12.1): перерисовывается тело формы на странице,
+           черновик полей остаётся в S.form.v */
+        if (S.form) {
+            S.tab = id;
+            main()
+        }
+        break;
     case 'ed':
         edStart(id);
         break;
+    /* M11.1: намеренная разблокировка auto-поля — подтверждение и перевод источника в «Вручную» */
+    case 'ro-m':
+        roUnlock(id);
+        break;
+    case 'ro-unlock-ok':
+        {
+            const m = S.modal;
+            if (!m || m.t !== 'rounlock')
+                break;
+            if (m.draft) {
+                /* из формы устройства: возврат к форме на странице с источником «вручную»
+                   (M12.1: черновик остаётся в S.form.v, подтверждение — обычная модалка) */
+                S.form = {
+                    id: m.aid || null,
+                    isNew: !m.aid,
+                    v: Object.assign({}, m.draft, {
+                        src: 'manual'
+                    })
+                };
+                S.tab = m.mtab || S.tab || 'ov';
+                S.modal = null;
+                layers();
+                main();
+                toast('Поле доступно для правки', m.l + ' · источник данных устройства — «Вручную»', 's');
+                break
+            }
+            const a = A(m.aid);
+            S.modal = null;
+            if (!a) {
+                layers();
+                break
+            }
+            snap();
+            a.src = 'manual';
+            save();
+            main();
+            layers();
+            if (m.k)
+                edStart(m.k);
+            toast('Поле доступно для правки', m.l + ' · источник данных устройства — «Вручную»', 's');
+            break
+        }
     case 'ed-bool':
         edBool(id);
         break;
@@ -171,8 +440,21 @@ document.addEventListener('click', e => {
     case 'ed-mv-del':
         edMvDel(id);
         break;
-    case 'ed-kv':
-        edKvSel(id);
+    /* M12.4: списки, теги и КЦД формы устройства (черновик S.form.v) */
+    case 'fm-kcd':
+        fmKcd(id);
+        break;
+    /* M12.18: раскрытие/сворачивание конструктора КЦД в строке критичности (S.kcdOpen —
+       состояние сессии, по умолчанию свёрнут; в просмотре КЦД не выводится) */
+    case 'fm-kcd-tog':
+        S.kcdOpen = !S.kcdOpen;
+        main();
+        break;
+    case 'fm-mv-add':
+        fmMvAdd(id);
+        break;
+    case 'fm-mv-del':
+        fmMvDel(id);
         break;
     case 'ed-kv-add':
         edKvAdd();
@@ -180,6 +462,40 @@ document.addEventListener('click', e => {
     case 'ed-kv-del':
         edKvDel(id);
         break;
+    /* Вкладка attrs (M7.2): фильтр по источнику, инлайн-правка строки, копирование пары */
+    case 'atg':
+        {
+            S.atg = id === 'ALL' || ATTR_SRC[id] ? id : 'ALL';
+            if (!attrsRedraw())
+                main();
+            const gb = document.querySelector('#attG .att-gb.on');
+            if (gb)
+                gb.focus();
+            break
+        }
+    case 'at-ed':
+        {
+            const j = parseInt(id, 10);
+            S.ate = isNaN(j) ? null : S.ate === j ? null : j;
+            if (!attrsRedraw())
+                main();
+            else if (S.ate != null)
+                focusKv('k', S.ate);
+            break
+        }
+    case 'cp-kv':
+        {
+            const a = A(S.pid)
+              , r = a ? kvRows(a)[parseInt(id, 10)] : null;
+            if (r) {
+                /* v: 'k' — ключ, 'v' — значение, иначе (M7.3) — пара «key: value»
+                   (пустое значение → только «key») */
+                const txt = v === 'v' ? r.v : v === 'k' ? r.k : (r.v ? r.k + ': ' + r.v : r.k);
+                cp(txt);
+                toast('Скопировано', (v === 'v' ? 'Значение: ' : v === 'k' ? 'Ключ: ' : 'Атрибут: ') + txt, 's')
+            }
+            break
+        }
     case 'ft':
         S.ft = id;
         main();
@@ -315,47 +631,66 @@ document.addEventListener('click', e => {
         go('services');
         break;
     case 'new-asset':
-        {
-            /* стартовые значения полей формы — из схемы устройства (def в DEVICE_FIELDS) */
-            const v = {
-                edr: true
-            };
-            DEVICE_FIELDS.forEach(f => {
-                if (f.form && f.def !== undefined && v[f.form] === undefined)
-                    v[f.form] = f.def
-            });
-            S.modal = {
-                t: 'asset',
-                v: v
-            };
-            layers();
-            break
-        }
+        /* M12.1: создание — страница устройства (#/device/new); черновик формы
+           создаёт devFormInit (js/views/device-page.js) по def из DEVICE_FIELDS */
+        S.form = null;
+        go('asset-detail', null, 'new');
+        break;
     case 'edit-asset':
         {
+            /* M12.14a: правка — на месте (in-place): адрес остаётся #/device/<id>, шаг истории
+               не создаётся (hashSync(false)); режим — S.amode = 'edit', черновик — S.form */
             const a = A(id);
-            S.modal = {
-                t: 'asset',
-                id: id,
-                v: {
-                    ...a
-                }
+            if (!a)
+                break;
+            S.form = {
+                id: a.id,
+                isNew: false,
+                v: Object.assign({}, a)
             };
-            layers();
+            S.ed = null;
+            S.page = 'asset-detail';
+            S.pid = a.id;
+            S.amode = 'edit';
+            S.tab = 'ov';
+            S.gq = '';
+            S.nav = false;
+            S.res = false;
+            S.sel = [];
+            closeRel();
+            render();
+            hashSync(false);
             break
         }
+    case 'dclose':
+        devClose();
+        break;
     case 'm-edr':
-        S.modal.v.edr = S.modal.v.edr === false;
-        t.classList.toggle('on');
-        break;
     case 'm-app':
-        S.modal.v.app = !S.modal.v.app;
-        t.classList.toggle('on');
-        break;
+    case 'm-strategic':
+    case 'm-internet':
+    case 'm-av':
+    case 'm-siem':
+    case 'm-scanner':
+    case 'm-inheritCrit':
+        {
+            /* переключатели формы устройства (страница S.form или модалка S.modal): draft — devDraft().
+               M12.16: общий обработчик для булевых полей — ключ = act без префикса «m-»;
+               edr хранится в модели как «не false» (по умолчанию включён), остальные — как есть */
+            const dv = devDraft();
+            if (!dv)
+                break;
+            const k = act.slice(2);
+            dv[k] = k === 'edr' ? dv.edr === false : !dv[k];
+            t.classList.toggle('on');
+            break
+        }
     case 'm-grp':
         {
-            const v = S.modal.v
-              , arr = Array.isArray(v.groups) ? v.groups.slice() : []
+            const v = devDraft();
+            if (!v)
+                break;
+            const arr = Array.isArray(v.groups) ? v.groups.slice() : []
               , i = arr.indexOf(id);
             if (i > -1)
                 arr.splice(i, 1);
@@ -363,15 +698,67 @@ document.addEventListener('click', e => {
                 arr.push(id);
             v.groups = arr;
             t.classList.toggle('on');
+            t.setAttribute('aria-pressed', arr.indexOf(id) > -1 ? 'true' : 'false');
             break
         }
     case 'asset-save':
         {
-            const v = S.modal.v
-              , host = (v.host || '').trim()
-              , ip = (v.ip || '').trim()
+            /* M12.1: форма устройства — на странице (#/device/<id>/edit, #/device/new);
+               черновик полей — S.form.v, запись реестра — через DeviceRepo */
+            const f = S.form
+              , v = f && f.v ? f.v : null
+              , fid = f ? f.id : null;
+            if (!v)
+                break;
+            const host = (v.host || '').trim()
               , sub = SUBS[v.sub] ? v.sub : 'server'
-              , dev = sub === 'network_device' ? (v.dev || '') : '';
+              , dev = sub === 'network_device' ? (v.dev || '') : ''
+              /* M12.4: списки значений — источник правды; скаляры ip/fqdn/domain —
+                 производные от первых строк (как в dNorm). Пустые строки отбрасываются */
+              , ml = k => (Array.isArray(v[k]) ? v[k] : []).map(x => {
+                    const o = x && typeof x === 'object' ? x : {
+                        v: x
+                    };
+                    return {
+                        v: String(o.v == null ? '' : o.v).trim(),
+                        s: SRC[o.s] ? o.s : 'manual'
+                    }
+                }
+                ).filter(x => x.v)
+              /* M12.16: список ОС — строки {v: {platform, version}, s} */
+              , mlOs = k => (Array.isArray(v[k]) ? v[k] : []).map(x => {
+                    const o = x && typeof x === 'object' ? x : {}
+                      , t = o.v && typeof o.v === 'object' ? o.v : {};
+                    return {
+                        v: {
+                            platform: String(t.platform == null ? '' : t.platform).trim(),
+                            version: String(t.version == null ? '' : t.version).trim()
+                        },
+                        s: SRC[o.s] ? o.s : 'manual'
+                    }
+                }
+                ).filter(x => x.v.platform || x.v.version)
+              , ips = ml('ips')
+              , fqdns = ml('fqdns')
+              , domains = ml('domains')
+              , oses = mlOs('oses')
+              , osv = oses.length ? oses[0].v : null
+              /* M12.24: техпараметры — строка {v, ramGb|sizeGb, s}; скаляры — суммы */
+              , mlTech = (k, sizeKey) => (Array.isArray(v[k]) ? v[k] : []).map(x => {
+                    const o = x && typeof x === 'object' ? x : { v: x };
+                    return {
+                        v: String(o.v == null ? '' : o.v).trim(),
+                        [sizeKey]: String(o[sizeKey] == null ? '' : o[sizeKey]).trim(),
+                        s: SRC[o.s] ? o.s : 'manual'
+                    }
+                }
+                ).filter(x => x.v || x[sizeKey])
+              , cpus = mlTech('cpus', 'ramGb')
+              , hdds = mlTech('hdds', 'sizeGb')
+              , ramGbSum = cpus.reduce((s, x) => s + (Number(x.ramGb) || 0), 0)
+              , diskGbSum = hdds.reduce((s, x) => s + (Number(x.sizeGb) || 0), 0);
+            const ip = ips.length ? ips[0].v : String(v.ip == null ? '' : v.ip).trim()
+              , fqdn = fqdns.length ? fqdns[0].v : (String(v.fqdn || '').trim() || host);
             if (!host) {
                 toast('Заполните имя узла', '', 'w');
                 return
@@ -383,16 +770,41 @@ document.addEventListener('click', e => {
             const ou = ORG(v.ou)
               , connp = CONNP[v.connp] ? v.connp : (v.conn && CONNP[v.conn.p] ? v.conn.p : 'ssh')
               , cport = parseInt(v.connport != null ? v.connport : (v.conn ? v.conn.port : ''), 10)
+              , aport = parseInt(v.cport, 10)
               , rec = {
                 host: host,
                 ip: ip,
-                os: v.os || 'linux',
-                osn: v.osn || '—',
+                fqdn: fqdn,
+                domain: domains.length ? domains[0].v : (v.domain || ''),
+                fqdns: fqdns,
+                domains: domains,
+                ips: ips,
+                macs: ml('macs'),
+                dns: ml('dns'),
+                /* M12.16: список ОС — источник правды, скаляры os / osn — от первой строки */
+                oses: oses,
+                os: (osv && osv.platform) || v.os || 'linux',
+                osn: (osv && osv.version) || v.osn || '—',
+                hostnames: ml('hostnames'),
+                cpus: cpus,
+                ramGb: ramGbSum || '',
+                hdds: hdds,
+                diskGb: diskGbSum || '',
                 sub: sub,
                 dev: dev,
                 crit: v.crit || 'medium',
                 src: v.src || 'agent',
                 own: v.own || 'Не назначен',
+                hostOwn: v.hostOwn || '',
+                role: v.role || '',
+                desc: v.desc || '',
+                strategic: !!v.strategic,
+                internet: !!v.internet,
+                invno: v.invno || '',
+                loc: v.loc || '',
+                room: v.room || '',
+                contract: v.contract || '',
+                suppEnd: v.suppEnd || '',
                 org: ORG(v.org) ? v.org : '',
                 ou: ou ? ou.id : '',
                 unit: ou ? ou.n : (v.unit || '—'),
@@ -406,10 +818,12 @@ document.addEventListener('click', e => {
                 col: COLN(v.col) ? v.col : '',
                 account: v.account || '',
                 priv: PRIVL[v.priv] ? v.priv : '',
+                agent: v.agent || '',
+                cport: aport > 0 ? aport : '',
                 conn: {
                     p: connp,
                     port: cport > 0 ? cport : CONNP[connp].port,
-                    acc: v.conn && v.conn.acc ? v.conn.acc : (v.account || '')
+                    acc: v.account || (v.conn && v.conn.acc ? v.conn.acc : '')
                 },
                 wFrom: v.wFrom || '00:00',
                 wTo: v.wTo || '06:00',
@@ -418,11 +832,17 @@ document.addEventListener('click', e => {
                 ok: v.ok || 'ok1',
                 is: v.is || 'is1',
                 lifecycle: LIFE[v.lifecycle] ? v.lifecycle : 'active',
-                edr: v.edr !== false
+                edr: v.edr !== false,
+                /* M12.16: средства защиты и признак наследования критичности (switch):
+                   состояние «нет данных» сохраняется, пока переключатель не тронут */
+                av: typeof v.av === 'boolean' ? v.av : undefined,
+                siem: typeof v.siem === 'boolean' ? v.siem : undefined,
+                scanner: typeof v.scanner === 'boolean' ? v.scanner : undefined,
+                inheritCrit: typeof v.inheritCrit === 'boolean' ? v.inheritCrit : undefined
             };
             snap();
             /* сохранение через репозиторий устройств: нормализация по схеме + проверка */
-            const res = S.modal.id ? DeviceRepo.update(S.modal.id, rec) : DeviceRepo.create(rec);
+            const res = fid ? DeviceRepo.update(fid, rec) : DeviceRepo.create(rec);
             S.lastErrors = res.errors || [];
             if (!res.ok) {
                 const e0 = S.lastErrors.filter(e => e.lvl !== 'w')[0] || S.lastErrors[0] || {};
@@ -430,19 +850,59 @@ document.addEventListener('click', e => {
                 break
             }
             const warn = S.lastErrors.filter(e => e.lvl === 'w');
-            if (S.modal.id)
-                toast('Устройство обновлено', host, 's', true);
-            else {
-                S.pid = res.device.id;
-                S.page = 'asset-detail';
-                toast('Устройство создано', host, 's', true)
-            }
+            toast(fid ? 'Устройство обновлено' : 'Устройство создано', host, 's', true);
             if (warn.length)
-                toast('Замечание по связям', warn[0].msg, 'w');
+                toast(warn[0].ro ? 'Поле заполнено автоматически' : 'Замечание по связям', warn[0].msg, 'w');
             calc();
             save();
+            /* M12.1: после сохранения — карточка устройства (#/device/<id>), черновик сброшен */
+            S.form = null;
+            go('asset-detail', fid || res.device.id, 'view');
+            break
+        }
+    case 'lc-set':
+        {
+            /* M12.14b: смена стадии жизненного цикла из шапки карточки — подтверждение
+               в малой модалке (S.modal.t = 'life'), запись — DeviceRepo.update (case 'lc-ok') */
+            const a = A(S.pid)
+              , L = LIFE[id];
+            if (!a || !L || a.lifecycle === id)
+                break;
+            S.modal = {
+                t: 'life',
+                id: a.id,
+                lc: id,
+                title: 'Смена стадии жизненного цикла',
+                text: 'Устройство «' + a.host + '»: ' + (LIFE[a.lifecycle] || LIFE.active).l + ' → ' + L.l + '.'
+            };
+            layers();
+            break
+        }
+    case 'lc-ok':
+        {
+            const m = S.modal;
+            if (!m || m.t !== 'life')
+                break;
+            const a = A(m.id)
+              , L = LIFE[m.lc];
             S.modal = null;
-            render();
+            if (!a || !L) {
+                layers();
+                break
+            }
+            snap();
+            const res = DeviceRepo.update(a.id, {
+                lifecycle: m.lc
+            });
+            if (!res.ok) {
+                layers();
+                toast('Статус не изменён', ((res.errors || [])[0] || {}).msg || 'Проверьте значения полей', 'w');
+                break
+            }
+            save();
+            main();
+            layers();
+            toast('Статус изменён', a.host + ' · ' + L.l, 's');
             break
         }
     case 'del-asset':
@@ -685,6 +1145,180 @@ document.addEventListener('click', e => {
             render();
             break
         }
+    /* ===== Реестр сетей (M8.2): NETS меняется только в сессии (localStorage не пишется),
+       карточка устройства — через DeviceRepo.update; состав вкладки «Сети» — devNets(a) */
+    case 'net-add':
+        S.modal = {
+            t: 'net',
+            v: {
+                seg: 'Internal'
+            }
+        };
+        layers();
+        break;
+    case 'net-edit':
+        S.modal = {
+            t: 'net',
+            id: id
+        };
+        layers();
+        break;
+    case 'net-link':
+        {
+            const a = A(S.pid);
+            if (!a)
+                return;
+            S.modal = {
+                t: 'netlink',
+                list: NETS.filter(x => !devNets(a).some(y => y.id === x.id)),
+                v: {}
+            };
+            layers();
+            break
+        }
+    case 'net-save':
+        {
+            const m = S.modal;
+            if (!m || !m.v)
+                return;
+            const v = m.v
+              , nm = String(v.n || '').trim()
+              , cidr = String(v.cidr || '').trim()
+              , vlan = parseInt(v.vlan, 10)
+              , seg = segOf(v.seg)
+              , x = m.id ? NT(m.id) : null;
+            if (!nm || !cidr) {
+                toast('Заполните наименование и CIDR', '', 'w');
+                return
+            }
+            if (!vCidr(cidr)) {
+                toast('CIDR не сохранён', 'Ожидается адрес и префикс: 10.10.30.0/24', 'w');
+                return
+            }
+            if (NETS.some(y => y.cidr === cidr && (!x || y.id !== x.id))) {
+                toast('CIDR уже есть в реестре', 'Укажите другую подсеть — CIDR должен быть уникальным', 'w');
+                return
+            }
+            if (isNaN(vlan) || vlan < 0 || vlan > 4094) {
+                toast('VLAN не сохранён', 'Ожидается целое число 0…4094', 'w');
+                return
+            }
+            const rec = netNorm({
+                id: x ? x.id : uid('n'),
+                n: nm,
+                cidr: cidr,
+                vlan: vlan,
+                gw: v.gw || '',
+                seg: seg ? seg.l : String(v.seg || ''),
+                z: v.z || (seg ? seg.z : '')
+            });
+            if (x)
+                Object.assign(x, rec);
+            else
+                NETS.push(rec);
+            /* новая запись сразу привязывается к устройству карточки; при правке состав не меняем */
+            const a = !x && S.pid ? A(S.pid) : null;
+            if (a) {
+                const list = (Array.isArray(a.nets) && a.nets.length ? a.nets.slice() : (a.net ? [a.net] : []));
+                if (list.indexOf(rec.id) < 0)
+                    list.push(rec.id);
+                const r = DeviceRepo.update(a.id, {
+                    nets: list,
+                    net: a.net || rec.id
+                });
+                if (!r.ok)
+                    toast('Сеть создана, но не привязана', r.errors[0] ? r.errors[0].msg : '', 'w');
+            }
+            S.modal = null;
+            save();
+            render();
+            toast(x ? 'Сеть обновлена' : 'Сеть создана', nm + ' · изменения реестра действуют до перезагрузки', 's');
+            break
+        }
+    case 'net-link-ok':
+        {
+            const a = A(S.pid)
+              , nid = S.modal && S.modal.v ? S.modal.v.id : ''
+              , x = NT(nid);
+            if (!a || !x)
+                return;
+            const list = (Array.isArray(a.nets) && a.nets.length ? a.nets.slice() : (a.net ? [a.net] : []));
+            if (list.indexOf(nid) < 0)
+                list.push(nid);
+            snap();
+            const r = DeviceRepo.update(a.id, {
+                nets: list,
+                net: a.net || nid
+            });
+            S.modal = null;
+            if (!r.ok) {
+                render();
+                toast('Сеть не привязана', r.errors[0] ? r.errors[0].msg : '', 'w');
+                return
+            }
+            save();
+            render();
+            toast('Сеть привязана', x.n + ' · до перезагрузки', 's', true);
+            break
+        }
+    case 'nt-unlink':
+        {
+            const a = A(S.pid)
+              , x = NT(id);
+            if (!a || !x)
+                return;
+            const list = (Array.isArray(a.nets) && a.nets.length ? a.nets.slice() : (a.net ? [a.net] : [])).filter(y => y !== id);
+            if (a.net === id && !list.length) {
+                toast('Сеть не отвязана', 'Поле «Сеть» обязательное: сначала укажите другую сеть', 'w');
+                return
+            }
+            snap();
+            const r = DeviceRepo.update(a.id, {
+                nets: list,
+                net: a.net === id ? list[0] : a.net
+            });
+            if (!r.ok) {
+                toast('Сеть не отвязана', r.errors[0] ? r.errors[0].msg : '', 'w');
+                return
+            }
+            save();
+            render();
+            toast('Сеть отвязана от устройства', x.n + ' · запись реестра сохранена', 's', true);
+            break
+        }
+    case 'net-del':
+        {
+            const x = NT(id);
+            if (!x)
+                return;
+            const used = hOfNet(id).length;
+            if (used) {
+                toast('Сеть не удалена', 'Сеть указана у устройств (' + used + ') — сначала отвяжите её', 'w');
+                return
+            }
+            S.modal = {
+                t: 'netdel',
+                id: x.id,
+                n: x.n,
+                cidr: x.cidr
+            };
+            layers();
+            break
+        }
+    case 'net-del-ok':
+        {
+            const m = S.modal
+              , i = m ? NETS.findIndex(x => x.id === m.id) : -1;
+            S.modal = null;
+            if (i < 0) {
+                render();
+                return
+            }
+            const x = NETS.splice(i, 1)[0];
+            render();
+            toast('Сеть удалена из реестра', x.n + ' · изменения действуют до перезагрузки', 'd');
+            break
+        }
     case 'del-svc':
         {
             const s = SV(id);
@@ -915,6 +1549,321 @@ document.addEventListener('click', e => {
     case 'job-one':
         startJob(id);
         break;
+    /* ===== Вкладка «Сбор данных» карточки (M12.25, прототип renderCollectTab /
+       renderConnModal / renderProtoPicker / renderScheduleEditor):
+       источники сбора правятся только в сессии — S.collectSources (localStorage не пишется,
+       как NETS вкладки «Сети» M8.2); состав по умолчанию — из модели (colSourcesDefault);
+       чекбоксы — S.selectedSources, inline-расписание — S.editingSchedule,
+       модалка подключения — S.connModal, выбор протокола — S.protoPicker */
+    case 'collect-add':
+        /* «Добавить источник»: открыть модалку выбора протокола (protoPicker) */
+        S.connModal = null;
+        S.protoPicker = {};
+        S.editingSchedule = null;
+        layers();
+        break;
+    case 'proto-pick':
+        {
+            /* выбор протокола из карточки/protoPicker → модалка настройки подключения */
+            if (!CONN_PROTOCOLS[id])
+                break;
+            S.protoPicker = null;
+            const d1 = colConnDefault(id)
+              , a1 = A(S.pid);
+            /* предзаполнение: хост — первый IP устройства, описание — из COL_COLLECTS */
+            if (a1 && CONN_PROTOCOLS[id].fields.indexOf('host') > -1)
+                d1.host = (colIps(a1)[0] || '');
+            d1.desc = COL_COLLECTS[id] || '';
+            S.connModal = {
+                mode: 'add',
+                sourceIndex: -1,
+                sourceLabel: CONN_PROTOCOLS[id].label,
+                data: d1
+            };
+            layers();
+            break
+        }
+    case 'proto-cancel':
+        S.protoPicker = null;
+        layers();
+        break;
+    case 'collect-edit':
+        {
+            /* «Настройка подключения» строки таблицы: модалка mode 'edit' */
+            const a = A(S.pid)
+              , list = a ? colSources(a, cardCtx(a)) : []
+              , idx = list.findIndex(x => x.id === id)
+              , s = idx > -1 ? list[idx] : null;
+            if (!s)
+                break;
+            const proto = s.src || s.id;
+            S.editingSchedule = null;
+            S.protoPicker = null;
+            /* SNMPv3 объединён с SNMP (M12.25): старая запись snmpv3 → протокол snmp + версия v3 */
+            const key = proto === 'snmpv3' ? 'snmp' : (CONN_PROTOCOLS[proto] ? proto : 'collector')
+              , base = colConnDefault(key)
+              , d0 = Object.assign(base, s.conn || {});
+            if (!String(d0.desc || '').trim())
+                d0.desc = String(s.collects || '').trim();
+            /* расписание строки → в модалку (M12.25: расписание правится только в модалке) */
+            if (s.schedule && s.schedule.type)
+                d0.schedule = Object.assign({}, s.schedule);
+            if (proto === 'snmpv3')
+                d0.snmpVer = 'v3';
+            S.connModal = {
+                mode: 'edit',
+                sourceIndex: idx,
+                sourceLabel: s.label,
+                data: d0
+            };
+            layers();
+            break
+        }
+    case 'conn-field':
+        {
+            /* выбор сегмента/чекбокса в модалке подключения: data-id — поле (protocol /
+               authType / authProto / privProto / useSSL / schedType), data-val — значение */
+            const m = S.connModal;
+            if (!m)
+                break;
+            const f = id || ''
+              , d = m.data || (m.data = {});
+            if (f === 'protocol') {
+                const nd = colConnDefault(v);
+                m.data = Object.assign(nd, d.schedule ? {
+                    schedule: d.schedule
+                } : {})
+            } else if (f === 'hostSel') {
+                /* выбор хоста из IP устройства (M12.25): '__other__' → своё значение */
+                if (v === '__other__')
+                    d.hostSel = '__other__';
+                else {
+                    d.hostSel = '';
+                    d.host = String(v || '')
+                }
+            } else if (f === 'schedType') {
+                d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
+                    type: v || 'none'
+                })
+            } else if (f === 'useSSL')
+                d.useSSL = !d.useSSL;
+            else if (v != null)
+                d[f] = v;
+            layers();
+            break
+        }
+    case 'conn-cancel':
+        S.connModal = null;
+        layers();
+        break;
+    case 'conn-save':
+        {
+            /* сохранение подключения: mode 'add' — новый источник в сессии (S.collectSources),
+               mode 'edit' — обновление источника; валидация: host обязателен (кроме collector) */
+            const a = A(S.pid)
+              , m = S.connModal;
+            if (!a || !m)
+                break;
+            const d = m.data || {}
+              , proto = CONN_PROTOCOLS[d.protocol] ? d.protocol : 'ssh'
+              , pd = CONN_PROTOCOLS[proto]
+              , nm = pd.label
+              , host = String(d.host || '').trim();
+            if (proto !== 'collector' && !host) {
+                toast('Укажите хост', 'Поле «Хост» обязательно для протокола ' + nm, 'w');
+                break
+            }
+            /* введённый вручную хост попадает в список IP устройства (a.ips / a.ip) —
+               чтобы был доступен в выпадающем списке других источников (M12.25) */
+            if (host && colIps(a).indexOf(host) < 0) {
+                const ips = (Array.isArray(a.ips) ? a.ips.slice() : []);
+                ips.push({
+                    v: host,
+                    s: 'manual'
+                });
+                DeviceRepo.update(a.id, {
+                    ips: ips,
+                    ip: String(a.ip || '').trim() ? a.ip : host
+                });
+                save()
+            }
+            const sched = d.schedule && d.schedule.type && d.schedule.type !== 'none' ? Object.assign({}, d.schedule) : colSchedDef()
+              , list = colSources(a, cardCtx(a)).slice()
+              , desc = String(d.desc || '').trim() || COL_COLLECTS[proto] || '—';
+            if (m.mode === 'add') {
+                list.push({
+                    id: uid('src'),
+                    src: proto,
+                    label: nm,
+                    collects: desc,
+                    lastInv: '',
+                    status: 'ok',
+                    schedule: sched,
+                    conn: Object.assign({}, d, {
+                        protocol: proto,
+                        schedule: sched
+                    }),
+                    count: 0
+                });
+                S.connModal = null;
+                S.protoPicker = null;
+                S.collectSources = list;
+                layers();
+                main();
+                toast('Источник добавлен', nm + (host ? ' · ' + host : ''), 's');
+                break
+            }
+            const old = list[m.sourceIndex];
+            if (!old)
+                break;
+            list.splice(m.sourceIndex, 1, Object.assign({}, old, {
+                collects: desc,
+                schedule: sched,
+                conn: Object.assign({}, d, {
+                    protocol: proto,
+                    schedule: sched
+                })
+            }));
+            S.collectSources = list;
+            S.connModal = null;
+            layers();
+            main();
+            toast('Подключение сохранено', old.label, 's');
+            break
+        }
+    case 'collect-del':
+        {
+            const a = A(S.pid);
+            if (!a)
+                break;
+            const list = colSources(a, cardCtx(a))
+              , s = list.find(x => x.id === id);
+            if (!s)
+                break;
+            const pos = list.indexOf(s);
+            S.collectSources = list.filter(x => x.id !== id);
+            if (S.editingSchedule) {
+                const es = S.editingSchedule;
+                if (+es.sourceIndex === pos)
+                    S.editingSchedule = null;
+                else if (+es.sourceIndex > pos)
+                    S.editingSchedule = {
+                        sourceIndex: +es.sourceIndex - 1
+                    }
+            }
+            if ((S.selectedSources || {})[id]) {
+                const m = Object.assign({}, S.selectedSources);
+                delete m[id];
+                S.selectedSources = m
+            }
+            main();
+            toast('Источник удалён', s.label, 's');
+            break
+        }
+    case 'collect-src':
+        {
+            /* чекбокс строки таблицы (data-src-id → id): S.selectedSources */
+            const on = !(v === '0' || v === 'false')
+              , m = Object.assign({}, S.selectedSources || {});
+            if (on)
+                m[id] = true;
+            else
+                delete m[id];
+            S.selectedSources = m;
+            main();
+            break
+        }
+    case 'collect-src-all':
+        {
+            /* чекбокс «Выбрать все» в заголовке таблицы источников */
+            const a = A(S.pid)
+              , list = a ? colSources(a, cardCtx(a)) : []
+              , cur = S.selectedSources || {}
+              , on = !list.length || list.some(s => !cur[s.id])
+              , m = {};
+            if (on)
+                list.forEach(s => {
+                    m[s.id] = true
+                }
+                );
+            S.selectedSources = m;
+            main();
+            break
+        }
+    case 'sched-edit':
+        /* клик по ячейке расписания: inline-редактор S.editingSchedule = {sourceIndex} */
+        S.editingSchedule = {
+            sourceIndex: parseInt(id, 10) || 0
+        };
+        main();
+        break;
+    case 'sched-cancel':
+        S.editingSchedule = null;
+        main();
+        break;
+    case 'sched-save':
+        {
+            /* сохранение расписания строки: select типа (data-sched-type) + значение
+               (data-sched-val) + день недели (data-sched-day) из DOM */
+            const a = A(S.pid)
+              , idx = parseInt(id, 10) || 0
+              , list = a ? colSources(a, cardCtx(a)).slice() : []
+              , s = list[idx];
+            if (!s)
+                break;
+            const ty = document.querySelector('[data-sched-type="' + idx + '"]')
+              , vl = document.querySelector('[data-sched-val="' + idx + '"]')
+              , dy = document.querySelector('[data-sched-day="' + idx + '"]')
+              , type = ty ? ty.value : 'none';
+            let sched = {
+                type: type,
+                value: vl ? vl.value : '',
+                day: dy ? dy.value : '0'
+            };
+            if (type === 'none')
+                sched = {
+                    type: 'none'
+                };
+            if ((type === 'every' || type === 'daily' || type === 'weekly') && !String(sched.value || '').trim())
+                sched.value = type === 'every' ? '15' : '02:00';
+            list[idx] = Object.assign({}, s, {
+                schedule: sched
+            });
+            S.collectSources = list;
+            S.editingSchedule = null;
+            main();
+            toast('Расписание сохранено', s.label + ': ' + (colSchedText(sched) || 'не задано'), 's');
+            break
+        }
+    case 'collect-run':
+        {
+            /* M12.14b: запуск сбора по источникам вкладки «Сбор данных» — задание с выбранным
+               транспортом (SRC); без prompt/confirm; ручной ввод не собирается.
+               M12.25: id задан (кнопка строки) → этот источник; id не задан → отмеченные
+               чекбоксами источники (S.selectedSources) */
+            const a = A(S.pid)
+              , src = id || '';
+            if (!a)
+                break;
+            if (!src) {
+                const sel = S.selectedSources || {}
+                  , list = colSources(a, cardCtx(a)).filter(s => sel[s.id] && (s.src || s.id) !== 'manual');
+                if (!list.length) {
+                    toast('Нет активных источников', 'Отметьте источники для запуска', 'w');
+                    break
+                }
+                list.forEach(s => startJob(a.id, s.src || s.id));
+                main();
+                toast('Сбор запущен', list.map(s => s.label).join(', ') + ' · ' + a.host, 's');
+                break
+            }
+            const x = SRC[src];
+            if (!x || src === 'manual')
+                break;
+            startJob(a.id, src);
+            toast('Сбор запущен', x.l + ' · ' + a.host, 's');
+            break
+        }
     case 'sim-sw':
         S.sim[id] = !S.sim[id];
         main();
@@ -945,6 +1894,18 @@ document.addEventListener('click', e => {
         S.sim.tr = rnd(Object.keys(SRC));
         main();
         toast('Параметры рандомизированы', '', 's');
+        break;
+    case 'settings':
+        go('admin');
+        break;
+    case 'admin-save':
+        adminSave();
+        break;
+    case 'admin-reset':
+        adminReset();
+        break;
+    case 'admin-export':
+        adminExport();
         break;
     case 'reset':
         S.modal = {
@@ -983,6 +1944,7 @@ document.addEventListener('click', e => {
             ...DSIM
         };
         S.modal = null;
+        S.form = null;
         seedViews();
         calc();
         save();
@@ -1010,9 +1972,30 @@ document.addEventListener('click', e => {
 );
 document.addEventListener('input', e => {
     const el = e.target;
-    if (el.dataset.f && S.modal && S.modal.v) {
-        S.modal.v[el.dataset.f] = el.value;
+    /* M12.25: поля модалки подключения вкладки «Сбор данных» (data-conn-field) →
+       S.connModal.data; schedVal пишется в data.schedule.value */
+    if (el.dataset.connField) {
+        const m = S.connModal;
+        if (m) {
+            const d = m.data || (m.data = {})
+              , f = el.dataset.connField;
+            if (f === 'schedVal') {
+                d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
+                    value: el.value
+                })
+            } else if (f !== 'useSSL' && f !== 'protocol' && f !== 'authType' && f !== 'authProto' && f !== 'privProto' && f !== 'schedType')
+                d[f] = el.value
+        }
         return
+    }
+    /* M12.1: значения полей формы устройства собираются по data-f в черновик
+       (страница — S.form.v, малое модальное окно — S.modal.v) */
+    if (el.dataset.f) {
+        const dv = devDraft();
+        if (dv) {
+            dv[el.dataset.f] = el.value;
+            return
+        }
     }
     if (el.id === 'gq') {
         S.gq = el.value;
@@ -1066,8 +2049,66 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
     const el = e.target
       , id = el.id;
-    if (el.dataset.f && S.modal && S.modal.v) {
-        S.modal.v[el.dataset.f] = el.value;
+    /* M12.25: селекты модалки подключения вкладки «Сбор данных» (data-conn-field) —
+       schedType пишется в S.connModal.data.schedule.type с перерисовкой слоя */
+    if (el.dataset.connField === 'schedType') {
+        const m = S.connModal;
+        if (m) {
+            const d = m.data || (m.data = {});
+            d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
+                type: el.value
+            });
+            layers()
+        }
+        return
+    }
+    /* M12.25: выбор хоста в модалке подключения — select IP устройства / «Другой адрес…» */
+    if (el.dataset.connField === 'hostSel') {
+        const m = S.connModal;
+        if (m) {
+            const d = m.data || (m.data = {});
+            if (el.value === '__other__')
+                d.hostSel = '__other__';
+            else {
+                d.hostSel = '';
+                d.host = el.value
+            }
+            layers()
+        }
+        return
+    }
+    if (el.dataset.f) {
+        const dv = devDraft();
+        if (dv) {
+            dv[el.dataset.f] = el.value;
+            return
+        }
+    }
+    /* M12.4: списки и теги формы устройства (черновик S.form.v) */
+    /* M12.13: мультиселект-список групп/тегов формы (чекбоксы data-ms) */
+    if (el.dataset.ms) {
+        fmMsToggle(el);
+        return
+    }
+    if (el.dataset.msnew) {
+        fmMvTag(el);
+        return
+    }
+    if (el.dataset.fmnew) {
+        fmMvTag(el);
+        return
+    }
+    if (el.dataset.fms) {
+        fmMvSrc(el);
+        return
+    }
+    if (el.dataset.fm) {
+        fmMvCommit(el);
+        return
+    }
+    /* M12.3: тег из поля ввода карточки (чипсы тегов вместо вкладок) */
+    if (el.dataset.mvnew) {
+        edMvTag(el);
         return
     }
     if (el.dataset.mv) {
@@ -1077,6 +2118,10 @@ document.addEventListener('change', e => {
             edMvPick(el);
         else
             edMvCommit(el);
+        return
+    }
+    if (el.dataset.kvsrc) {
+        edKvSrc(el);
         return
     }
     if (el.dataset.kv) {
@@ -1154,6 +2199,13 @@ document.addEventListener('keydown', e => {
             edCancel();
             return
         }
+        /* M12.25: Esc в модалках вкладки «Сбор данных» — подключение / выбор протокола */
+        if (S.connModal || S.protoPicker) {
+            S.connModal = null;
+            S.protoPicker = null;
+            layers();
+            return
+        }
         if (S.modal) {
             const back = S.modal.t === 'cols';
             if (back) {
@@ -1164,6 +2216,9 @@ document.addEventListener('keydown', e => {
             layers();
             if (back)
                 main()
+        } else if (S.form) {
+            /* M12.1: Esc на странице формы устройства — выход без сохранения */
+            devClose()
         } else if (S.rel) {
             closeRel()
         } else if (Object.keys(S.tl).some(k => S.tl[k] && S.tl[k].addingView)) {

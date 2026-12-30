@@ -102,7 +102,11 @@ function calc() {
     )
 }
 const rc = v => v >= 75 ? CH.bad : v >= 45 ? CH.warn : v >= 20 ? CH.info : CH.ok;
-const zc = z => z === 'untrust' ? C.bad : z === 'quarantine' ? C.warn : z === 'industrial' ? C.pur : C.ok;
+/* Цвет зоны по справочнику ZONES (M8.1); неизвестное значение — приглушённый */
+const zc = z => {
+    const x = zoneOf(z);
+    return x ? x.c : C.dim
+};
 function ev(k, l, t) {
     S.ev.unshift({
         id: uid('E'),

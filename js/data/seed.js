@@ -116,6 +116,21 @@
                     seg: 'OT',
                     z: 'industrial'
                 }];
+                /* M8.1: разрешение сегмента/зоны сети по справочникам SEGMENTS/ZONES.
+                   Исходные строки n.seg / n.z сохраняются (совместимость и fallback);
+                   sid/zid — id справочников, zx — конфликт явной зоны с зоной сегмента.
+                   M8.2: вынесено в netNorm(n) — та же нормализация при создании/правке
+                   записи реестра сетей в сессии (js/views/events.js) */
+                function netNorm(n) {
+                    const s = segOf(n.seg)
+                      , z = zoneOf(n.z)
+                      , d = s ? zoneOf(s.z) : null;
+                    n.sid = s ? s.id : '';
+                    n.zid = z ? z.id : (d ? d.id : '');
+                    n.zx = !!(z && d && z.id !== d.id);
+                    return n
+                }
+                NETS.forEach(netNorm);
                 const DEVS = [{
                     id: 'd1',
                     n: 'fw-dmz-01',
@@ -283,6 +298,7 @@
                     seen: mins(7),
                     edr: true,
                     net: 'n1',
+                    nets: ['n2'],
                     bp: 'bp1',
                     ok: 'ok1',
                     is: 'is1'
@@ -511,7 +527,8 @@
                     vd: 'Redis',
                     cve: 'CVE-2022-0543',
                     cvss: 10,
-                    epss: .83
+                    epss: .83,
+                    kev: true
                 }, {
                     id: 'w7',
                     a: 'a2',
@@ -529,7 +546,8 @@
                     vd: 'Apache',
                     cve: 'CVE-2021-41773',
                     cvss: 9.8,
-                    epss: .94
+                    epss: .94,
+                    kev: true
                 }, {
                     id: 'w9',
                     a: 'a3',

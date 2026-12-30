@@ -8,6 +8,12 @@ function B(o) {
     return '<button type="button" class="' + cls + '" data-act="' + o.act + '"' + (o.id != null ? ' data-id="' + H(o.id) + '"' : '') + (o.list != null ? ' data-list="' + H(o.list) + '"' : '') + (o.val != null ? ' data-val="' + H(o.val) + '"' : '') + ' data-tip="' + H(o.tip) + '"' + (o.key ? ' data-key="' + H(o.key) + '"' : '') + ' aria-label="' + H(o.tip) + '"' + (o.dis ? ' disabled' : '') + '>' + ic(o.i, o.sz === 'xs' ? 13 : o.sz === 'lg' ? 19 : o.sz === 'sm' ? 15 : 16) + (o.cnt ? '<em class="nb">' + o.cnt + '</em>' : '') + '</button>'
 }
 const chip = (c, t, i) => '<span class="chip" style="color:' + c + ';border-color:' + c + '57;background:' + c + '21">' + (i ? ic(i, 11) : '') + H(t) + '</span>';
+/* Чип зоны безопасности сети (M8.1): компактная подпись из справочника ZONES;
+   расхождение явной зоны с зоной сегмента — второй чип с ожидаемой зоной сегмента */
+function zoneChip(n) {
+    const z = netZone(n);
+    return chip(z.c, z.s) + (z.conflict ? ' ' + chip(C.warn, '≠ ' + z.expected) : '')
+}
 const osb = o => '<span class="osb ' + o + '">' + (o === 'linux' ? 'LINUX' : 'WIN') + '</span>';
 const row = (k, v, s) => '<div class="dr"><div class="dk">' + H(k) + '</div><div class="dv">' + v + (s ? '<span class="s">' + H(s) + '</span>' : '') + '</div></div>';
 const desc = r => '<div class="desc">' + r.filter(Boolean).join('') + '</div>';
@@ -27,8 +33,9 @@ const LK = (kind, id, label, sub, plain) => {
 }
 ;
 const lf = (k, arr) => row(k, '<div class="lf">' + (arr.filter(Boolean).length ? arr.filter(Boolean).join('') : '<span class="dim">—</span>') + '</div>');
-function tbl(head, rows) {
-    return '<div class="tw"><table><thead><tr>' + head.map(h => '<th' + (h.w ? ' style="width:' + h.w + 'px"' : '') + '><span class="th">' + H(h.l) + (h.s ? B({
+/* cls — необязательный класс таблицы (напр. 'fx' — фиксированные ширины колонок, css/views.css) */
+function tbl(head, rows, cls) {
+    return '<div class="tw"><table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + head.map(h => '<th' + (h.w ? ' style="width:' + h.w + 'px"' : '') + '><span class="th">' + H(h.l) + (h.s ? B({
         act: 'sort',
         id: h.s,
         i: S.sort.k === h.s ? (S.sort.d > 0 ? 'sortA' : 'sortD') : 'sortD',
@@ -38,8 +45,9 @@ function tbl(head, rows) {
         on: S.sort.k === h.s
     }) : '') + '</span></th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '">' + empty('Нет записей', 'Измените фильтры или создайте запись') + '</td></tr>') + '</tbody></table></div>'
 }
-const tr = (act, id, cells, sel) => '<tr class="' + (act ? 'cl' : '') + (sel ? ' sel' : '') + '"' + (act ? ' data-act="' + act + '" data-id="' + H(id) + '"' : '') + '>' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>';
-const tabs = (l, cur) => '<div class="tabs" role="tablist">' + l.map(t => '<button type="button" class="tab' + (cur === t.k ? ' on' : '') + '" data-act="tab" data-id="' + t.k + '" role="tab" aria-selected="' + (cur === t.k) + '">' + (t.i ? ic(t.i, 12) : '') + H(t.l) + (t.c != null ? '<u>' + t.c + '</u>' : '') + '</button>').join('') + '</div>';
+/* tr: at — дополнительные атрибуты строки (напр. data-i канонического индекса, M7.2) */
+const tr = (act, id, cells, sel, at) => '<tr class="' + (act ? 'cl' : '') + (sel ? ' sel' : '') + '"' + (act ? ' data-act="' + act + '" data-id="' + H(id) + '"' : '') + (at ? ' ' + at : '') + '>' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>';
+const tabs = (l, cur, act) => '<div class="tabs" role="tablist">' + l.map(t => '<button type="button" class="tab' + (cur === t.k ? ' on' : '') + '" data-act="' + (act || 'tab') + '" data-id="' + t.k + '" role="tab" aria-selected="' + (cur === t.k) + '">' + (t.i ? ic(t.i, 12) : '') + H(t.l) + (t.c != null ? '<u>' + t.c + '</u>' : '') + '</button>').join('') + '</div>';
 const empty = (t, h) => '<div class="empty">' + ic('radar', 26) + '<b>' + H(t) + '</b>' + (h ? '<div style="font-size:11px;margin-top:4px">' + H(h) + '</div>' : '') + '</div>';
 function ring(v, sz) {
     sz = sz || 34;
@@ -215,3 +223,24 @@ document.addEventListener('focusout', e => {
 document.addEventListener('scroll', hideTip, true);
 window.addEventListener('resize', hideTip);
 const opt = (v, l, c) => '<option value="' + H(v) + '"' + (c === v ? ' selected' : '') + '>' + H(l) + '</option>';
+
+/* ===== Мультиселект-список значений (M12.13) =====
+   Выпадающий список <details> с чекбоксами (множественный выбор): в summary — подпись
+   и счётчик выбранных, под списком — чипсы выбранных (read-only). o: {k — ключ поля
+   (data-ms), l — подпись (aria-label), sl — текст в summary (по умолчанию
+   «Выбрать значение»), opt: [{v, l, on}] — значения списка, chips: [подписи
+   выбранных], add — подсказка поля «добавить значение» (data-msnew, необязательно)}.
+   Значения правятся обработчиком change (js/views/events.js: fmMsToggle) без
+   перерисовки — список остаётся раскрытым, счётчик и чипсы обновляются точечно */
+const msChips = arr => arr.length ? arr.map(x => '<span class="tag"><b>' + H(x) + '</b></span>').join('') : '<span class="dim">не задано</span>';
+function msel(o) {
+    const n = o.opt.filter(x => x.on).length;
+    return '<div class="msel-w"><details class="msel"><summary class="inp msel-s" aria-label="' + H(o.l) + '">'
+        + ic('chev', 12) + '<span class="msel-t">' + H(o.sl || 'Выбрать значение') + '</span><b class="msel-n mono">' + n + '</b><span class="dim">из ' + o.opt.length + '</span></summary>'
+        + '<div class="msel-p">'
+        + (o.opt.length ? o.opt.map(x => '<label class="msel-i"><input type="checkbox" data-ms="' + H(o.k) + '" value="' + H(x.v) + '"' + (x.on ? ' checked' : '') + '><span>' + H(x.l) + '</span></label>').join('')
+            : '<div class="msel-e">Значений нет</div>')
+        + (o.add ? '<input class="inp mv-new" data-msnew="' + H(o.k) + '" placeholder="' + H(o.add) + '" aria-label="' + H(o.l) + ': добавить значение" autocomplete="off">' : '')
+        + '</div></details>'
+        + '<div class="mvc msel-v" data-msv="' + H(o.k) + '">' + msChips(o.chips || []) + '</div></div>'
+}

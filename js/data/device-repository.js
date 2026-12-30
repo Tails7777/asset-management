@@ -39,7 +39,8 @@ function deviceMigrate(p) {
             a.discoveredAt = a.seen || now();
             res.changed = true
         }
-        if (!a.lifecycle || !a.attrs || !a.schemaVersion)
+        /* attrs: канон — массив строк [{k, v, s}] (M7.1); legacy-объект {k: v} → миграция */
+        if (!a.lifecycle || !Array.isArray(a.attrs) || !a.schemaVersion)
             res.changed = true;
         a.schemaVersion = DEVICE_SCHEMA_VERSION;
         return dNorm(a)
@@ -95,8 +96,11 @@ function deviceUpdate(id, rec) {
                 msg: 'Устройство не найдено'
             }]
         };
-    const merged = dNorm(Object.assign({}, a, rec))
-      , errs = validateDevice(merged);
+    /* M11.1: read-only политика — изменения системных и auto-полей игнорируются,
+       по каждому — предупреждение 'w' (в ответе errors) */
+    const g = dRoGuard(a, rec)
+      , merged = dNorm(Object.assign({}, a, g.clean))
+      , errs = validateDevice(merged).concat(g.warn);
     if (errs.some(e => e.lvl !== 'w'))
         return {
             ok: false,

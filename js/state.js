@@ -30,6 +30,10 @@ const DSIM = {
                 let S = {
                     page: 'dash',
                     pid: null,
+                    /* M12.1: режим страницы устройства — '' (не устройство) / view / edit / new;
+                       form — черновик формы устройства ({id, isNew, v}), сессия, в localStorage не пишется */
+                    amode: '',
+                    form: null,
                     tab: '',
                     vm: {
                         assets: 'table',
@@ -73,6 +77,29 @@ const DSIM = {
                     modal: null,
                     rel: null,
                     ed: null,
+                    /* вкладка attrs (M7.2): группа-фильтр по источнику и строка в правке —
+                       состояние сессии, в localStorage не пишется */
+                    atg: 'ALL',
+                    ate: null,
+                    /* M12.2/M12.15: свёрнутые секции Overview ({ключ: true}; ключи — info, os,
+                       rel, sys, tech, collect, sec) — состояние сессии, в localStorage не пишется */
+                    dcol: {},
+                    /* M12.18: раскрытый конструктор КЦД в строке критичности формы (кнопка
+                       data-act="fm-kcd-tog") — состояние сессии, в localStorage не пишется */
+                    kcdOpen: false,
+                    /* M12.25: вкладка «Сбор данных» карточки — состояние сессии, в localStorage
+                       не пишется. collectSources — массив источников сбора (null → источники
+                       по умолчанию из модели, colSourcesDefault); selectedSources — отмеченные
+                       чекбоксами источники ({srcId: true}); editingSchedule — строка таблицы
+                       с открытым inline-редактором расписания (null | {sourceIndex: N});
+                       connModal — модалка настройки подключения (null | {mode: 'add' | 'edit',
+                       sourceIndex, sourceLabel, data}); protoPicker — модалка выбора протокола
+                       (null | {}) */
+                    collectSources: null,
+                    selectedSources: {},
+                    editingSchedule: null,
+                    connModal: null,
+                    protoPicker: null,
                     lastErrors: [],
                     mvi: {},
                     nav: false,
@@ -189,9 +216,32 @@ const DSIM = {
                     return S.assets.filter(a => i.includes(a.is))
                 }
                 ;
-                const hOfNet = n => S.assets.filter(a => a.net === n)
+                const hOfNet = n => S.assets.filter(a => a.net === n || (Array.isArray(a.nets) && a.nets.indexOf(n) > -1))
                   , netsOfDev = d => {
                     const x = DV(d);
                     return x ? x.if.map(i => NETS.find(n => n.cidr === i.cidr)).filter(Boolean) : []
+                }
+                /* Устройства сети (M8.1, M8.3): шлюз сети, явный список n.devices и оборудование
+                   с интерфейсом в этой подсети или с тем же VLAN — без дублей, шлюз первым */
+                  , netDevsOf = n => {
+                    const ids = []
+                      , out = []
+                      , push = id => {
+                        const x = DV(id);
+                        if (x && ids.indexOf(x.id) < 0) {
+                            ids.push(x.id);
+                            out.push(x)
+                        }
+                    };
+                    if (!n)
+                        return out;
+                    push(n.gw);
+                    (Array.isArray(n.devices) ? n.devices : []).forEach(push);
+                    DEVS.forEach(d => {
+                        if (d.if.some(i => i.cidr === n.cidr || i.vlan != null && n.vlan != null && +i.vlan === +n.vlan))
+                            push(d.id)
+                    }
+                    );
+                    return out
                 }
                 ;
