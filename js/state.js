@@ -89,12 +89,17 @@ const DSIM = {
                     kcdOpen: false,
                     /* M12.25: вкладка «Сбор данных» карточки — состояние сессии, в localStorage
                        не пишется. collectSources — массив источников сбора (null → источники
-                       по умолчанию из модели, colSourcesDefault); collectForm — форма
-                       добавления/правки источника (null | {id, isNew, v}); collectMenu —
-                       выбранные для запуска сбора источники (null | {id: true}) */
+                       по умолчанию из модели, colSourcesDefault); selectedSources — отмеченные
+                       чекбоксами источники ({srcId: true}); editingSchedule — строка таблицы
+                       с открытым inline-редактором расписания (null | {sourceIndex: N});
+                       connModal — модалка настройки подключения (null | {mode: 'add' | 'edit',
+                       sourceIndex, sourceLabel, data}); protoPicker — модалка выбора протокола
+                       (null | {}) */
                     collectSources: null,
-                    collectForm: null,
-                    collectMenu: null,
+                    selectedSources: {},
+                    editingSchedule: null,
+                    connModal: null,
+                    protoPicker: null,
                     lastErrors: [],
                     mvi: {},
                     nav: false,

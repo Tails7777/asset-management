@@ -1362,97 +1362,145 @@ T('M12.14a: карточка-просмотр — без disabled-инпутов
     })
 });
 /* ===== M12.14b: вкладка «Сбор данных», 5 плиток KPI, ЖЦ в шапке ===== */
-T('M12.25: вкладка «Сбор данных» — панель, 6 колонок, 5 источников, кнопки в заголовке', function () {
+T('M12.25: вкладка «Сбор данных» — тулбар, 7 колонок с чекбоксами, источники, карточки протоколов', function () {
     var a = S.assets[0]
       , h = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a))
       , need = ['SSH', 'SNMP', 'Агент', 'Коллектор', 'Ручной ввод']
       , miss = need.filter(function (l) {
             return !has(h, '>' + l + '</span>')
         })
-      , cols = ['Источник', 'Что собирается', 'Последняя инвентаризация', 'Статус', 'Окно сканирования']
+      , cols = ['Источник', 'Что собирается', 'Расписание', 'Последний запуск', 'Статус']
       , ncol = cols.filter(function (l) {
             return !has(h, '<span class="th">' + l + '</span>')
         })
       , tab = DEVICE_TABS.some(function (t) {
             return t.k === 'collect' && t.l === 'Сбор данных'
         });
-    return tab && !miss.length && !ncol.length && has(h, 'class="sect-h"') && has(h, 'class="sect-t">Сбор данных')
-        && has(h, 'data-act="collect-add"') && has(h, 'data-tip="Добавить источник"') && has(h, 'data-act="collect-run"')
+    return tab && !miss.length && !ncol.length && has(h, 'class="collect-block"') && has(h, 'class="collect-toolbar"')
+        && has(h, 'data-act="collect-add"') && has(h, 'Добавить источник')
+        && has(h, 'data-act="collect-run"') && has(h, 'Запустить сбор')
+        && has(h, 'data-act="collect-src-all"') && has(h, 'data-src-id="')
+        && has(h, 'class="cnt mono"') && has(h, 'источн.')
         && has(h, 'data-act="collect-edit"') && has(h, 'data-act="collect-del"')
-        && has(h, 'aria-label="Ручной ввод — сбор не выполняется" disabled')
-        && has(h, 'Запустить сбор: SSH') && has(h, 'Нет источников') === false
+        && has(h, 'class="avail-section"') && has(h, 'class="proto-grid"') && has(h, 'class="proto-card"')
+        && has(h, 'data-act="proto-pick"') && has(h, 'порт 22')
+        && has(h, 'Порт 22') === false && has(h, 'Нет источников') === false
         ? true : JSON.stringify({
             tab: tab,
             miss: miss,
             ncol: ncol,
-            dis: has(h, 'aria-label="Ручной ввод — сбор не выполняется" disabled')
+            grid: has(h, 'class="proto-grid"'),
+            chk: has(h, 'data-src-id="')
         })
 });
-T('M12.25: вкладка «Сбор данных» — пустое состояние строкой таблицы (colspan=6)', function () {
+T('M12.25: вкладка «Сбор данных» — пустое состояние строкой таблицы (colspan=7)', function () {
     var a = S.assets[0]
       , keep = S.collectSources;
     S.collectSources = [];
     var h = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
     S.collectSources = keep;
-    return has(h, 'colspan="6"') && has(h, 'Нет источников') && !has(h, 'class="empty"') ? true : JSON.stringify({
-        colspan: has(h, 'colspan="6"'),
+    return has(h, 'colspan="7"') && has(h, 'Нет источников') && !has(h, 'class="empty"') ? true : JSON.stringify({
+        colspan: has(h, 'colspan="7"'),
         txt: has(h, 'Нет источников'),
         empty: has(h, 'class="empty"')
     })
 });
-T('M12.25: CRUD источников сбора в сессии + меню запуска', function () {
+T('M12.25: CRUD источников сбора в сессии — модалка подключения, чекбоксы, запуск', function () {
     var a = S.assets[0]
       , keep = S.collectSources
-      , kf = S.collectForm
-      , km = S.collectMenu
+      , ks = S.selectedSources
+      , kw = S.connModal
+      , kp = S.protoPicker
+      , ke = S.editingSchedule
       , n0 = S.jobs.length;
     S.page = 'asset-detail';
     S.pid = a.id;
     S.amode = 'view';
     S.tab = 'collect';
     S.collectSources = null;
-    S.collectForm = null;
-    S.collectMenu = null;
+    S.selectedSources = {};
+    S.connModal = null;
+    S.protoPicker = null;
+    S.editingSchedule = null;
+    /* добавить источник: protoPicker → proto-pick → connModal (mode add) */
     clickAct('collect-add');
-    var f1 = S.collectForm;
-    S.collectForm.v = { id: 'snmpv3', label: 'SNMPv3-опрос', collects: 'Интерфейсы', scanWindow: '02:00–04:00', status: 'warn' };
-    clickAct('collect-save');
+    var picker = !!S.protoPicker;
+    clickAct('proto-pick', 'snmpv3');
+    var cm = S.connModal;
+    var okAdd = !!cm && cm.mode === 'add' && !!cm.data && cm.data.protocol === 'snmpv3';
+    cm.data.host = '10.10.5.30';
+    clickAct('conn-save');
     var added = (S.collectSources || []).filter(function (s) {
         return s.src === 'snmpv3'
     });
     var sid = added.length ? added[0].id : '';
+    var saved = !!added.length && added[0].conn && added[0].conn.host === '10.10.5.30' && !!added[0].schedule;
+    /* правка подключения (mode edit) */
     clickAct('collect-edit', sid);
-    var f2 = S.collectForm;
-    if (f2 && f2.v)
-        S.collectForm.v.label = 'SNMPv3 (новое)';
-    clickAct('collect-save');
-    var renamed = (S.collectSources || []).some(function (s) {
-        return s.id === sid && s.label === 'SNMPv3 (новое)'
-    });
-    clickAct('collect-run');
-    var menu = !!S.collectMenu;
-    S.collectMenu = { snmp: true };
-    var main2 = main;
+    var em = S.connModal;
+    var okEdit = !!em && em.mode === 'edit' && em.sourceIndex === (S.collectSources || []).length - 1;
+    clickAct('conn-cancel');
+    /* чекбоксы и запуск по выбранным */
+    clickAct('collect-src', 'snmp');
+    var selOk = !!(S.selectedSources || {})['snmp'];
     clickAct('collect-run');
     var job = S.jobs.length > n0 && S.jobs[0] && S.jobs[0].tr === 'snmp';
+    /* inline-расписание */
+    clickAct('sched-edit', '1');
+    var es = S.editingSchedule;
+    S.editingSchedule = null;
+    /* удаление */
     clickAct('collect-del', sid);
     var gone = !(S.collectSources || []).some(function (s) {
         return s.id === sid
     });
     S.collectSources = keep;
-    S.collectForm = kf;
-    S.collectMenu = km;
+    S.selectedSources = ks;
+    S.connModal = kw;
+    S.protoPicker = kp;
+    S.editingSchedule = ke;
     S.tab = 'ov';
     main();
-    return !!f1 && added.length === 1 && !!f2 && renamed && menu && job && gone && typeof main2 === 'function'
+    return picker && okAdd && saved && okEdit && selOk && job && !!es && gone
         ? true : JSON.stringify({
-            f1: !!f1,
-            added: added.length,
-            renamed: renamed,
-            menu: menu,
+            picker: picker,
+            okAdd: okAdd,
+            saved: saved,
+            okEdit: okEdit,
+            selOk: selOk,
             job: job,
+            es: !!es,
             gone: gone
         })
+});
+T('M12.25: расписание сбора — формат отображения (formatSchedule)', function () {
+    var f = colSchedText
+      , ok = f({ type: 'every', value: '15' }) === 'каждые 15 мин'
+        && f({ type: 'daily', value: '02:00' }) === 'ежедневно 02:00'
+        && f({ type: 'weekly', value: '04:00', day: '0' }) === 'Понедельник 04:00'
+        && f({ type: 'cron', value: '0 2 * * *' }) === 'cron: 0 2 * * *'
+        && f({ type: 'none' }) === '';
+    return ok ? true : JSON.stringify({
+        every: f({ type: 'every', value: '15' }),
+        weekly: f({ type: 'weekly', value: '04:00', day: '0' })
+    })
+});
+T('M12.25: CONN_PROTOCOLS — 11 протоколов, SCHED_TYPES и WEEKDAYS', function () {
+    var n = Object.keys(CONN_PROTOCOLS).length
+      , fields = CONN_PROTOCOLS.ssh.fields.join(',') === 'host,port,user,authType,password,key'
+        && CONN_PROTOCOLS.snmp.fields.join(',') === 'host,port,community'
+        && CONN_PROTOCOLS.winrm.fields.join(',') === 'host,port,user,password,useSSL'
+        && CONN_PROTOCOLS.collector.fields.length === 0
+      , ok = n === 11 && fields && SCHED_TYPES.length === 5 && WEEKDAYS.length === 7
+        && SRC_LIST.every(function (k) {
+            return !!CONN_PROTOCOLS[k]
+        });
+    return ok ? true : JSON.stringify({
+        n: n,
+        fields: fields,
+        st: SCHED_TYPES.length,
+        wd: WEEKDAYS.length
+    })
 });
 T('M12.21: 5 плиток KPI по прототипу — риск, уязвимости, аудит, СЗИ, сбор данных', function () {
     var a = S.assets[0]
@@ -2197,28 +2245,63 @@ T('M12.19: версии СЗИ — аддитивные ключи записи 
             field: !!dField('edrVer')
         })
 });
-T('M12.25: вкладка «Сбор данных» — форма источника (src-form) и меню (collect-menu)', function () {
+T('M12.25: модалка подключения и inline-редактор расписания (renderConnModal / renderScheduleEditor)', function () {
     var a = S.assets[0]
-      , keepF = S.collectForm
-      , keepM = S.collectMenu
-      , h0 = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
-    S.collectForm = { id: null, isNew: true, v: { id: 'ssh', label: 'SSH', collects: 'ОС', scanWindow: '02:00', status: 'ok' } };
-    var h1 = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
-    S.collectForm = null;
-    S.collectMenu = {};
-    var h2 = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
-    S.collectForm = keepF;
-    S.collectMenu = keepM;
-    return !has(h0, 'class="src-form"') && !has(h0, 'class="collect-menu"')
-        && has(h1, 'class="src-form"') && has(h1, 'data-fmsrc="id"') && has(h1, 'data-fmsrc="label"')
-        && has(h1, 'data-fmsrc="collects"') && has(h1, 'data-fmsrc="scanWindow"') && has(h1, 'data-fmsrc="status"')
-        && has(h1, 'data-act="collect-save"') && has(h1, 'data-act="collect-cancel"') && has(h1, '<select')
-        && has(h2, 'class="collect-menu"') && has(h2, 'data-collect-src="ssh"')
-        ? true : JSON.stringify({
-            form: has(h1, 'class="src-form"'),
-            menu: has(h2, 'class="collect-menu"'),
-            sel: has(h1, 'data-fmsrc="status"')
-        })
+      , c = cardCtx(a)
+      , keepC = S.connModal
+      , keepP = S.protoPicker
+      , keepE = S.editingSchedule;
+    S.connModal = null;
+    S.protoPicker = null;
+    S.editingSchedule = null;
+    var h0 = cardTabs(DEVICE_TABS, 'collect', a, c);
+    /* модалка подключения: mode add, ssh */
+    S.connModal = { mode: 'add', sourceIndex: -1, sourceLabel: 'SSH', data: colConnDefault('ssh') };
+    var hm = colConnModal(S.connModal);
+    var okAdd = has(hm, 'class="modal-overlay"') && has(hm, 'class="modal conn-modal"')
+        && has(hm, 'Настройка подключения — SSH') && has(hm, 'class="modal-hd"') && has(hm, 'class="modal-body"')
+        && has(hm, 'class="modal-footer"') && has(hm, 'data-act="conn-save"') && has(hm, 'data-act="conn-cancel"')
+        && has(hm, 'class="seg-row"') && has(hm, 'class="seg-btn on"')
+        && has(hm, 'data-conn-field="host"') && has(hm, 'data-conn-field="port"')
+        && has(hm, 'data-conn-field="authType"') && has(hm, 'data-conn-field="password"')
+        && has(hm, 'data-conn-field="schedType"') && has(hm, 'data-conn-field="schedVal"');
+    /* mode edit: без сегментов протокола и без расписания */
+    S.connModal = { mode: 'edit', sourceIndex: 0, sourceLabel: 'SSH', data: colConnDefault('ssh') };
+    var he = colConnModal(S.connModal);
+    var okEdit = !has(he, 'data-conn-field="schedType"') && has(he, 'class="seg-btn on conn-fix"');
+    /* wmi: namespace + useSSL у winrm */
+    S.connModal = { mode: 'add', sourceIndex: -1, sourceLabel: 'WMI', data: colConnDefault('wmi') };
+    var hw = colConnModal(S.connModal);
+    var okWmi = has(hw, 'data-conn-field="namespace"') && has(hw, 'data-conn-field="domain"');
+    S.connModal = { mode: 'add', sourceIndex: -1, sourceLabel: 'WinRM', data: colConnDefault('winrm') };
+    var hwr = colConnModal(S.connModal);
+    var okWr = has(hwr, 'data-conn-field="useSSL"');
+    /* collector: без полей протокола */
+    S.connModal = { mode: 'add', sourceIndex: -1, sourceLabel: 'Коллектор', data: colConnDefault('collector') };
+    var hc = colConnModal(S.connModal);
+    var okCol = !has(hc, 'data-conn-field="host"');
+    /* protoPicker: 11 карточек, уже добавленные помечены */
+    var hp = colProtoPicker(colSources(a, c));
+    var okPp = has(hp, 'Выберите способ сбора данных') && has(hp, 'proto-card off') && has(hp, '✓ добавлен')
+        && has(hp, 'data-act="proto-pick"');
+    /* inline-редактор расписания в таблице */
+    S.connModal = null;
+    S.editingSchedule = { sourceIndex: 0 };
+    var h1 = cardTabs(DEVICE_TABS, 'collect', a, c);
+    var okSch = has(h1, 'class="sched-edit"') && has(h1, 'data-sched-type="0"') && has(h1, 'data-act="sched-save"')
+        && has(h1, 'data-act="sched-cancel"') && has(h0, 'class="sched-cell"') && !has(h0, 'class="sched-edit"');
+    S.connModal = keepC;
+    S.protoPicker = keepP;
+    S.editingSchedule = keepE;
+    return okAdd && okEdit && okWmi && okWr && okCol && okPp && okSch ? true : JSON.stringify({
+        okAdd: okAdd,
+        okEdit: okEdit,
+        okWmi: okWmi,
+        okWr: okWr,
+        okCol: okCol,
+        okPp: okPp,
+        okSch: okSch
+    })
 });
 T('M12.21: плитка «Сбор данных» — дата последнего сбора и источники', function () {
     var a = S.assets[0]

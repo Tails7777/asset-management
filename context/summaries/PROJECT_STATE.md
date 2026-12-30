@@ -485,6 +485,15 @@
     - `css/views.css`: `.sect-h/.sect-t/.sect-c/.sect-a`, `.src-form`, `.collect-menu` (+ медиа 760px), только токены DS;
     - `tools/smoke.js`: тесты M12.14b и M12.19 вкладки collect заменены на M12.25 (3 теста) + форма/меню — **тестов 118**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 118 ok, 0 FAIL`, `dom: ok`.
+45. **M12.25 (доработка) — вкладка «Сбор данных» по прототипу: таблица с чекбоксами, карточки 11 протоколов, модалка настройки подключения, inline-расписание** (ветка `dev`; hash — `git log -1 --format=%h`):
+    - `js/constants.js`: `CONN_PROTOCOLS` (11 протоколов: label/port/fields/desc), `SCHED_TYPES` (5 типов), `WEEKDAYS` (7 дней);
+    - `js/state.js`: `S.collectSources` (null → из модели), `S.selectedSources` ({srcId: true}), `S.editingSchedule` ({sourceIndex} | null), `S.connModal` ({mode, sourceIndex, sourceLabel, data} | null), `S.protoPicker` ({} | null); `S.collectForm` / `S.collectMenu` удалены;
+    - `js/views/card-tabs.js`: `colSchedDef`, `colSchedText` (формат прототипа: «каждые 15 мин» / «ежедневно 02:00» / «Понедельник 04:00» / «cron: 0 2 * * *»), `colConnDefault(proto)`, `colSchedEdit` / `colSchedCell` (inline-редактор: select типа + значение + save/cancel), `colRow(s, idx)` (7 колонок: ☑ `data-src-id` + `collect-src` · Источник · Что собирается · Расписание · Последний запуск · Статус · Действия edit/del), `colConnField` / `colConnModal` (модалка «Настройка подключения — <протокол>», сегменты протоколов в mode add, поля по `fields`, расписание сбора, Сохранить/Отмена), `colProtoInner` / `colProtoGrid` / `colProtoPicker` (модалка выбора способа сбора, уже добавленные — `.off`), `colModalHTML(c)` (слой для `#lay`), `colTblEmpty` (colspan=7), `colTab` — `.collect-block` + `.collect-toolbar` («Добавить источник» `collect-add`, «Запустить сбор (N)» `collect-run`, счётчик «N источн.») + таблица + `.avail-section` / `.proto-grid` / `.proto-card` (11 протоколов, добавленные скрыты); `colSourcesDefault` получил `schedule` / `conn`;
+    - `js/views/events.js`: `collect-add` (открывает `S.protoPicker`), `proto-pick`, `proto-cancel`, `collect-edit` (connModal mode edit), `conn-field` (сегменты/чекбокс), `conn-cancel`, `conn-save` (валидация: host обязателен кроме collector; mode add → push в `S.collectSources`, mode edit → splice), `collect-del` (чистит `selectedSources` / `editingSchedule`), `collect-src`, `collect-src-all`, `sched-edit`, `sched-cancel`, `sched-save` (значения из DOM `data-sched-type/val/day`), `collect-run` (без id → выбранные чекбоксами `S.selectedSources`); `input`/`change` по `data-conn-field`; Esc закрывает `S.connModal` / `S.protoPicker`;
+    - `js/views/shell.js`: `layers()` добавляет `colModalHTML(cardCtx(A(S.pid)))` в `#lay`;
+    - `css/views.css`: `.collect-block/.collect-toolbar/.check-col/.collect-chk/.avail-*/.proto-grid/.proto-card(.off)/.proto-name/.proto-port/.proto-desc/.proto-mark/.sched-cell/.sched-none/.sched-edit/.modal-overlay/.modal(.conn-modal)/.modal-hd/.modal-body/.modal-footer/.conn-grid/.conn-fix/.conn-hint/.conn-row/.chk-in/.seg-row/.seg-btn(.on)` (+ медиа 760px); `.src-form` / `.collect-menu` удалены; только токены DS;
+    - `tools/smoke.js`: 3 теста M12.25 переписаны (тулбар + 7 колонок + карточки протоколов; пустое состояние colspan=7; CRUD через модалки + чекбоксы + запуск), 2 теста заменены (модалка подключения + inline-расписание; форма источника/меню) и добавлены 2 новых (`colSchedText`; `CONN_PROTOCOLS` / `SCHED_TYPES` / `WEEKDAYS`) — **тестов 120**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 120 ok, 0 FAIL`, `dom: ok`.
 
 
 
@@ -677,10 +686,13 @@
 
 ## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M13 (правило DS 4.10 для таблиц в карточке), затем M14 / M15
 **Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
-Сделано в M12.25 (см. §4 п. 44, hash `496fc78`): вкладка «Сбор данных» по прототипу — панель
-`.sect-h` (счётчик + иконочные кнопки «Добавить источник» / «Запустить сбор»), таблица 6 колонок,
-пустое состояние строкой «Нет источников», CRUD источников в сессии (`S.collectSources` /
-`S.collectForm` / `S.collectMenu`, форма `src-form`, меню чекбоксов `collect-menu`); тестов 118.
+Сделано в M12.25 (см. §4 п. 44 и 45, hash `496fc78` + доработка): вкладка «Сбор данных» по
+прототипу — тулбар («Добавить источник» / «Запустить сбор (N)» / счётчик), таблица 7 колонок с
+чекбоксами, пустое состояние строкой «Нет источников» (colspan=7), карточки 11 протоколов
+(`CONN_PROTOCOLS`), модалка настройки подключения и выбора протокола (`colConnModal` /
+`colProtoPicker`), inline-расписание (`SCHED_TYPES` / `WEEKDAYS`), CRUD источников в сессии
+(`S.collectSources` / `S.selectedSources` / `S.editingSchedule` / `S.connModal` / `S.protoPicker`);
+тестов 120.
 Сделано в M12.24 (см. §4 п. 43): единый read-only дашборд правой колонки («Данные по безопасности» +
 «Сбор данных») в view/edit, «Оценка риска» шкалой 0-10 с разбивкой факторов в тултипе, движок
 `calcAssetRisk` (`js/schema/risk.js`) + админка весов/порогов (`js/views/admin.js`, #/admin),
@@ -993,20 +1005,29 @@ python tools/verify.py
   (`discoveredAt`); смена — кнопки `lc-set` (текущая стадия скрыта) → модалка `t: 'life'` →
   `lc-ok`: `snap()` → `DeviceRepo.update(id, {lifecycle})` → `save()` / `main()` / `layers()` + тост;
   прямой записи в `a` нет, только через репозиторий (как `asset-save`).
-- **Вкладка «Сбор данных» (M12.14b → M12.25 — принято):** ключ `collect` в `DEVICE_TABS`
-  (10 вкладок), `colTab` в `js/views/card-tabs.js` — панель по прототипу «Общая информация»
-  (`renderCollectTab`): заголовок `.sect-h` («Сбор данных» + счётчик источников + иконочные
-  кнопки `collect-add` / `collect-run`), **панель не сворачивается** (решение пользователя),
-  таблица `tbl(..., 'fx')` 6 колонок «Источник · Что собирается · Последняя инвентаризация ·
-  Статус · Окно сканирования · Действия» (исключение DS 4.10 для таблиц карточки — M13),
-  пусто → строка таблицы «Нет источников» (colspan=6), не `empty()`. Источники по умолчанию —
-  только из модели (`colSourcesDefault`: `COL_SRC`, `colOk`, `colLast`, `s.src` служб);
-  CRUD — в сессии (`S.collectSources`, `S.collectForm`, `S.collectMenu`; в `localStorage`
-  не пишутся): `collect-add`/`collect-edit`/`collect-save`/`collect-del`/`collect-cancel`,
-  форма `src-form` (`data-fmsrc`), меню запуска `collect-menu` (`data-collect-src`).
-  `collect-run`: с `id` — строка (`startJob(a.id, src)` + тост, `manual` → `disabled`);
-  без `id` — меню чекбоксов → запуск по выбранным. «Параметры подключения» (M12.19) сняты —
-  справа в обзоре остаётся read-only `ovCollect`. Счётчика у вкладки нет.
+- **Вкладка «Сбор данных» (M12.14b → M12.25 — принято, доработка по прототипу):** ключ
+  `collect` в `DEVICE_TABS` (10 вкладок), `colTab` в `js/views/card-tabs.js` — 6 блоков
+  прототипа «Общая информация» (`renderCollectTab` / `renderProtoPicker` / `renderConnModal` /
+  `renderScheduleEditor`): `.collect-block` + `.collect-toolbar` («Добавить источник»
+  `collect-add`, «Запустить сбор (N)» `collect-run`, счётчик «N источн.») → таблица `fx`
+  7 колонок «☑ (`collect-src-all` в заголовке, `data-src-id` / `collect-src` в строках) ·
+  Источник · Что собирается · Расписание · Последний запуск · Статус · Действия (edit/del)»
+  (исключение DS 4.10 для таблиц карточки — M13), пусто → строка таблицы «Нет источников»
+  (colspan=7), не `empty()` → `.avail-section` / `.proto-grid` / `.proto-card` (11 протоколов
+  `CONN_PROTOCOLS`, уже добавленные скрыты; клик `proto-pick` → модалка подключения).
+  Inline-расписание: `sched-cell` (`sched-edit`) → `colSchedEdit` (select `SCHED_TYPES` +
+  значение по типу + `sched-save` / `sched-cancel`), формат — `colSchedText`
+  («каждые 15 мин» / «ежедневно 02:00» / «Понедельник 04:00» / «cron: 0 2 * * *»).
+  Модалки — `colConnModal` / `colProtoPicker` через `colModalHTML` в `#lay` (`layers()`,
+  `js/views/shell.js`): поля по `CONN_PROTOCOLS[proto].fields` (`data-conn-field`),
+  сегменты протоколов и расписание — только в `mode: 'add'`; валидация `conn-save` — `host`
+  обязателен (кроме `collector`). Источники по умолчанию — только из модели
+  (`colSourcesDefault`: `COL_SRC`, `colOk`, `colLast`, `s.src` служб + `schedule` / `conn`);
+  CRUD — в сессии (`S.collectSources`, `S.selectedSources`, `S.editingSchedule`,
+  `S.connModal`, `S.protoPicker`; в `localStorage` не пишутся). `collect-run`: с `id` —
+  строка (`startJob(a.id, src)` + тост, `manual` не собирается); без `id` — отмеченные
+  чекбоксами `S.selectedSources`. «Параметры подключения» (M12.19) сняты — справа в обзоре
+  остаётся read-only `ovCollect`. Счётчика у вкладки нет.
 - **Панели Overview (M12.15 — принято):** все секции «Общей информации» — один компонент
   `ovSec(key, icon, label, body)` (`js/views/card-tabs.js`): `.ovs` (+ `.off` — свёрнута), заголовок
   `button data-act="dcol" data-id=<key>` с `aria-expanded`, тело `.ovs-b`. Ключи `S.dcol` = ключи
@@ -1101,11 +1122,14 @@ python tools/verify.py
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: M12.25 завершена (496fc78) — вкладка «Сбор данных» карточки по прототипу:
-    панель .sect-h со счётчиком и иконочными кнопками (collect-add / collect-run),
-    таблица 6 колонок (tbl ... 'fx'), пустое состояние строкой «Нет источников»,
-    CRUD источников в сессии (S.collectSources / S.collectForm / S.collectMenu,
-    src-form, collect-menu), тестов 118; см. PROJECT_STATE §4 п. 44, §5, §8.
+    Контекст: M12.25 завершена (496fc78 + доработка) — вкладка «Сбор данных» карточки по
+    прототипу: тулбар («Добавить источник» / «Запустить сбор (N)» / счётчик), таблица 7
+    колонок с чекбоксами (data-src-id), пустое состояние строкой «Нет источников»
+    (colspan=7), карточки 11 протоколов (CONN_PROTOCOLS), модалка настройки подключения
+    (colConnModal) и выбора протокола (colProtoPicker), inline-расписание (SCHED_TYPES /
+    WEEKDAYS), CRUD источников в сессии (S.collectSources / S.selectedSources /
+    S.editingSchedule / S.connModal / S.protoPicker), тестов 120;
+    см. PROJECT_STATE §4 п. 44–45, §5, §8.
     Активный план — context/summaries/M_TASKS.md.
     Задача: M13 — правило в .clinerules (+ context/WORKFLOW.md, если нужно): таблицы ВНУТРИ
     карточки устройства — исключение из DS 4.10 (не требуют TL(cfg) + tlBar(cfg): тулбара,

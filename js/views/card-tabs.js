@@ -372,26 +372,39 @@ function cfgTab(c) {
 }
 
 /* ===== Вкладка «Сбор данных» (M12.14b; M12.25 — по прототипу «Общая информация») =====
-   Прототип: renderCollectTab / renderCollectBody / panel / src-form / bindPage.
-   Блок 1 — панель «Сбор данных» (не сворачивается): заголовок .sect-h — иконка radar,
-   название, счётчик источников, справа иконочные кнопки B(): «Добавить источник»
-   (collect-add, pri) и «Запустить сбор» (collect-run, gh, со счётчиком выбранных) →
-   таблица 6 колонок «Источник · Что собирается · Последняя инвентаризация · Статус ·
-   Окно сканирования · Действия» (tbl, класс fx — таблицы внутри карточки исключены из
-   DS 4.10, M13); пусто → строка таблицы «Нет источников» (colspan=6), не empty().
-   Блок 2 — CRUD источников в сессии (как NETS вкладки «Сети», M8.2): состав по
-   умолчанию — из модели (colSourcesDefault: COL_SRC / colOk / colLast / s.src служб),
-   сессионный массив — S.collectSources (localStorage не пишется), форма — S.collectForm
-   (src-form), меню запуска — S.collectMenu (collect-menu, чекбоксы data-collect-src).
-   События: collect-add / collect-edit / collect-del / collect-save / collect-run /
-   collect-src / collect-cancel (js/views/events.js). Счётчика у вкладки нет. */
+   Прототип: renderCollectTab / renderCollectBody / renderProtoPicker / renderConnModal /
+   renderScheduleEditor / formatSchedule / bindPage.
+   Блок 1 — таблица источников с чекбоксами: колонки «☑ · Источник · Что собирается ·
+   Расписание · Последний запуск · Статус · Действия» (tbl, класс fx — таблицы внутри
+   карточки исключены из DS 4.10, M13); чекбокс «Выбрать все» в заголовке
+   (collect-src-all) и чекбоксы строк (data-src-id, collect-src); пусто → строка
+   «Нет источников» (colspan=7). Тулбар .collect-toolbar: «Добавить источник»
+   (collect-add) + «Запустить сбор (N)» (collect-run) + счётчик источников.
+   Блок 2 — карточки доступных протоколов (.proto-grid / .proto-card, data-proto):
+   11 протоколов CONN_PROTOCOLS; уже добавленные (по S.collectSources) не выводятся;
+   клик — модалка настройки подключения (S.connModal).
+   Блок 3 — inline-расписание: клик по ячейке (sched-edit) → select типа (SCHED_TYPES) +
+   значение + сохранение (sched-save) / отмена (sched-cancel); просмотр — formatSchedule
+   («каждые 15 мин» / «ежедневно 02:00» / «Понедельник 04:00» / «cron: 0 2 * * *»).
+   Состояние сессии (localStorage не пишется): S.collectSources (null → из модели,
+   colSourcesDefault: COL_SRC / colOk / colLast), S.selectedSources, S.editingSchedule,
+   S.connModal, S.protoPicker. Модалка подключения — colConnModal / colProtoPicker
+   (вставляется в #lay через colModalHTML, см. js/views/events.js → layers()).
+   События: collect-add / collect-edit / collect-del / collect-run / collect-src /
+   collect-src-all / sched-edit / sched-save / sched-cancel / conn-save / conn-cancel /
+   conn-field / proto-pick / proto-cancel (js/views/events.js). Счётчика у вкладки нет. */
 /* Что собирается источником по умолчанию (прототип getDefaultCollects) */
 const COL_COLLECTS = {
     ssh: 'ОС, порты, ПО, конфигурация',
     snmp: 'Интерфейсы, ARP, маршруты',
+    snmpv3: 'Интерфейсы, ARP, маршруты (SNMPv3)',
     wmi: 'Windows-активы, службы, реестр, события',
     winrm: 'Windows-активы, службы, процессы (WinRM)',
     agent: 'Службы, процессы, EDR, инвентарь',
+    ipmi: 'BMC, температура, вентиляторы, питание',
+    redfish: 'BMC, прошивки, конфигурация сервера',
+    vmware: 'Виртуальные машины, хосты, хранилища',
+    ad: 'Компьютеры домена, пользователи, группы',
     collector: 'Агрегация данных от коллекторов',
     manual: '—'
 };
@@ -418,8 +431,84 @@ const colStChip = s => {
     const x = COL_ST[s] || COL_ST.off;
     return chip(x.c, x.l)
 };
-/* Окно сканирования источника: s.scanWindow, в модели окна нет → «—» */
-const colWin = s => String((s || {}).scanWindow || '').trim() || '—';
+/* Расписание по умолчанию (прототип defaultSchedule) */
+const colSchedDef = () => ({
+    type: 'daily',
+    value: '02:00',
+    day: '0'
+});
+/* Расписание (прототип formatSchedule): «каждые 15 мин» / «ежедневно 02:00» /
+   «Понедельник 04:00» / «cron: 0 2 * * *»; не задано → '' */
+function colSchedText(s) {
+    if (!s || !s.type || s.type === 'none')
+        return '';
+    if (s.type === 'every')
+        return 'каждые ' + (s.value || 0) + ' мин';
+    if (s.type === 'daily')
+        return 'ежедневно ' + (s.value || '');
+    if (s.type === 'weekly')
+        return (WEEKDAYS[parseInt(s.day || 0, 10)] || WEEKDAYS[0]) + ' ' + (s.value || '');
+    if (s.type === 'cron')
+        return 'cron: ' + (s.value || '');
+    return ''
+}
+/* Данные подключения по умолчанию для протокола (прототип getDefaultConnData) */
+function colConnDefault(proto) {
+    const def = CONN_PROTOCOLS[proto] || CONN_PROTOCOLS.ssh;
+    return {
+        protocol: proto,
+        host: '',
+        port: def.port,
+        user: '',
+        authType: 'password',
+        password: '',
+        key: '',
+        community: 'public',
+        domain: '',
+        namespace: 'root\\cimv2',
+        useSSL: false,
+        authProto: 'SHA256',
+        authKey: '',
+        privProto: 'AES256',
+        privKey: '',
+        baseDN: 'DC=corp,DC=local',
+        bindUser: '',
+        bindPassword: '',
+        schedule: colSchedDef()
+    }
+}
+/* Редактор расписания в строке таблицы (прототип renderScheduleEditor): select типа
+   (SCHED_TYPES) + значение по типу + сохранить (sched-save) / отмена (sched-cancel) */
+function colSchedEdit(idx, sched) {
+    const s = sched && sched.type ? sched : colSchedDef()
+      , ty = s.type;
+    let val = '';
+    if (ty === 'every')
+        val = '<input type="number" class="inp mono sched-val" data-sched-val="' + idx + '" value="' + H(s.value || '15') + '" placeholder="15" min="1" max="1440" autocomplete="off">';
+    else if (ty === 'daily')
+        val = '<input type="time" class="inp mono sched-val" data-sched-val="' + idx + '" value="' + H(s.value || '02:00') + '">';
+    else if (ty === 'weekly')
+        val = '<select class="inp sched-day" data-sched-day="' + idx + '">'
+            + WEEKDAYS.map((d, i) => opt(String(i), d, String(parseInt(s.day || 0, 10)))).join('')
+            + '</select><input type="time" class="inp mono sched-val" data-sched-val="' + idx + '" value="' + H(s.value || '02:00') + '">';
+    else if (ty === 'cron')
+        val = '<input type="text" class="inp mono sched-val" data-sched-val="' + idx + '" value="' + H(s.value || '') + '" placeholder="0 2 * * *" autocomplete="off">';
+    return '<div class="sched-edit">'
+        + '<select class="inp sched-type" data-sched-type="' + idx + '">'
+        + SCHED_TYPES.map(x => opt(x.id, x.label, ty)).join('')
+        + '</select>' + val
+        + '<button type="button" class="ib pri sm" data-act="sched-save" data-id="' + idx + '" data-tip="Сохранить расписание" aria-label="Сохранить расписание">' + ic('save', 15) + '</button>'
+        + '<button type="button" class="ib gh sm" data-sched-cancel="1" data-act="sched-cancel" data-tip="Отменить" aria-label="Отменить">' + ic('x', 15) + '</button>'
+        + '</div>'
+}
+/* Ячейка «Расписание»: текст (клик → inline-редактор, sched-edit) или редактор */
+function colSchedCell(s, idx) {
+    if (S.editingSchedule && +S.editingSchedule.sourceIndex === idx)
+        return colSchedEdit(idx, s.schedule);
+    const t = colSchedText(s.schedule);
+    return '<span class="sched-cell" data-act="sched-edit" data-id="' + idx + '" role="button" tabindex="0" data-tip="Настроить расписание" aria-label="Настроить расписание">'
+        + (t ? H(t) : '<span class="sched-none">не задано</span>') + '</span>'
+}
 /* Источники сбора по умолчанию — ТОЛЬКО из модели устройства (M12.25): ключи COL_SRC
    (SSH, SNMP, Агент, Коллектор, Ручной ввод), доступность colOk (conn.p / edr / col),
    последняя инвентаризация colLast (seen / invAt / a.src), «что собирается» —
@@ -442,7 +531,8 @@ function colSourcesDefault(a, c) {
             collects: COL_COLLECTS[k] || '—',
             lastInv: lt ? dt(lt) : '',
             status: st,
-            scanWindow: '',
+            schedule: colSchedDef(),
+            conn: colConnDefault(CONN_PROTOCOLS[k] ? k : 'collector'),
             count: c.sv.filter(s => s.src === k).length,
             auto: true
         }
@@ -452,28 +542,19 @@ function colSourcesDefault(a, c) {
 const colSources = (a, c) => Array.isArray(S.collectSources) ? S.collectSources : colSourcesDefault(a, c);
 /* Строка таблицы: источник (чип) · что собирается · последняя инвентаризация (mono) ·
    статус (чип) · окно сканирования (mono) · действия (play / edit / del) */
-function colRow(s) {
+function colRow(s, idx) {
     const x = SRC[s.src || s.id] || {
             c: C.dim
         }
       , lt = String(s.lastInv || '').trim()
       , cnt = s.count ? ' <span class="dim">·</span> <span class="mono">' + s.count + '</span> служб' : ''
-      , src = s.src || s.id
+      , chk = '<input type="checkbox" class="collect-chk" data-src-id="' + H(s.id) + '" data-act="collect-src" data-id="' + H(s.id) + '"' + ((S.selectedSources || {})[s.id] ? ' checked' : '') + ' aria-label="Выбрать источник: ' + H(s.label) + '">'
       , acts = '<div class="att-a">'
-        + B({
-            act: 'collect-run',
-            id: s.id,
-            i: 'play',
-            tip: src === 'manual' ? 'Ручной ввод — сбор не выполняется' : 'Запустить сбор: ' + s.label,
-            v: 'gh',
-            sz: 'sm',
-            dis: src === 'manual'
-        })
         + B({
             act: 'collect-edit',
             id: s.id,
             i: 'edit',
-            tip: 'Изменить источник',
+            tip: 'Настройка подключения',
             v: 'gh',
             sz: 'sm'
         })
@@ -485,62 +566,178 @@ function colRow(s) {
             v: 'dgr',
             sz: 'sm'
         }) + '</div>';
-    return tr(null, null, [chip(x.c || C.dim, s.label), H(s.collects || '—') + cnt, lt ? '<span class="mono">' + H(lt) + '</span>' : '<span class="dim">—</span>', colStChip(s.status), '<span class="mono">' + H(colWin(s)) + '</span>', acts])
+    return '<tr>'
+        + '<td class="check-col">' + chk + '</td>'
+        + '<td>' + chip(x.c || C.dim, s.label) + '</td>'
+        + '<td>' + H(s.collects || '—') + cnt + '</td>'
+        + '<td>' + colSchedCell(s, idx) + '</td>'
+        + '<td class="mono">' + (lt ? H(lt) : '<span class="dim">—</span>') + '</td>'
+        + '<td>' + colStChip(s.status) + '</td>'
+        + '<td>' + acts + '</td>'
+        + '</tr>'
 }
-/* Форма источника (прототип src-form): select id (SRC_LIST) + label / collects /
-   scanWindow (input) + status (select COL_ST) + save / cancel. Поля без data-f —
-   ввод в S.collectForm.v через data-fmsrc (js/views/events.js) */
-function colSrcForm(f) {
-    const v = (f && f.v) || {}
-      , ids = SRC_LIST.slice();
-    if (v.id && ids.indexOf(v.id) < 0)
-        ids.unshift(v.id);
-    const fld = (k, l, inp, w) => '<div class="src-fg' + (w ? ' src-fw' : '') + '"><label class="fl">' + H(l) + '</label>' + inp + '</div>';
-    return '<div class="src-form">'
-        + fld('id', 'Источник', '<select class="inp" data-fmsrc="id">' + ids.map(k => opt(k, k === 'manual' ? 'Ручной ввод' : srcLabel(k), v.id)).join('') + '</select>')
-        + fld('label', 'Наименование', '<input class="inp" data-fmsrc="label" value="' + H(v.label || '') + '" placeholder="Наименование источника" autocomplete="off">')
-        + fld('collects', 'Что собирается', '<input class="inp" data-fmsrc="collects" value="' + H(v.collects || '') + '" placeholder="Состав данных" autocomplete="off">', true)
-        + fld('scanWindow', 'Окно сканирования', '<input class="inp mono" data-fmsrc="scanWindow" value="' + H(v.scanWindow || '') + '" placeholder="напр. 02:00–04:00" autocomplete="off">')
-        + fld('status', 'Статус', '<select class="inp" data-fmsrc="status">' + Object.keys(COL_ST).map(k => opt(k, COL_ST[k].l, v.status || 'ok')).join('') + '</select>')
-        + '<div class="src-fa">'
-        + '<button type="button" class="ib pri sm" data-act="collect-save" data-tip="Сохранить источник" aria-label="Сохранить источник">' + ic('check', 15) + '</button>'
-        + '<button type="button" class="ib gh sm" data-act="collect-cancel" data-tip="Отменить" aria-label="Отменить">' + ic('x', 15) + '</button>'
+/* Поля формы подключения (прототип renderConnModal): host/port/user/authType/... —
+   значения в S.connModal.data через data-conn-field (js/views/events.js → conn-field) */
+function colConnField(f, d, protoDef) {
+    const i = (k, l, t, ph) => '<div class="field"><label>' + H(l) + '</label><input' + (t ? ' type="' + t + '"' : '') + ' data-conn-field="' + k + '" value="' + H(d[k] == null ? '' : d[k]) + '" placeholder="' + H(ph || '') + '" autocomplete="off"></div>'
+      , seg = (k, l, list, cur) => '<div class="field"><label>' + H(l) + '</label><div class="seg-row">'
+        + list.map(o => '<button type="button" class="seg-btn' + (cur === o.v ? ' on' : '') + '" data-act="conn-field" data-id="' + k + '" data-val="' + H(o.v) + '">' + H(o.l) + '</button>').join('')
+        + '</div></div>';
+    if (f === 'host')
+        return i('host', 'Хост', 'text', '10.10.5.20');
+    if (f === 'port')
+        return i('port', 'Порт', 'number', protoDef.port === '—' ? '' : protoDef.port);
+    if (f === 'user')
+        return i('user', 'Пользователь', 'text', 'root');
+    if (f === 'password')
+        return i('password', 'Пароль', 'password', '••••••••');
+    if (f === 'key')
+        return d.authType === 'key' ? i('key', 'Ключ', 'text', '~/.ssh/id_rsa') : '';
+    if (f === 'authType')
+        return seg('authType', 'Тип входа', [{
+            v: 'password',
+            l: 'Пароль'
+        }, {
+            v: 'key',
+            l: 'Ключ'
+        }], d.authType || 'password');
+    if (f === 'community')
+        return i('community', 'Community', 'text', 'public');
+    if (f === 'domain')
+        return i('domain', 'Домен', 'text', 'CORP');
+    if (f === 'namespace')
+        return i('namespace', 'Namespace', 'text', 'root\\cimv2');
+    if (f === 'useSSL')
+        return '<div class="field"><label class="chk-in"><input type="checkbox" data-conn-field="useSSL" data-act="conn-field" data-id="useSSL"' + (d.useSSL ? ' checked' : '') + '> Использовать SSL</label></div>';
+    if (f === 'authProto')
+        return seg('authProto', 'Протокол аутентификации', [{
+            v: 'SHA1',
+            l: 'SHA1'
+        }, {
+            v: 'SHA256',
+            l: 'SHA256'
+        }, {
+            v: 'SHA512',
+            l: 'SHA512'
+        }], d.authProto || 'SHA256');
+    if (f === 'authKey')
+        return i('authKey', 'Ключ аутентификации', 'password', '');
+    if (f === 'privProto')
+        return seg('privProto', 'Протокол шифрования', [{
+            v: 'AES128',
+            l: 'AES128'
+        }, {
+            v: 'AES256',
+            l: 'AES256'
+        }, {
+            v: 'DES',
+            l: 'DES'
+        }], d.privProto || 'AES256');
+    if (f === 'privKey')
+        return i('privKey', 'Ключ шифрования', 'password', '');
+    if (f === 'baseDN')
+        return i('baseDN', 'Base DN', 'text', 'DC=corp,DC=local');
+    if (f === 'bindUser')
+        return i('bindUser', 'Пользователь привязки', 'text', '');
+    if (f === 'bindPassword')
+        return i('bindPassword', 'Пароль привязки', 'password', '');
+    return ''
+}
+
+/* Модалка настройки подключения (прототип renderConnModal): заголовок
+   «Настройка подключения — <протокол>», сегменты протоколов (mode 'add'),
+   поля по CONN_PROTOCOLS[proto].fields, расписание (mode 'add'), «Сохранить» / «Отмена» */
+function colConnModal(m) {
+    const d = m.data || {}
+      , proto = CONN_PROTOCOLS[d.protocol] ? d.protocol : 'ssh'
+      , pd = CONN_PROTOCOLS[proto]
+      , seg = '<div class="seg-row">' + SRC_LIST.filter(k => CONN_PROTOCOLS[k]).map(k => '<button type="button" class="seg-btn' + (proto === k ? ' on' : '') + '" data-act="conn-field" data-id="protocol" data-val="' + k + '">' + H(CONN_PROTOCOLS[k].label) + '</button>').join('') + '</div>'
+      , sched = '<div class="conn-row"><label class="fl">Расписание сбора</label>'
+        + '<select class="inp" data-conn-field="schedType" data-act="conn-field" data-id="schedType">'
+        + SCHED_TYPES.map(x => opt(x.id, x.label, (d.schedule || {}).type || 'none')).join('') + '</select>'
+        + '<input class="inp mono" data-conn-field="schedVal" value="' + H((d.schedule || {}).value || '') + '" placeholder="15 / 02:00 / 0 2 * * *" autocomplete="off">'
+        + '</div>';
+    return '<div class="modal-overlay" role="dialog" aria-modal="true"><div class="modal conn-modal">'
+        + '<div class="modal-hd"><span class="title">Настройка подключения — ' + H(CONN_PROTOCOLS[proto].label) + '</span>'
+        + '<button type="button" class="ib gh sm" data-act="conn-cancel" data-tip="Закрыть" aria-label="Закрыть">' + ic('x', 15) + '</button></div>'
+        + '<div class="modal-body">'
+        + '<div class="conn-grid">'
+        + '<div class="field"><label>Протокол</label>' + (m.mode === 'add' ? seg : '<span class="seg-btn on conn-fix">' + H(pd.label) + '</span>') + '</div>'
+        + pd.fields.map(f => colConnField(f, d, pd)).join('')
+        + '</div>'
+        + (m.mode === 'add' ? sched : '')
+        + '</div>'
+        + '<div class="modal-footer">'
+        + '<button type="button" class="btn sm pri" data-act="conn-save">' + ic('save', 15) + ' Сохранить</button>'
+        + '<button type="button" class="btn sm gh" data-act="conn-cancel">Отмена</button>'
+        + '</div></div></div>'
+}
+/* Внутренности карточки протокола: название · порт · описание */
+const colProtoInner = pid => '<div class="proto-name">' + H(CONN_PROTOCOLS[pid].label) + '</div>'
+    + '<div class="proto-port">' + (CONN_PROTOCOLS[pid].port && CONN_PROTOCOLS[pid].port !== '—' ? 'порт ' + H(CONN_PROTOCOLS[pid].port) : 'без подключения') + '</div>'
+    + '<div class="proto-desc">' + H(CONN_PROTOCOLS[pid].desc) + '</div>';
+/* Сетка карточек протоколов (fn(pid) → HTML карточки) */
+const colProtoGrid = fn => '<div class="proto-grid">' + SRC_LIST.filter(k => CONN_PROTOCOLS[k]).map(fn).join('') + '</div>';
+/* Модалка выбора протокола (прототип renderProtoPicker): карточки CONN_PROTOCOLS,
+   уже добавленные — недоступны (пометка «добавлен»); выбор — proto-pick */
+function colProtoPicker(srcs) {
+    const ids = (srcs || []).map(s => s.src || s.id);
+    return '<div class="modal-overlay" role="dialog" aria-modal="true"><div class="modal conn-modal">'
+        + '<div class="modal-hd"><span class="title">Выберите способ сбора данных</span>'
+        + '<button type="button" class="ib gh sm" data-act="proto-cancel" data-tip="Закрыть" aria-label="Закрыть">' + ic('x', 15) + '</button></div>'
+        + '<div class="modal-body"><div class="conn-hint">Доступные протоколы подключения. Нажмите на карточку, чтобы настроить подключение.</div>'
+        + colProtoGrid(pid => ids.indexOf(pid) > -1
+            ? '<div class="proto-card off" aria-disabled="true">' + colProtoInner(pid) + '<div class="proto-mark">✓ добавлен</div></div>'
+            : '<div class="proto-card" data-act="proto-pick" data-id="' + pid + '" role="button" tabindex="0">' + colProtoInner(pid) + '</div>')
+        + '</div>'
+        + '<div class="modal-footer"><button type="button" class="btn sm gh" data-act="proto-cancel">Отмена</button></div>'
         + '</div></div>'
 }
-/* Меню запуска сбора (прототип btnCollect): чекбоксы источников (data-collect-src),
-   «Запустить» (collect-run) / «Отмена» (collect-cancel); выбраны — S.collectMenu */
-function colMenu(srcs) {
-    const sel = S.collectMenu || {};
-    return '<div class="collect-menu">'
-        + '<div class="cm-h">Запустить сбор по источникам</div>'
-        + (srcs.length
-            ? srcs.map(s => '<label class="cm-i"><input type="checkbox" data-collect-src="' + H(s.id) + '"' + (sel[s.id] ? ' checked' : '') + '><span>' + H(s.label) + '</span></label>').join('')
-            : '<div class="cm-e">Источников нет</div>')
-        + '<div class="src-fa">'
-        + '<button type="button" class="ib pri sm" data-act="collect-run" data-tip="Запустить сбор по выбранным" aria-label="Запустить сбор по выбранным">' + ic('play', 15) + '</button>'
-        + '<button type="button" class="ib gh sm" data-act="collect-cancel" data-tip="Отменить" aria-label="Отменить">' + ic('x', 15) + '</button>'
-        + '</div></div>'
+/* Слой модалок вкладки «Сбор данных» (M12.25): вставляется в #lay (js/views/events.js → layers) */
+function colModalHTML(c) {
+    if (S.connModal)
+        return colConnModal(S.connModal);
+    if (S.protoPicker)
+        return colProtoPicker(c ? colSources(c.a, c) : []);
+    return ''
 }
-/* Пустое состояние — строка таблицы «Нет источников» (colspan=6), не empty() */
+
+/* Пустое состояние — строка таблицы «Нет источников» (colspan=7), не empty() */
 const colTblEmpty = () => '<div class="tw"><table class="fx"><thead><tr>'
+    + '<th class="check-col" style="width:36px"><input type="checkbox" data-act="collect-src-all" data-id="all" data-tip="Выбрать все" aria-label="Выбрать все"></th>'
     + '<th style="width:168px"><span class="th">Источник</span></th><th><span class="th">Что собирается</span></th>'
-    + '<th style="width:156px"><span class="th">Последняя инвентаризация</span></th><th style="width:136px"><span class="th">Статус</span></th>'
-    + '<th style="width:148px"><span class="th">Окно сканирования</span></th><th style="width:104px"><span class="th"></span></th>'
-    + '</tr></thead><tbody><tr><td colspan="6"><span class="dim">Нет источников</span></td></tr></tbody></table></div>';
+    + '<th style="width:156px"><span class="th">Расписание</span></th><th style="width:156px"><span class="th">Последний запуск</span></th>'
+    + '<th style="width:136px"><span class="th">Статус</span></th><th style="width:104px"><span class="th"></span></th>'
+    + '</tr></thead><tbody><tr><td colspan="7"><span class="dim">Нет источников</span></td></tr></tbody></table></div>';
 function colTab(c) {
     const a = c.a
       , srcs = colSources(a, c)
-      , nSel = srcs.filter(s => (S.collectMenu || {})[s.id]).length
-      , head = '<div class="sect-h">' + ic('radar', 13) + '<span class="sect-t">Сбор данных</span><b class="sect-c mono">' + srcs.length + '</b>'
-        + '<span class="sect-a">'
-        + '<button type="button" class="ib pri sm" data-act="collect-add" data-tip="Добавить источник" aria-label="Добавить источник">' + ic('plus', 15) + '</button>'
-        + '<button type="button" class="ib gh sm" data-act="collect-run"' + (nSel ? ' data-val="' + nSel + '"' : '') + ' data-tip="' + H(nSel ? 'Запустить сбор по выбранным: ' + nSel : 'Запустить сбор') + '" aria-label="Запустить сбор">' + ic('play', 15) + (nSel ? '<em class="nb">' + nSel + '</em>' : '') + '</button>'
-        + '</span></div>'
+      , sel = S.selectedSources || {}
+      , nSel = srcs.filter(s => sel[s.id]).length
+      , allSel = srcs.length > 0 && nSel === srcs.length
+      , head = '<div class="collect-block"><div class="collect-toolbar">'
+        + '<button type="button" class="btn sm pri" data-act="collect-add" data-tip="Добавить источник" aria-label="Добавить источник">' + ic('plus', 15) + ' Добавить источник</button>'
+        + '<button type="button" class="btn sm" data-act="collect-run"' + (nSel ? ' data-val="' + nSel + '"' : '') + ' data-tip="Запустить сбор по выбранным" aria-label="Запустить сбор">' + ic('play', 15) + ' Запустить сбор' + (nSel ? ' (' + nSel + ')' : '') + '</button>'
+        + '<span class="spacer"></span>'
+        + '<span class="cnt mono">' + srcs.length + ' источн.</span>'
+        + '</div>'
       , rows = srcs.map(colRow)
-      , tblHTML = rows.length
-        ? tbl([{ l: 'Источник', w: 168 }, { l: 'Что собирается' }, { l: 'Последняя инвентаризация', w: 156 }, { l: 'Статус', w: 136 }, { l: 'Окно сканирования', w: 148 }, { l: '', w: 104 }], rows, 'fx')
-        : colTblEmpty();
-    return head + (S.collectForm ? colSrcForm(S.collectForm) : '') + (S.collectMenu ? colMenu(srcs) : '') + tblHTML
+      , thead = '<div class="tw"><table class="fx"><thead><tr>'
+        + '<th class="check-col" style="width:36px"><input type="checkbox" data-act="collect-src-all" data-id="all"' + (allSel ? ' checked' : '') + ' data-tip="Выбрать все" aria-label="Выбрать все"></th>'
+        + '<th style="width:168px"><span class="th">Источник</span></th><th><span class="th">Что собирается</span></th>'
+        + '<th style="width:156px"><span class="th">Расписание</span></th><th style="width:156px"><span class="th">Последний запуск</span></th>'
+        + '<th style="width:136px"><span class="th">Статус</span></th><th style="width:104px"><span class="th"></span></th>'
+        + '</tr></thead><tbody>'
+      , tblHTML = rows.length ? thead + rows.join('') + '</tbody></table></div>' : colTblEmpty()
+      , ids = srcs.map(s => s.src || s.id)
+      , avail = SRC_LIST.filter(k => CONN_PROTOCOLS[k] && ids.indexOf(k) < 0)
+      , grid = avail.length
+        ? '<div class="avail-section"><div class="avail-title">Доступные способы сбора</div>'
+          + '<div class="avail-subtitle">Нажмите на карточку, чтобы добавить источник и настроить подключение</div>'
+          + colProtoGrid(pid => '<div class="proto-card" data-act="proto-pick" data-id="' + pid + '" role="button" tabindex="0">' + colProtoInner(pid) + '</div>')
+          + '</div>'
+        : '<div class="avail-section avail-empty">Все доступные источники уже добавлены</div>';
+    return head + tblHTML + grid + '</div>'
 }
 
 /* Ключ сегмента для фильтра вкладки «Сети» (M8.3): id справочника SEGMENTS, иначе пусто */

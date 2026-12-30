@@ -258,6 +258,10 @@ function layers() {
             v: 'gh',
             sz: 'sm'
         }) + '</div><div class="pnl-b t"><div class="feed">' + (S.ev.length ? S.ev.slice(0, 40).map(evr).join('') : empty('Событий нет')) + '</div></div></div>';
+    /* M12.25: модалки вкладки «Сбор данных» карточки (colModalHTML — js/views/card-tabs.js):
+       настройка подключения (S.connModal) и выбор протокола (S.protoPicker) */
+    if (typeof colModalHTML === 'function' && (S.connModal || S.protoPicker))
+        h += colModalHTML(A(S.pid) ? cardCtx(A(S.pid)) : null);
     $('#lay').innerHTML = h;
     a11y($('#lay'))
 }

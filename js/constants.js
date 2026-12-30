@@ -102,6 +102,99 @@ const SRC_LIST = ['ssh', 'snmp', 'snmpv3', 'wmi', 'winrm', 'agent', 'ipmi', 'red
 /* Подпись источника по ключу (fallback — сам ключ) */
 const srcLabel = k => (SRC[k] || {}).l || String(k || '');
 
+/* Протоколы подключения вкладки «Сбор данных» карточки (M12.25, прототип CONN_PROTOCOLS):
+   label — название, port — порт по умолчанию ('—' = без подключения),
+   fields — поля формы настройки подключения, desc — описание для карточки протокола.
+   Порядок ключей = порядок карточек и сегментов протокола (SRC_LIST) */
+const CONN_PROTOCOLS = {
+    ssh: {
+        label: 'SSH',
+        port: '22',
+        fields: ['host', 'port', 'user', 'authType', 'password', 'key'],
+        desc: 'Универсальный для Linux/Unix. Сбор ОС, портов, ПО, конфигураций.'
+    },
+    snmp: {
+        label: 'SNMP',
+        port: '161',
+        fields: ['host', 'port', 'community'],
+        desc: 'Сетевое оборудование. Интерфейсы, ARP, маршруты.'
+    },
+    snmpv3: {
+        label: 'SNMPv3',
+        port: '161',
+        fields: ['host', 'port', 'user', 'authProto', 'authKey', 'privProto', 'privKey'],
+        desc: 'Безопасный SNMP с шифрованием. Для защищённых контуров.'
+    },
+    wmi: {
+        label: 'WMI',
+        port: '135',
+        fields: ['host', 'port', 'domain', 'user', 'password', 'namespace'],
+        desc: 'Windows-активы через DCOM. Службы, реестр, события.'
+    },
+    winrm: {
+        label: 'WinRM',
+        port: '5985',
+        fields: ['host', 'port', 'user', 'password', 'useSSL'],
+        desc: 'Современный доступ к Windows через HTTP/HTTPS.'
+    },
+    agent: {
+        label: 'Агент',
+        port: '8443',
+        fields: ['host', 'port'],
+        desc: 'Агент на целевой машине. Службы, процессы, EDR, инвентарь.'
+    },
+    ipmi: {
+        label: 'IPMI',
+        port: '623',
+        fields: ['host', 'port', 'user', 'password'],
+        desc: 'Управление серверами на уровне BMC (iLO, iDRAC).'
+    },
+    redfish: {
+        label: 'Redfish',
+        port: '443',
+        fields: ['host', 'port', 'user', 'password'],
+        desc: 'Современный стандарт управления серверами (замена IPMI).'
+    },
+    vmware: {
+        label: 'VMware vSphere',
+        port: '443',
+        fields: ['host', 'port', 'user', 'password'],
+        desc: 'Виртуальные машины, хосты, хранилища из vCenter.'
+    },
+    ad: {
+        label: 'AD/LDAP',
+        port: '389',
+        fields: ['host', 'port', 'baseDN', 'bindUser', 'bindPassword'],
+        desc: 'Компьютеры домена, пользователи, группы из AD.'
+    },
+    collector: {
+        label: 'Коллектор',
+        port: '—',
+        fields: [],
+        desc: 'Агрегация данных от внешних коллекторов. Без прямого подключения.'
+    }
+};
+
+/* Типы расписания сбора (M12.25, прототип SCHED_TYPES): подписи для select */
+const SCHED_TYPES = [{
+    id: 'none',
+    label: 'Не задано'
+}, {
+    id: 'every',
+    label: 'Каждые N мин'
+}, {
+    id: 'daily',
+    label: 'Ежедневно'
+}, {
+    id: 'weekly',
+    label: 'Еженедельно'
+}, {
+    id: 'cron',
+    label: 'Cron-выражение'
+}];
+/* Дни недели для расписания weekly (M12.25, прототип WEEKDAYS): индекс = s.day */
+const WEEKDAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+
 /* Источники атрибутов устройства (вкладка attrs, поле comp: 'kv'):
    отдельный реестр — SRC (происхождение данных устройства, фильтр «Источник данных»)
    не меняется. Ключи: manual — значение введено вручную (fallback для legacy-данных

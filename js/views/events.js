@@ -1549,91 +1549,144 @@ document.addEventListener('click', e => {
     case 'job-one':
         startJob(id);
         break;
-    /* ===== Вкладка «Сбор данных» карточки (M12.25, прототип renderCollectTab / src-form):
+    /* ===== Вкладка «Сбор данных» карточки (M12.25, прототип renderCollectTab /
+       renderConnModal / renderProtoPicker / renderScheduleEditor):
        источники сбора правятся только в сессии — S.collectSources (localStorage не пишется,
        как NETS вкладки «Сети» M8.2); состав по умолчанию — из модели (colSourcesDefault);
-       форма правки — S.collectForm, меню запуска — S.collectMenu */
+       чекбоксы — S.selectedSources, inline-расписание — S.editingSchedule,
+       модалка подключения — S.connModal, выбор протокола — S.protoPicker */
     case 'collect-add':
+        /* «Добавить источник»: открыть модалку выбора протокола (protoPicker) */
+        S.connModal = null;
+        S.protoPicker = {};
+        S.editingSchedule = null;
+        layers();
+        break;
+    case 'proto-pick':
         {
-            const a = A(S.pid);
-            if (!a)
+            /* выбор протокола из карточки/protoPicker → модалка настройки подключения */
+            if (!CONN_PROTOCOLS[id])
                 break;
-            const cur = colSources(a, cardCtx(a))
-              , free = SRC_LIST.filter(k => !cur.some(s => (s.src || s.id) === k));
-            S.collectMenu = null;
-            S.collectForm = {
-                id: null,
-                isNew: true,
-                v: {
-                    id: free[0] || SRC_LIST[0],
-                    label: '',
-                    collects: '',
-                    scanWindow: '',
-                    status: 'ok'
-                }
+            S.protoPicker = null;
+            S.connModal = {
+                mode: 'add',
+                sourceIndex: -1,
+                sourceLabel: CONN_PROTOCOLS[id].label,
+                data: colConnDefault(id)
             };
-            main();
+            layers();
             break
         }
+    case 'proto-cancel':
+        S.protoPicker = null;
+        layers();
+        break;
     case 'collect-edit':
         {
+            /* «Настройка подключения» строки таблицы: модалка mode 'edit' */
             const a = A(S.pid)
-              , s = a ? colSources(a, cardCtx(a)).find(x => x.id === id) : null;
+              , list = a ? colSources(a, cardCtx(a)) : []
+              , idx = list.findIndex(x => x.id === id)
+              , s = idx > -1 ? list[idx] : null;
             if (!s)
                 break;
-            S.collectMenu = null;
-            S.collectForm = {
-                id: s.id,
-                isNew: false,
-                v: {
-                    id: s.src || s.id,
-                    label: s.label || '',
-                    collects: s.collects || '',
-                    scanWindow: s.scanWindow || '',
-                    status: s.status || 'ok'
-                }
+            const proto = s.src || s.id;
+            S.editingSchedule = null;
+            S.protoPicker = null;
+            S.connModal = {
+                mode: 'edit',
+                sourceIndex: idx,
+                sourceLabel: s.label,
+                data: Object.assign(colConnDefault(CONN_PROTOCOLS[proto] ? proto : 'collector'), s.conn || {})
             };
-            main();
+            layers();
             break
         }
-    case 'collect-cancel':
-        S.collectForm = null;
-        S.collectMenu = null;
-        main();
-        break;
-    case 'collect-save':
+    case 'conn-field':
         {
-            const a = A(S.pid)
-              , f = S.collectForm;
-            if (!a || !f || !f.v)
+            /* выбор сегмента/чекбокса в модалке подключения: data-id — поле (protocol /
+               authType / authProto / privProto / useSSL / schedType), data-val — значение */
+            const m = S.connModal;
+            if (!m)
                 break;
-            const v = f.v
-              , key = String(v.id || '').trim()
-              , list = colSources(a, cardCtx(a)).slice();
-            if (!key) {
-                toast('Выберите источник', 'Протокол из списка обязателен', 'w');
+            const f = id || ''
+              , d = m.data || (m.data = {});
+            if (f === 'protocol') {
+                const nd = colConnDefault(v);
+                m.data = Object.assign(nd, d.schedule ? {
+                    schedule: d.schedule
+                } : {})
+            } else if (f === 'schedType') {
+                d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
+                    type: v || 'none'
+                })
+            } else if (f === 'useSSL')
+                d.useSSL = !d.useSSL;
+            else if (v != null)
+                d[f] = v;
+            layers();
+            break
+        }
+    case 'conn-cancel':
+        S.connModal = null;
+        layers();
+        break;
+    case 'conn-save':
+        {
+            /* сохранение подключения: mode 'add' — новый источник в сессии (S.collectSources),
+               mode 'edit' — обновление источника; валидация: host обязателен (кроме collector) */
+            const a = A(S.pid)
+              , m = S.connModal;
+            if (!a || !m)
+                break;
+            const d = m.data || {}
+              , proto = CONN_PROTOCOLS[d.protocol] ? d.protocol : 'ssh'
+              , pd = CONN_PROTOCOLS[proto]
+              , nm = pd.label
+              , host = String(d.host || '').trim();
+            if (proto !== 'collector' && !host) {
+                toast('Укажите хост', 'Поле «Хост» обязательно для протокола ' + nm, 'w');
                 break
             }
-            const old = list.find(x => x.id === f.id) || null
-              , nm = String(v.label || '').trim() || srcLabel(key)
-              , rec = {
-                    id: old ? old.id : uid('src'),
-                    src: key,
+            const sched = d.schedule && d.schedule.type && d.schedule.type !== 'none' ? Object.assign({}, d.schedule) : colSchedDef()
+              , list = colSources(a, cardCtx(a)).slice();
+            if (m.mode === 'add') {
+                list.push({
+                    id: uid('src'),
+                    src: proto,
                     label: nm,
-                    collects: String(v.collects || '').trim() || COL_COLLECTS[key] || '—',
-                    lastInv: old ? old.lastInv || '' : '',
-                    status: COL_ST[v.status] ? v.status : 'ok',
-                    scanWindow: String(v.scanWindow || '').trim(),
-                    count: old ? old.count || 0 : 0
-                };
-            if (old)
-                list.splice(list.indexOf(old), 1, rec);
-            else
-                list.push(rec);
+                    collects: COL_COLLECTS[proto] || '—',
+                    lastInv: '',
+                    status: 'ok',
+                    schedule: sched,
+                    conn: Object.assign({}, d, {
+                        protocol: proto,
+                        schedule: sched
+                    }),
+                    count: 0
+                });
+                S.connModal = null;
+                S.protoPicker = null;
+                S.collectSources = list;
+                layers();
+                main();
+                toast('Источник добавлен', nm + (host ? ' · ' + host : ''), 's');
+                break
+            }
+            const old = list[m.sourceIndex];
+            if (!old)
+                break;
+            list.splice(m.sourceIndex, 1, Object.assign({}, old, {
+                conn: Object.assign({}, d, {
+                    protocol: proto,
+                    schedule: sched
+                })
+            }));
             S.collectSources = list;
-            S.collectForm = null;
+            S.connModal = null;
+            layers();
             main();
-            toast(old ? 'Источник обновлён' : 'Источник добавлен', nm, 's');
+            toast('Подключение сохранено', old.label, 's');
             break
         }
     case 'collect-del':
@@ -1645,13 +1698,21 @@ document.addEventListener('click', e => {
               , s = list.find(x => x.id === id);
             if (!s)
                 break;
+            const pos = list.indexOf(s);
             S.collectSources = list.filter(x => x.id !== id);
-            if (S.collectForm && S.collectForm.id === id)
-                S.collectForm = null;
-            if (S.collectMenu && S.collectMenu[id]) {
-                const m = S.collectMenu;
+            if (S.editingSchedule) {
+                const es = S.editingSchedule;
+                if (+es.sourceIndex === pos)
+                    S.editingSchedule = null;
+                else if (+es.sourceIndex > pos)
+                    S.editingSchedule = {
+                        sourceIndex: +es.sourceIndex - 1
+                    }
+            }
+            if ((S.selectedSources || {})[id]) {
+                const m = Object.assign({}, S.selectedSources);
                 delete m[id];
-                S.collectMenu = m
+                S.selectedSources = m
             }
             main();
             toast('Источник удалён', s.label, 's');
@@ -1659,42 +1720,97 @@ document.addEventListener('click', e => {
         }
     case 'collect-src':
         {
-            /* выбор источников для запуска сбора (меню-чекбоксы data-collect-src) */
-            const m = S.collectMenu ? Object.assign({}, S.collectMenu) : {};
-            if (v === '1' || v === 'true')
+            /* чекбокс строки таблицы (data-src-id → id): S.selectedSources */
+            const on = !(v === '0' || v === 'false')
+              , m = Object.assign({}, S.selectedSources || {});
+            if (on)
                 m[id] = true;
             else
                 delete m[id];
-            S.collectMenu = m;
+            S.selectedSources = m;
             main();
+            break
+        }
+    case 'collect-src-all':
+        {
+            /* чекбокс «Выбрать все» в заголовке таблицы источников */
+            const a = A(S.pid)
+              , list = a ? colSources(a, cardCtx(a)) : []
+              , cur = S.selectedSources || {}
+              , on = !list.length || list.some(s => !cur[s.id])
+              , m = {};
+            if (on)
+                list.forEach(s => {
+                    m[s.id] = true
+                }
+                );
+            S.selectedSources = m;
+            main();
+            break
+        }
+    case 'sched-edit':
+        /* клик по ячейке расписания: inline-редактор S.editingSchedule = {sourceIndex} */
+        S.editingSchedule = {
+            sourceIndex: parseInt(id, 10) || 0
+        };
+        main();
+        break;
+    case 'sched-cancel':
+        S.editingSchedule = null;
+        main();
+        break;
+    case 'sched-save':
+        {
+            /* сохранение расписания строки: select типа (data-sched-type) + значение
+               (data-sched-val) + день недели (data-sched-day) из DOM */
+            const a = A(S.pid)
+              , idx = parseInt(id, 10) || 0
+              , list = a ? colSources(a, cardCtx(a)).slice() : []
+              , s = list[idx];
+            if (!s)
+                break;
+            const ty = document.querySelector('[data-sched-type="' + idx + '"]')
+              , vl = document.querySelector('[data-sched-val="' + idx + '"]')
+              , dy = document.querySelector('[data-sched-day="' + idx + '"]')
+              , type = ty ? ty.value : 'none';
+            let sched = {
+                type: type,
+                value: vl ? vl.value : '',
+                day: dy ? dy.value : '0'
+            };
+            if (type === 'none')
+                sched = {
+                    type: 'none'
+                };
+            if ((type === 'every' || type === 'daily' || type === 'weekly') && !String(sched.value || '').trim())
+                sched.value = type === 'every' ? '15' : '02:00';
+            list[idx] = Object.assign({}, s, {
+                schedule: sched
+            });
+            S.collectSources = list;
+            S.editingSchedule = null;
+            main();
+            toast('Расписание сохранено', s.label + ': ' + (colSchedText(sched) || 'не задано'), 's');
             break
         }
     case 'collect-run':
         {
-            /* M12.14b: запуск сбора по источнику из вкладки «Сбор данных» карточки —
-               задание с выбранным транспортом (SRC); без prompt/confirm; ручной ввод
-               не собирается (кнопка недоступна).
-               M12.25: id задан (кнопка строки) → этот источник; id не задан → меню
-               чекбоксов (S.collectMenu) → запуск по выбранным; пусто → меню открыто */
+            /* M12.14b: запуск сбора по источникам вкладки «Сбор данных» — задание с выбранным
+               транспортом (SRC); без prompt/confirm; ручной ввод не собирается.
+               M12.25: id задан (кнопка строки) → этот источник; id не задан → отмеченные
+               чекбоксами источники (S.selectedSources) */
             const a = A(S.pid)
               , src = id || '';
             if (!a)
                 break;
             if (!src) {
-                if (!S.collectMenu) {
-                    S.collectMenu = {};
-                    S.collectForm = null;
-                    main();
-                    break
-                }
-                const sel = Object.keys(S.collectMenu).filter(k => S.collectMenu[k])
-                  , list = colSources(a, cardCtx(a)).filter(s => sel.indexOf(s.id) > -1 && (s.src || s.id) !== 'manual');
+                const sel = S.selectedSources || {}
+                  , list = colSources(a, cardCtx(a)).filter(s => sel[s.id] && (s.src || s.id) !== 'manual');
                 if (!list.length) {
                     toast('Нет активных источников', 'Отметьте источники для запуска', 'w');
                     break
                 }
                 list.forEach(s => startJob(a.id, s.src || s.id));
-                S.collectMenu = null;
                 main();
                 toast('Сбор запущен', list.map(s => s.label).join(', ') + ' · ' + a.host, 's');
                 break
@@ -1814,12 +1930,19 @@ document.addEventListener('click', e => {
 );
 document.addEventListener('input', e => {
     const el = e.target;
-    /* M12.25: поля формы источника вкладки «Сбор данных» (src-form) → S.collectForm.v */
-    if (el.dataset.fmsrc) {
-        if (S.collectForm && S.collectForm.v) {
-            S.collectForm.v[el.dataset.fmsrc] = el.value;
-            if (el.dataset.fmsrc === 'id' && !String(S.collectForm.v.label || '').trim())
-                S.collectForm.v.label = srcLabel(el.value)
+    /* M12.25: поля модалки подключения вкладки «Сбор данных» (data-conn-field) →
+       S.connModal.data; schedVal пишется в data.schedule.value */
+    if (el.dataset.connField) {
+        const m = S.connModal;
+        if (m) {
+            const d = m.data || (m.data = {})
+              , f = el.dataset.connField;
+            if (f === 'schedVal') {
+                d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
+                    value: el.value
+                })
+            } else if (f !== 'useSSL' && f !== 'protocol' && f !== 'authType' && f !== 'authProto' && f !== 'privProto' && f !== 'schedType')
+                d[f] = el.value
         }
         return
     }
@@ -1884,23 +2007,16 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
     const el = e.target
       , id = el.id;
-    /* M12.25: чекбоксы меню запуска сбора (collect-menu, data-collect-src) и select-ы
-       формы источника (data-fmsrc, src-form) — состояние сессии S.collectMenu / S.collectForm */
-    if (el.dataset.collectSrc) {
-        const m = S.collectMenu ? Object.assign({}, S.collectMenu) : {};
-        if (el.checked)
-            m[el.dataset.collectSrc] = true;
-        else
-            delete m[el.dataset.collectSrc];
-        S.collectMenu = m;
-        main();
-        return
-    }
-    if (el.dataset.fmsrc) {
-        if (S.collectForm && S.collectForm.v) {
-            S.collectForm.v[el.dataset.fmsrc] = el.value;
-            if (el.dataset.fmsrc === 'id')
-                main()
+    /* M12.25: селекты модалки подключения вкладки «Сбор данных» (data-conn-field) —
+       schedType пишется в S.connModal.data.schedule.type с перерисовкой слоя */
+    if (el.dataset.connField === 'schedType') {
+        const m = S.connModal;
+        if (m) {
+            const d = m.data || (m.data = {});
+            d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
+                type: el.value
+            });
+            layers()
         }
         return
     }
@@ -2024,6 +2140,13 @@ document.addEventListener('keydown', e => {
         hideTip();
         if (S.ed) {
             edCancel();
+            return
+        }
+        /* M12.25: Esc в модалках вкладки «Сбор данных» — подключение / выбор протокола */
+        if (S.connModal || S.protoPicker) {
+            S.connModal = null;
+            S.protoPicker = null;
+            layers();
             return
         }
         if (S.modal) {
