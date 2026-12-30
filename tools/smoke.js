@@ -1369,7 +1369,7 @@ T('M12.25: вкладка «Сбор данных» — тулбар, 9 коло
       , miss = need.filter(function (l) {
             return !has(h, '>' + l + '</span>')
         })
-      , cols = ['Источник', 'Хост', 'Порт · пользователь', 'Описание', 'Расписание', 'Последний запуск', 'Статус']
+      , cols = ['Источник', 'Хост', 'Порт', 'Пользователь', 'Описание', 'Расписание', 'Последний запуск', 'Статус']
       , gone = ['Ручной ввод'].filter(function (l) {
             return has(h, '>' + l + '</span>')
         })
@@ -1389,7 +1389,7 @@ T('M12.25: вкладка «Сбор данных» — тулбар, 9 коло
         && has(h, 'class="avail-section"') && has(h, 'class="proto-grid"') && has(h, 'class="proto-card"')
         && has(h, 'data-act="proto-pick"') && has(h, 'порт 22')
         && has(h, 'Порт 22') === false && has(h, 'Нет источников') === false
-        && has(h, 'colspan="9"') === false
+        && has(h, 'colspan="10"') === false
         && (h.match(/class="proto-card"/g) || []).length === 10
         ? true : JSON.stringify({
             tab: tab,
@@ -1406,8 +1406,8 @@ T('M12.25: вкладка «Сбор данных» — пустое состо�
     S.collectSources = [];
     var h = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
     S.collectSources = keep;
-    return has(h, 'colspan="9"') && has(h, 'Нет источников') && !has(h, 'class="empty"') ? true : JSON.stringify({
-        colspan: has(h, 'colspan="9"'),
+    return has(h, 'colspan="10"') && has(h, 'Нет источников') && !has(h, 'class="empty"') ? true : JSON.stringify({
+        colspan: has(h, 'colspan="10"'),
         txt: has(h, 'Нет источников'),
         empty: has(h, 'class="empty"')
     })
@@ -2280,7 +2280,10 @@ T('M12.19: состав обзора = состав формы (info 10, os 1, r
 T('M12.19: «Источники сбора данных» в просмотре — сводка по источникам, без контролов', function () {
     var a = S.assets[0]
       , h = ovCollect(a)
-      , need = ['SSH-хост', 'Активность', 'Источники сбора данных']
+      , need = ['Источники сбора данных']
+      , gone = ['SSH-хост', 'Активность'].filter(function (x) {
+            return has(h, x)
+        })
       , miss = need.filter(function (x) {
             return !has(h, x)
         })
@@ -2288,14 +2291,15 @@ T('M12.19: «Источники сбора данных» в просмотре 
       , nm = srcs.map(function (s) {
             return has(h, s.label)
         }).filter(Boolean).length;
-    return !miss.length && has(h, 'data-act="dcol" data-id="collect"') && !has(h, '<input') && !has(h, '<select')
+    return !miss.length && !gone.length && has(h, 'data-act="dcol" data-id="collect"') && !has(h, '<input') && !has(h, '<select')
         && has(h, 'ovs-c') && nm === srcs.length && has(h, 'class="ovl"') ? true : JSON.stringify({
             miss: miss,
+            gone: gone,
             nm: nm,
             srcs: srcs.length
         })
 });
-T('M12.25: «Источники сбора данных» — все источники вкладки, порт · пользователь в таблице', function () {
+T('M12.25: «Источники сбора данных» — все источники вкладки, Порт и Пользователь отдельными колонками', function () {
     var a = S.assets[0]
       , c = cardCtx(a)
       , h = ovCollect(a, c)
@@ -2306,11 +2310,22 @@ T('M12.25: «Источники сбора данных» — все источ�
     return has(h, 'Источники сбора данных') && srcs.every(function (s) {
         return has(h, s.label)
     })
-        && has(ht, 'Порт · пользователь')
-        && has(ht, 'Порт · пользователь') && has(h, 'ovl')
+        && has(ht, '<span class="th">Порт</span>') && has(ht, '<span class="th">Пользователь</span>')
+        && !has(ht, 'Порт · пользователь')
+        && has(ht, '<span class="th">Расписание</span>') && has(ht, 'coltbl')
+        && has(h, 'ovl')
         ? true : JSON.stringify({
             n: srcs.length
         })
+});
+T('M12.25: «Последний запуск» — дата месяц год время (дд.мм.гггг чч:мм)', function () {
+    var f = colLastText
+      , ok = f('2026-12-30T10:22:00') === '30.12.2026 10:22'
+        && f('') === '';
+    return ok ? true : JSON.stringify({
+        a: f('2026-12-30T10:22:00'),
+        b: f('')
+    })
 });
 T('M12.25: «Общая информация» синхронизирована со вкладкой «Сбор данных» (новый источник → строка + счётчик)', function () {
     var a = S.assets[0]
@@ -2335,7 +2350,7 @@ T('M12.25: «Общая информация» синхронизирована 
       , hn = colSources(a, cardCtx(a)).length
       , ok = has(h, 'SSH (второй)') && has(h, '10.99.0.7') && hn === n0 + 1
         && has(h, 'ovs-c mono">' + hn)
-        && has(h, '10.99.0.7') && has(h, 'SSH-хост');
+        && has(h, '10.99.0.7') && !has(h, 'SSH-хост');
     /* активность = максимум lastInv по источникам */
     S.collectSources[0].lastInv = '1990-01-01';
     var act = colAct(a, S.collectSources);

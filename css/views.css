@@ -1015,7 +1015,7 @@ table.fx {
 /* Таблица вкладки «Сбор данных» (M12.25): 9 колонок с фиксированными ширинами; при узком
    контейнере таблица НЕ сжимает колонки (порт/пользователь читаются), а скроллится .tw */
 table.fx.coltbl {
-                min-width: 1080px
+                min-width: 1140px
             }
 
 table.fx.coltbl thead th,
@@ -1025,7 +1025,7 @@ table.fx.coltbl tbody td {
                 text-overflow: ellipsis
             }
 
-table.fx.coltbl tbody td:nth-child(5) {
+table.fx.coltbl tbody td:nth-child(6) {
                 white-space: normal
             }
 
