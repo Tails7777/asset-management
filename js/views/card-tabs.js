@@ -323,11 +323,11 @@ function ovSide(a, c, o) {
     ]))
 }
 
-/* ===== Панель «Сбор данных» Overview (M12.21 — read-only дашборд ключ-значение) =====
-   Свёрнутая секция правой колонки «Общей информации»: сводка по источникам сбора узла
-   (SSH / SNMP / Агент / Коллектор / Ручной ввод) строками «ключ — значение» — только
-   просмотр, без таблицы и контролов. Профиль сбора, окно сканирования и «Параметры
-   подключения» (conn.*) правятся на вкладке «Сбор данных» (colTab). */
+/* ===== Панель «Источники сбора данных» Overview (M12.21; M12.25 — из colSources) =====
+   Свёрнутая секция правой колонки «Общей информации»: сводка по узлу + список ВСЕХ
+   источников вкладки «Сбор данных» (colSources(a, c)) — наименование · хост:порт ·
+   пользователь · статус-чип · последний запуск; только просмотр, без таблицы и
+   контролов. Профиль сбора и подключение (conn.*) правятся на вкладке «Сбор данных». */
 /* SSH-хост узла (M12.25): из SSH-источника вкладки «Сбор данных» (conn.host), иначе —
    профиль подключения модели (a.conn.host / a.ip) → mono; пусто → «—» */
 function sshHost(a, srcs) {
@@ -370,12 +370,17 @@ function ovCollect(a, c) {
                 }
               , cn = s.conn || {}
               , h = String(cn.host || '').trim()
+              , po = String(cn.port == null ? '' : cn.port).trim()
+              , us = String(cn.user || '').trim()
               , st = s.status === 'ok' ? chip(CH.ok, 'Активен', 'check') : s.status === 'warn' ? chip(CH.warn, 'Предупреждение', 'warn') : chip(CH.slate, 'Отключён');
-            return row(H(s.label || x.l), (h ? '<span class="mono">' + H(h) + '</span> <span class="dim">·</span> ' : '') + st
+            return row(H(s.label || x.l), (h ? '<span class="mono">' + H(h) + '</span>' : '')
+                + (po ? '<span class="dim">:</span><span class="mono">' + H(po) + '</span>' : '')
+                + (us ? '<span class="dim"> · </span><span class="mono">' + H(us) + '</span>' : '')
+                + (h || po || us ? ' <span class="dim">·</span> ' : '') + st
                 + (s.lastInv ? ' <span class="dim">·</span> <span class="mono">' + H(String(s.lastInv)) + '</span>' : ''))
         }).join('')
         : row('Источники', '<span class="dim">не добавлены</span>');
-    return ovSec('collect', 'radar', 'Сбор данных', desc(rows) + '<div class="ovl">' + list + '</div>', srcs.length)
+    return ovSec('collect', 'radar', 'Источники сбора данных', desc(rows) + '<div class="ovl">' + list + '</div>', srcs.length)
 }
 
 /* Вкладка «Общая информация» = Overview страницы устройства (M12.2; раскладка — M12.15):
@@ -411,11 +416,12 @@ function cfgTab(c) {
 /* ===== Вкладка «Сбор данных» (M12.14b; M12.25 — по прототипу «Общая информация») =====
    Прототип: renderCollectTab / renderCollectBody / renderProtoPicker / renderConnModal /
    renderScheduleEditor / formatSchedule / bindPage.
-   Блок 1 — таблица источников с чекбоксами: колонки «☑ · Источник · Хост · Описание ·
-   Расписание · Последний запуск · Статус · Действия» (tbl, класс fx — таблицы внутри
+   Блок 1 — таблица источников с чекбоксами: колонки «☑ · Источник · Хост · Порт ·
+   пользователь · Описание · Расписание · Последний запуск · Статус · Действия»
+   (tbl, класс fx — таблицы внутри
    карточки исключены из DS 4.10, M13); чекбокс «Выбрать все» в заголовке
    (collect-src-all) и чекбоксы строк (data-src-id, collect-src); пусто → строка
-   «Нет источников» (colspan=8). Тулбар .collect-toolbar: «Добавить источник»
+   «Нет источников» (colspan=9). Тулбар .collect-toolbar: «Добавить источник»
    (collect-add) + «Запустить сбор (N)» (collect-run) + счётчик источников.
    Блок 2 — карточки протоколов (.proto-grid / .proto-card, data-proto):
    10 протоколов CONN_PROTOCOLS; один протокол можно добавлять несколько раз (разные
@@ -582,8 +588,9 @@ function colSourcesDefault(a, c) {
 }
 /* Источники сбора вкладки: сессионный массив S.collectSources, иначе — из модели */
 const colSources = (a, c) => Array.isArray(S.collectSources) ? S.collectSources : colSourcesDefault(a, c);
-/* Строка таблицы: ☑ · источник (чип) · хост (mono) · описание · расписание ·
-   последний запуск (mono) · статус (чип) · действия (play / edit / del) */
+/* Строка таблицы: ☑ · источник (чип) · хост (mono) · порт · пользователь (mono, параметры
+   подключения conn.port / conn.user) · описание · расписание · последний запуск (mono) ·
+   статус (чип) · действия (play / edit / del) */
 function colRow(s, idx) {
     const x = SRC[s.src || s.id] || {
             c: C.dim
@@ -591,6 +598,9 @@ function colRow(s, idx) {
       , lt = String(s.lastInv || '').trim()
       , cn = s.conn || {}
       , hs = String(cn.host || '').trim()
+      , po = String(cn.port == null ? '' : cn.port).trim()
+      , us = String(cn.user || '').trim()
+      , p_u = (po || us) ? '<span class="mono">' + H(po || '—') + '</span>' + (us ? '<span class="dim"> · </span><span class="mono">' + H(us) + '</span>' : '') : '<span class="dim">—</span>'
       , ds = String(cn.desc || '').trim() || String(s.collects || '').trim()
       , cnt = s.count ? ' <span class="dim">·</span> <span class="mono">' + s.count + '</span> служб' : ''
       , chk = '<input type="checkbox" class="collect-chk" data-src-id="' + H(s.id) + '" data-act="collect-src" data-id="' + H(s.id) + '"' + ((S.selectedSources || {})[s.id] ? ' checked' : '') + ' aria-label="Выбрать источник: ' + H(s.label) + '">'
@@ -624,6 +634,7 @@ function colRow(s, idx) {
         + '<td class="check-col">' + chk + '</td>'
         + '<td>' + chip(x.c || C.dim, s.label) + '</td>'
         + '<td class="mono">' + (hs ? H(hs) : '<span class="dim">—</span>') + '</td>'
+        + '<td>' + p_u + '</td>'
         + '<td>' + (ds ? H(ds) : '<span class="dim">—</span>') + cnt + '</td>'
         + '<td>' + colSchedCell(s, idx) + '</td>'
         + '<td class="mono">' + (lt ? H(lt) : '<span class="dim">—</span>') + '</td>'
@@ -805,15 +816,16 @@ function colModalHTML(c) {
 
 /* Пустое состояние — строка таблицы «Нет источников» (colspan=8), не empty() */
 const colTblHead = allSel => '<th class="check-col" style="width:36px"><input type="checkbox" data-act="collect-src-all" data-id="all"' + (allSel ? ' checked' : '') + ' data-tip="Выбрать все" aria-label="Выбрать все"></th>'
-    + '<th style="width:150px"><span class="th">Источник</span></th>'
-    + '<th style="width:132px"><span class="th">Хост</span></th>'
+    + '<th style="width:140px"><span class="th">Источник</span></th>'
+    + '<th style="width:124px"><span class="th">Хост</span></th>'
+    + '<th style="width:116px"><span class="th">Порт · пользователь</span></th>'
     + '<th><span class="th">Описание</span></th>'
-    + '<th style="width:120px"><span class="th">Расписание</span></th>'
-    + '<th style="width:132px"><span class="th">Последний запуск</span></th>'
-    + '<th style="width:120px"><span class="th">Статус</span></th>'
+    + '<th style="width:112px"><span class="th">Расписание</span></th>'
+    + '<th style="width:124px"><span class="th">Последний запуск</span></th>'
+    + '<th style="width:112px"><span class="th">Статус</span></th>'
     + '<th style="width:104px"><span class="th"></span></th>';
 const colTblEmpty = () => '<div class="tw"><table class="fx"><thead><tr>' + colTblHead()
-    + '</tr></thead><tbody><tr><td colspan="8"><span class="dim">Нет источников</span></td></tr></tbody></table></div>';
+    + '</tr></thead><tbody><tr><td colspan="9"><span class="dim">Нет источников</span></td></tr></tbody></table></div>';
 function colTab(c) {
     const a = c.a
       , srcs = colSources(a, c)
@@ -840,7 +852,7 @@ function colTab(c) {
         + '<span class="cnt mono">' + srcs.length + ' источн.</span>'
         + '</div>'
       , es = S.editingSchedule && srcs[S.editingSchedule.sourceIndex] ? S.editingSchedule.sourceIndex : -1
-      , rows = srcs.map((s, i) => colRow(s, i) + (i === es ? '<tr class="sched-row"><td colspan="8">' + colSchedEdit(i, s.schedule) + '</td></tr>' : ''))
+      , rows = srcs.map((s, i) => colRow(s, i) + (i === es ? '<tr class="sched-row"><td colspan="9">' + colSchedEdit(i, s.schedule) + '</td></tr>' : ''))
       , thead = '<div class="tw"><table class="fx"><thead><tr>' + colTblHead(allSel) + '</tr></thead><tbody>'
       , tblHTML = rows.length ? thead + rows.join('') + '</tbody></table></div>' : colTblEmpty()
       , grid = '<div class="avail-section"><div class="avail-title">Доступные способы сбора</div>'
