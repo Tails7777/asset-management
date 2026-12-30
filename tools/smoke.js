@@ -1362,24 +1362,96 @@ T('M12.14a: карточка-просмотр — без disabled-инпутов
     })
 });
 /* ===== M12.14b: вкладка «Сбор данных», 5 плиток KPI, ЖЦ в шапке ===== */
-T('M12.14b: вкладка «Сбор данных» — 5 источников и запуск сбора', function () {
+T('M12.25: вкладка «Сбор данных» — панель, 6 колонок, 5 источников, кнопки в заголовке', function () {
     var a = S.assets[0]
       , h = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a))
       , need = ['SSH', 'SNMP', 'Агент', 'Коллектор', 'Ручной ввод']
       , miss = need.filter(function (l) {
             return !has(h, '>' + l + '</span>')
         })
-      , n = (h.match(/data-act="collect-run"/g) || []).length
+      , cols = ['Источник', 'Что собирается', 'Последняя инвентаризация', 'Статус', 'Окно сканирования']
+      , ncol = cols.filter(function (l) {
+            return !has(h, '<span class="th">' + l + '</span>')
+        })
       , tab = DEVICE_TABS.some(function (t) {
             return t.k === 'collect' && t.l === 'Сбор данных'
         });
-    return tab && !miss.length && n === 5 && has(h, 'aria-label="Ручной ввод — сбор не выполняется" disabled')
-        && has(h, 'Запустить сбор: SSH') && has(h, 'Последний сбор') && has(h, 'Собрано')
+    return tab && !miss.length && !ncol.length && has(h, 'class="sect-h"') && has(h, 'class="sect-t">Сбор данных')
+        && has(h, 'data-act="collect-add"') && has(h, 'data-tip="Добавить источник"') && has(h, 'data-act="collect-run"')
+        && has(h, 'data-act="collect-edit"') && has(h, 'data-act="collect-del"')
+        && has(h, 'aria-label="Ручной ввод — сбор не выполняется" disabled')
+        && has(h, 'Запустить сбор: SSH') && has(h, 'Нет источников') === false
         ? true : JSON.stringify({
             tab: tab,
             miss: miss,
-            n: n,
+            ncol: ncol,
             dis: has(h, 'aria-label="Ручной ввод — сбор не выполняется" disabled')
+        })
+});
+T('M12.25: вкладка «Сбор данных» — пустое состояние строкой таблицы (colspan=6)', function () {
+    var a = S.assets[0]
+      , keep = S.collectSources;
+    S.collectSources = [];
+    var h = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
+    S.collectSources = keep;
+    return has(h, 'colspan="6"') && has(h, 'Нет источников') && !has(h, 'class="empty"') ? true : JSON.stringify({
+        colspan: has(h, 'colspan="6"'),
+        txt: has(h, 'Нет источников'),
+        empty: has(h, 'class="empty"')
+    })
+});
+T('M12.25: CRUD источников сбора в сессии + меню запуска', function () {
+    var a = S.assets[0]
+      , keep = S.collectSources
+      , kf = S.collectForm
+      , km = S.collectMenu
+      , n0 = S.jobs.length;
+    S.page = 'asset-detail';
+    S.pid = a.id;
+    S.amode = 'view';
+    S.tab = 'collect';
+    S.collectSources = null;
+    S.collectForm = null;
+    S.collectMenu = null;
+    clickAct('collect-add');
+    var f1 = S.collectForm;
+    S.collectForm.v = { id: 'snmpv3', label: 'SNMPv3-опрос', collects: 'Интерфейсы', scanWindow: '02:00–04:00', status: 'warn' };
+    clickAct('collect-save');
+    var added = (S.collectSources || []).filter(function (s) {
+        return s.src === 'snmpv3'
+    });
+    var sid = added.length ? added[0].id : '';
+    clickAct('collect-edit', sid);
+    var f2 = S.collectForm;
+    if (f2 && f2.v)
+        S.collectForm.v.label = 'SNMPv3 (новое)';
+    clickAct('collect-save');
+    var renamed = (S.collectSources || []).some(function (s) {
+        return s.id === sid && s.label === 'SNMPv3 (новое)'
+    });
+    clickAct('collect-run');
+    var menu = !!S.collectMenu;
+    S.collectMenu = { snmp: true };
+    var main2 = main;
+    clickAct('collect-run');
+    var job = S.jobs.length > n0 && S.jobs[0] && S.jobs[0].tr === 'snmp';
+    clickAct('collect-del', sid);
+    var gone = !(S.collectSources || []).some(function (s) {
+        return s.id === sid
+    });
+    S.collectSources = keep;
+    S.collectForm = kf;
+    S.collectMenu = km;
+    S.tab = 'ov';
+    main();
+    return !!f1 && added.length === 1 && !!f2 && renamed && menu && job && gone && typeof main2 === 'function'
+        ? true : JSON.stringify({
+            f1: !!f1,
+            added: added.length,
+            renamed: renamed,
+            menu: menu,
+            job: job,
+            gone: gone
         })
 });
 T('M12.21: 5 плиток KPI по прототипу — риск, уязвимости, аудит, СЗИ, сбор данных', function () {
@@ -2125,14 +2197,27 @@ T('M12.19: версии СЗИ — аддитивные ключи записи 
             field: !!dField('edrVer')
         })
 });
-T('M12.19: вкладка «Сбор данных» — «Параметры подключения» только чтение', function () {
+T('M12.25: вкладка «Сбор данных» — форма источника (src-form) и меню (collect-menu)', function () {
     var a = S.assets[0]
-      , h = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
-    return has(h, 'Параметры подключения') && has(h, 'fgrid') && has(h, 'Протокол') && has(h, 'Учётная запись')
-        && has(h, 'data-act="collect-run"') && !has(h, '<select') && !has(h, '<input') ? true : JSON.stringify({
-            conn: has(h, 'Параметры подключения'),
-            grid: has(h, 'fgrid'),
-            sel: has(h, '<select')
+      , keepF = S.collectForm
+      , keepM = S.collectMenu
+      , h0 = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
+    S.collectForm = { id: null, isNew: true, v: { id: 'ssh', label: 'SSH', collects: 'ОС', scanWindow: '02:00', status: 'ok' } };
+    var h1 = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
+    S.collectForm = null;
+    S.collectMenu = {};
+    var h2 = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a));
+    S.collectForm = keepF;
+    S.collectMenu = keepM;
+    return !has(h0, 'class="src-form"') && !has(h0, 'class="collect-menu"')
+        && has(h1, 'class="src-form"') && has(h1, 'data-fmsrc="id"') && has(h1, 'data-fmsrc="label"')
+        && has(h1, 'data-fmsrc="collects"') && has(h1, 'data-fmsrc="scanWindow"') && has(h1, 'data-fmsrc="status"')
+        && has(h1, 'data-act="collect-save"') && has(h1, 'data-act="collect-cancel"') && has(h1, '<select')
+        && has(h2, 'class="collect-menu"') && has(h2, 'data-collect-src="ssh"')
+        ? true : JSON.stringify({
+            form: has(h1, 'class="src-form"'),
+            menu: has(h2, 'class="collect-menu"'),
+            sel: has(h1, 'data-fmsrc="status"')
         })
 });
 T('M12.21: плитка «Сбор данных» — дата последнего сбора и источники', function () {

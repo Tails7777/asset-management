@@ -371,55 +371,176 @@ function cfgTab(c) {
     return '<div class="al i">' + ic('gear', 16) + '<div><b>Конфигурация устройства</b>Здесь задаётся профиль сбора данных узла: протокол и учётная запись подключения, расписание опроса, источник данных и время последней инвентаризации. Достоверность данных определяется источником сбора.</div></div>';
 }
 
-/* Вкладка «Сбор данных» (M12.14b): источники сбора узла — доступность, время последнего
-   сбора, собранные данные и запуск сбора (data-act="collect-run" → startJob(a.id, src),
-   js/views/events.js). Состав — SRC: SSH, SNMP, Агент, Коллектор, Ручной ввод.
-   Доступность: профиль подключения (conn.p), агент (edr / agent), узел сбора (col),
-   ручной ввод доступен всегда (colAvail). Последний сбор — colLast.
-   Собрано: службы с этим s.src и атрибуты с этим источником (kvRows, ATTR_SRC).
-   Ручной ввод не собирается — кнопка недоступна. Счётчика у вкладки нет.
-   M12.19: под таблицей — панель «Параметры подключения» (только чтение: протокол conn.p,
-   порт conn.port, учётная запись conn.acc — поля профиля сбора; правятся они на этой же
-   вкладке в форме устройства, группа collect DEVICE_FORM) */
-function colTab(c) {
-    const a = c.a
-      , kv = kvRows(a)
-      , cnt = k => {
-            const n1 = c.sv.filter(x => x.src === k).length
-              , n2 = kv.filter(x => x.s === k).length;
-            return n1 || n2 ? '<span class="mono">' + n1 + '</span> служб · <span class="mono">' + n2 + '</span> атрибутов' : '<span class="dim">—</span>'
-        };
-    const rows = COL_SRC.map(k => {
+/* ===== Вкладка «Сбор данных» (M12.14b; M12.25 — по прототипу «Общая информация») =====
+   Прототип: renderCollectTab / renderCollectBody / panel / src-form / bindPage.
+   Блок 1 — панель «Сбор данных» (не сворачивается): заголовок .sect-h — иконка radar,
+   название, счётчик источников, справа иконочные кнопки B(): «Добавить источник»
+   (collect-add, pri) и «Запустить сбор» (collect-run, gh, со счётчиком выбранных) →
+   таблица 6 колонок «Источник · Что собирается · Последняя инвентаризация · Статус ·
+   Окно сканирования · Действия» (tbl, класс fx — таблицы внутри карточки исключены из
+   DS 4.10, M13); пусто → строка таблицы «Нет источников» (colspan=6), не empty().
+   Блок 2 — CRUD источников в сессии (как NETS вкладки «Сети», M8.2): состав по
+   умолчанию — из модели (colSourcesDefault: COL_SRC / colOk / colLast / s.src служб),
+   сессионный массив — S.collectSources (localStorage не пишется), форма — S.collectForm
+   (src-form), меню запуска — S.collectMenu (collect-menu, чекбоксы data-collect-src).
+   События: collect-add / collect-edit / collect-del / collect-save / collect-run /
+   collect-src / collect-cancel (js/views/events.js). Счётчика у вкладки нет. */
+/* Что собирается источником по умолчанию (прототип getDefaultCollects) */
+const COL_COLLECTS = {
+    ssh: 'ОС, порты, ПО, конфигурация',
+    snmp: 'Интерфейсы, ARP, маршруты',
+    wmi: 'Windows-активы, службы, реестр, события',
+    winrm: 'Windows-активы, службы, процессы (WinRM)',
+    agent: 'Службы, процессы, EDR, инвентарь',
+    collector: 'Агрегация данных от коллекторов',
+    manual: '—'
+};
+/* Статусы источника: подпись и цвет чипа (CH — как у остальных чипов карточки) */
+const COL_ST = {
+    ok: {
+        l: 'Активен',
+        c: CH.ok
+    },
+    warn: {
+        l: 'Предупреждение',
+        c: CH.warn
+    },
+    bad: {
+        l: 'Ошибка',
+        c: CH.bad
+    },
+    off: {
+        l: 'Отключён',
+        c: CH.slate
+    }
+};
+const colStChip = s => {
+    const x = COL_ST[s] || COL_ST.off;
+    return chip(x.c, x.l)
+};
+/* Окно сканирования источника: s.scanWindow, в модели окна нет → «—» */
+const colWin = s => String((s || {}).scanWindow || '').trim() || '—';
+/* Источники сбора по умолчанию — ТОЛЬКО из модели устройства (M12.25): ключи COL_SRC
+   (SSH, SNMP, Агент, Коллектор, Ручной ввод), доступность colOk (conn.p / edr / col),
+   последняя инвентаризация colLast (seen / invAt / a.src), «что собирается» —
+   COL_COLLECTS, статус: доступен → ok, агент без EDR → warn, недоступен → off;
+   окно сканирования в модели не хранится → «—» */
+function colSourcesDefault(a, c) {
+    c = c || cardCtx(a);
+    return COL_SRC.map(k => {
         const x = SRC[k] || {
                 l: k,
                 c: C.dim
             }
-          , lt = colLast(a, k);
-        return tr(null, null, [chip(x.c, x.l), colAvail(a, k), lt ? '<span class="mono">' + H(dt(lt)) + '</span>' : '<span class="dim">—</span>', cnt(k), B({
-            act: 'collect-run',
+          , on = colOk(a, k)
+          , lt = colLast(a, k)
+          , st = on ? 'ok' : k === 'agent' ? 'warn' : 'off';
+        return {
             id: k,
+            src: k,
+            label: x.l,
+            collects: COL_COLLECTS[k] || '—',
+            lastInv: lt ? dt(lt) : '',
+            status: st,
+            scanWindow: '',
+            count: c.sv.filter(s => s.src === k).length,
+            auto: true
+        }
+    })
+}
+/* Источники сбора вкладки: сессионный массив S.collectSources, иначе — из модели */
+const colSources = (a, c) => Array.isArray(S.collectSources) ? S.collectSources : colSourcesDefault(a, c);
+/* Строка таблицы: источник (чип) · что собирается · последняя инвентаризация (mono) ·
+   статус (чип) · окно сканирования (mono) · действия (play / edit / del) */
+function colRow(s) {
+    const x = SRC[s.src || s.id] || {
+            c: C.dim
+        }
+      , lt = String(s.lastInv || '').trim()
+      , cnt = s.count ? ' <span class="dim">·</span> <span class="mono">' + s.count + '</span> служб' : ''
+      , src = s.src || s.id
+      , acts = '<div class="att-a">'
+        + B({
+            act: 'collect-run',
+            id: s.id,
             i: 'play',
-            tip: k === 'manual' ? 'Ручной ввод — сбор не выполняется' : 'Запустить сбор: ' + x.l,
+            tip: src === 'manual' ? 'Ручной ввод — сбор не выполняется' : 'Запустить сбор: ' + s.label,
             v: 'gh',
             sz: 'sm',
-            dis: k === 'manual'
-        })])
-    })
-      , conn = ['conn.p', 'conn.port', 'conn.acc'].map(k => dField(k)).filter(f => f && dModalFieldOk(f, a));
-    return '<div class="al i">' + ic('radar', 16) + '<div><b>Сбор данных узла</b>Показаны источники сбора: доступность, время последнего сбора и что собрано. Сбор запускается здесь же — задание выполняется по выбранному источнику, а достоверность данных определяется источником сбора.</div></div>'
-        + tbl([{
-            l: 'Источник'
-        }, {
-            l: 'Доступность'
-        }, {
-            l: 'Последний сбор'
-        }, {
-            l: 'Собрано'
-        }, {
-            l: '',
-            w: 44
-        }], rows)
-        + (conn.length ? '<div class="sect">' + ic('plug', 13) + '<span>Параметры подключения</span></div>' + fgrid(conn.map(f => dViewCell(a, f))) : '')
+            dis: src === 'manual'
+        })
+        + B({
+            act: 'collect-edit',
+            id: s.id,
+            i: 'edit',
+            tip: 'Изменить источник',
+            v: 'gh',
+            sz: 'sm'
+        })
+        + B({
+            act: 'collect-del',
+            id: s.id,
+            i: 'trash',
+            tip: 'Удалить источник',
+            v: 'dgr',
+            sz: 'sm'
+        }) + '</div>';
+    return tr(null, null, [chip(x.c || C.dim, s.label), H(s.collects || '—') + cnt, lt ? '<span class="mono">' + H(lt) + '</span>' : '<span class="dim">—</span>', colStChip(s.status), '<span class="mono">' + H(colWin(s)) + '</span>', acts])
+}
+/* Форма источника (прототип src-form): select id (SRC_LIST) + label / collects /
+   scanWindow (input) + status (select COL_ST) + save / cancel. Поля без data-f —
+   ввод в S.collectForm.v через data-fmsrc (js/views/events.js) */
+function colSrcForm(f) {
+    const v = (f && f.v) || {}
+      , ids = SRC_LIST.slice();
+    if (v.id && ids.indexOf(v.id) < 0)
+        ids.unshift(v.id);
+    const fld = (k, l, inp, w) => '<div class="src-fg' + (w ? ' src-fw' : '') + '"><label class="fl">' + H(l) + '</label>' + inp + '</div>';
+    return '<div class="src-form">'
+        + fld('id', 'Источник', '<select class="inp" data-fmsrc="id">' + ids.map(k => opt(k, k === 'manual' ? 'Ручной ввод' : srcLabel(k), v.id)).join('') + '</select>')
+        + fld('label', 'Наименование', '<input class="inp" data-fmsrc="label" value="' + H(v.label || '') + '" placeholder="Наименование источника" autocomplete="off">')
+        + fld('collects', 'Что собирается', '<input class="inp" data-fmsrc="collects" value="' + H(v.collects || '') + '" placeholder="Состав данных" autocomplete="off">', true)
+        + fld('scanWindow', 'Окно сканирования', '<input class="inp mono" data-fmsrc="scanWindow" value="' + H(v.scanWindow || '') + '" placeholder="напр. 02:00–04:00" autocomplete="off">')
+        + fld('status', 'Статус', '<select class="inp" data-fmsrc="status">' + Object.keys(COL_ST).map(k => opt(k, COL_ST[k].l, v.status || 'ok')).join('') + '</select>')
+        + '<div class="src-fa">'
+        + '<button type="button" class="ib pri sm" data-act="collect-save" data-tip="Сохранить источник" aria-label="Сохранить источник">' + ic('check', 15) + '</button>'
+        + '<button type="button" class="ib gh sm" data-act="collect-cancel" data-tip="Отменить" aria-label="Отменить">' + ic('x', 15) + '</button>'
+        + '</div></div>'
+}
+/* Меню запуска сбора (прототип btnCollect): чекбоксы источников (data-collect-src),
+   «Запустить» (collect-run) / «Отмена» (collect-cancel); выбраны — S.collectMenu */
+function colMenu(srcs) {
+    const sel = S.collectMenu || {};
+    return '<div class="collect-menu">'
+        + '<div class="cm-h">Запустить сбор по источникам</div>'
+        + (srcs.length
+            ? srcs.map(s => '<label class="cm-i"><input type="checkbox" data-collect-src="' + H(s.id) + '"' + (sel[s.id] ? ' checked' : '') + '><span>' + H(s.label) + '</span></label>').join('')
+            : '<div class="cm-e">Источников нет</div>')
+        + '<div class="src-fa">'
+        + '<button type="button" class="ib pri sm" data-act="collect-run" data-tip="Запустить сбор по выбранным" aria-label="Запустить сбор по выбранным">' + ic('play', 15) + '</button>'
+        + '<button type="button" class="ib gh sm" data-act="collect-cancel" data-tip="Отменить" aria-label="Отменить">' + ic('x', 15) + '</button>'
+        + '</div></div>'
+}
+/* Пустое состояние — строка таблицы «Нет источников» (colspan=6), не empty() */
+const colTblEmpty = () => '<div class="tw"><table class="fx"><thead><tr>'
+    + '<th style="width:168px"><span class="th">Источник</span></th><th><span class="th">Что собирается</span></th>'
+    + '<th style="width:156px"><span class="th">Последняя инвентаризация</span></th><th style="width:136px"><span class="th">Статус</span></th>'
+    + '<th style="width:148px"><span class="th">Окно сканирования</span></th><th style="width:104px"><span class="th"></span></th>'
+    + '</tr></thead><tbody><tr><td colspan="6"><span class="dim">Нет источников</span></td></tr></tbody></table></div>';
+function colTab(c) {
+    const a = c.a
+      , srcs = colSources(a, c)
+      , nSel = srcs.filter(s => (S.collectMenu || {})[s.id]).length
+      , head = '<div class="sect-h">' + ic('radar', 13) + '<span class="sect-t">Сбор данных</span><b class="sect-c mono">' + srcs.length + '</b>'
+        + '<span class="sect-a">'
+        + '<button type="button" class="ib pri sm" data-act="collect-add" data-tip="Добавить источник" aria-label="Добавить источник">' + ic('plus', 15) + '</button>'
+        + '<button type="button" class="ib gh sm" data-act="collect-run"' + (nSel ? ' data-val="' + nSel + '"' : '') + ' data-tip="' + H(nSel ? 'Запустить сбор по выбранным: ' + nSel : 'Запустить сбор') + '" aria-label="Запустить сбор">' + ic('play', 15) + (nSel ? '<em class="nb">' + nSel + '</em>' : '') + '</button>'
+        + '</span></div>'
+      , rows = srcs.map(colRow)
+      , tblHTML = rows.length
+        ? tbl([{ l: 'Источник', w: 168 }, { l: 'Что собирается' }, { l: 'Последняя инвентаризация', w: 156 }, { l: 'Статус', w: 136 }, { l: 'Окно сканирования', w: 148 }, { l: '', w: 104 }], rows, 'fx')
+        : colTblEmpty();
+    return head + (S.collectForm ? colSrcForm(S.collectForm) : '') + (S.collectMenu ? colMenu(srcs) : '') + tblHTML
 }
 
 /* Ключ сегмента для фильтра вкладки «Сети» (M8.3): id справочника SEGMENTS, иначе пусто */

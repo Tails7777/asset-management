@@ -1549,16 +1549,160 @@ document.addEventListener('click', e => {
     case 'job-one':
         startJob(id);
         break;
+    /* ===== Вкладка «Сбор данных» карточки (M12.25, прототип renderCollectTab / src-form):
+       источники сбора правятся только в сессии — S.collectSources (localStorage не пишется,
+       как NETS вкладки «Сети» M8.2); состав по умолчанию — из модели (colSourcesDefault);
+       форма правки — S.collectForm, меню запуска — S.collectMenu */
+    case 'collect-add':
+        {
+            const a = A(S.pid);
+            if (!a)
+                break;
+            const cur = colSources(a, cardCtx(a))
+              , free = SRC_LIST.filter(k => !cur.some(s => (s.src || s.id) === k));
+            S.collectMenu = null;
+            S.collectForm = {
+                id: null,
+                isNew: true,
+                v: {
+                    id: free[0] || SRC_LIST[0],
+                    label: '',
+                    collects: '',
+                    scanWindow: '',
+                    status: 'ok'
+                }
+            };
+            main();
+            break
+        }
+    case 'collect-edit':
+        {
+            const a = A(S.pid)
+              , s = a ? colSources(a, cardCtx(a)).find(x => x.id === id) : null;
+            if (!s)
+                break;
+            S.collectMenu = null;
+            S.collectForm = {
+                id: s.id,
+                isNew: false,
+                v: {
+                    id: s.src || s.id,
+                    label: s.label || '',
+                    collects: s.collects || '',
+                    scanWindow: s.scanWindow || '',
+                    status: s.status || 'ok'
+                }
+            };
+            main();
+            break
+        }
+    case 'collect-cancel':
+        S.collectForm = null;
+        S.collectMenu = null;
+        main();
+        break;
+    case 'collect-save':
+        {
+            const a = A(S.pid)
+              , f = S.collectForm;
+            if (!a || !f || !f.v)
+                break;
+            const v = f.v
+              , key = String(v.id || '').trim()
+              , list = colSources(a, cardCtx(a)).slice();
+            if (!key) {
+                toast('Выберите источник', 'Протокол из списка обязателен', 'w');
+                break
+            }
+            const old = list.find(x => x.id === f.id) || null
+              , nm = String(v.label || '').trim() || srcLabel(key)
+              , rec = {
+                    id: old ? old.id : uid('src'),
+                    src: key,
+                    label: nm,
+                    collects: String(v.collects || '').trim() || COL_COLLECTS[key] || '—',
+                    lastInv: old ? old.lastInv || '' : '',
+                    status: COL_ST[v.status] ? v.status : 'ok',
+                    scanWindow: String(v.scanWindow || '').trim(),
+                    count: old ? old.count || 0 : 0
+                };
+            if (old)
+                list.splice(list.indexOf(old), 1, rec);
+            else
+                list.push(rec);
+            S.collectSources = list;
+            S.collectForm = null;
+            main();
+            toast(old ? 'Источник обновлён' : 'Источник добавлен', nm, 's');
+            break
+        }
+    case 'collect-del':
+        {
+            const a = A(S.pid);
+            if (!a)
+                break;
+            const list = colSources(a, cardCtx(a))
+              , s = list.find(x => x.id === id);
+            if (!s)
+                break;
+            S.collectSources = list.filter(x => x.id !== id);
+            if (S.collectForm && S.collectForm.id === id)
+                S.collectForm = null;
+            if (S.collectMenu && S.collectMenu[id]) {
+                const m = S.collectMenu;
+                delete m[id];
+                S.collectMenu = m
+            }
+            main();
+            toast('Источник удалён', s.label, 's');
+            break
+        }
+    case 'collect-src':
+        {
+            /* выбор источников для запуска сбора (меню-чекбоксы data-collect-src) */
+            const m = S.collectMenu ? Object.assign({}, S.collectMenu) : {};
+            if (v === '1' || v === 'true')
+                m[id] = true;
+            else
+                delete m[id];
+            S.collectMenu = m;
+            main();
+            break
+        }
     case 'collect-run':
         {
             /* M12.14b: запуск сбора по источнику из вкладки «Сбор данных» карточки —
                задание с выбранным транспортом (SRC); без prompt/confirm; ручной ввод
-               не собирается (кнопка недоступна) */
+               не собирается (кнопка недоступна).
+               M12.25: id задан (кнопка строки) → этот источник; id не задан → меню
+               чекбоксов (S.collectMenu) → запуск по выбранным; пусто → меню открыто */
             const a = A(S.pid)
-              , x = SRC[id];
-            if (!a || !x || id === 'manual')
+              , src = id || '';
+            if (!a)
                 break;
-            startJob(a.id, id);
+            if (!src) {
+                if (!S.collectMenu) {
+                    S.collectMenu = {};
+                    S.collectForm = null;
+                    main();
+                    break
+                }
+                const sel = Object.keys(S.collectMenu).filter(k => S.collectMenu[k])
+                  , list = colSources(a, cardCtx(a)).filter(s => sel.indexOf(s.id) > -1 && (s.src || s.id) !== 'manual');
+                if (!list.length) {
+                    toast('Нет активных источников', 'Отметьте источники для запуска', 'w');
+                    break
+                }
+                list.forEach(s => startJob(a.id, s.src || s.id));
+                S.collectMenu = null;
+                main();
+                toast('Сбор запущен', list.map(s => s.label).join(', ') + ' · ' + a.host, 's');
+                break
+            }
+            const x = SRC[src];
+            if (!x || src === 'manual')
+                break;
+            startJob(a.id, src);
             toast('Сбор запущен', x.l + ' · ' + a.host, 's');
             break
         }
@@ -1670,6 +1814,15 @@ document.addEventListener('click', e => {
 );
 document.addEventListener('input', e => {
     const el = e.target;
+    /* M12.25: поля формы источника вкладки «Сбор данных» (src-form) → S.collectForm.v */
+    if (el.dataset.fmsrc) {
+        if (S.collectForm && S.collectForm.v) {
+            S.collectForm.v[el.dataset.fmsrc] = el.value;
+            if (el.dataset.fmsrc === 'id' && !String(S.collectForm.v.label || '').trim())
+                S.collectForm.v.label = srcLabel(el.value)
+        }
+        return
+    }
     /* M12.1: значения полей формы устройства собираются по data-f в черновик
        (страница — S.form.v, малое модальное окно — S.modal.v) */
     if (el.dataset.f) {
@@ -1731,6 +1884,26 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
     const el = e.target
       , id = el.id;
+    /* M12.25: чекбоксы меню запуска сбора (collect-menu, data-collect-src) и select-ы
+       формы источника (data-fmsrc, src-form) — состояние сессии S.collectMenu / S.collectForm */
+    if (el.dataset.collectSrc) {
+        const m = S.collectMenu ? Object.assign({}, S.collectMenu) : {};
+        if (el.checked)
+            m[el.dataset.collectSrc] = true;
+        else
+            delete m[el.dataset.collectSrc];
+        S.collectMenu = m;
+        main();
+        return
+    }
+    if (el.dataset.fmsrc) {
+        if (S.collectForm && S.collectForm.v) {
+            S.collectForm.v[el.dataset.fmsrc] = el.value;
+            if (el.dataset.fmsrc === 'id')
+                main()
+        }
+        return
+    }
     if (el.dataset.f) {
         const dv = devDraft();
         if (dv) {

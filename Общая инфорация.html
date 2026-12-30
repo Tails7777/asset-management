@@ -206,12 +206,12 @@ textarea{resize:vertical;min-height:56px;width:100%}
 .proto-card .proto-port{font-size:11px;color:var(--label);font-family:var(--mono)}
 .proto-card .proto-desc{font-size:11px;color:var(--txt2);margin-top:6px;line-height:1.4}
 
-/* === Модалка подключения: grid-layout вместо flex === */
 .conn-modal{width:720px;max-width:95vw}
 .conn-modal .modal-body{padding:16px}
 .conn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .conn-grid .field{margin-bottom:0}
 .conn-grid .field.proto{grid-column:1/-1}
+.conn-grid .field.schedule{grid-column:1/-1}
 .conn-grid .field.actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
 
 .kcd-modal .modal-body{padding:16px}
@@ -234,6 +234,15 @@ textarea{resize:vertical;min-height:56px;width:100%}
 .modal-body .field{margin-bottom:12px}
 .modal-body .field>label{font-size:12px}
 .modal-footer{padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+
+.sched-edit{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sched-edit select,.sched-edit input{min-height:26px;font-size:12px}
+.sched-edit .sched-type{flex:0 0 140px}
+.sched-edit .sched-val{flex:1;min-width:80px}
+.sched-edit .sched-save{flex:0 0 auto}
+.sched-cell{cursor:pointer;transition:background .15s ease-out;border-radius:var(--r-chip);padding:2px 4px;margin:-2px -4px;display:inline-block}
+.sched-cell:hover{background:var(--surface2)}
+.sched-none{color:var(--muted);font-style:italic}
 
 @media (max-width:1100px){ .ovg{grid-template-columns:1fr 1fr} .ovcol.right{grid-column:1/-1} }
 @media (max-width:760px){ .ovg{grid-template-columns:1fr} }
@@ -335,6 +344,28 @@ var UNITS = {
   org3: [{id:'',label:'— не выбрано —'},{id:'u6',label:'Локальный IT'}]
 };
 
+var SCHED_TYPES = [
+  {id:'none',    label:'Не задано'},
+  {id:'every',   label:'Каждые N мин'},
+  {id:'daily',   label:'Ежедневно'},
+  {id:'weekly',  label:'Еженедельно'},
+  {id:'cron',    label:'Cron-выражение'}
+];
+var WEEKDAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+
+function formatSchedule(s){
+  if(!s || !s.type || s.type==='none') return '';
+  if(s.type==='every')   return 'каждые '+s.value+' мин';
+  if(s.type==='daily')   return 'ежедневно '+s.value;
+  if(s.type==='weekly')  return WEEKDAYS[parseInt(s.day||0,10)]+' '+s.value;
+  if(s.type==='cron')    return 'cron: '+s.value;
+  return '';
+}
+
+function defaultSchedule(){
+  return {type:'daily', value:'02:00', day:'0'};
+}
+
 var DEMO = {
   id:'a1', host:'srv-db-01.corp.local', fqdn:'srv-db-01.corp.local', domain:'corp.local',
   ip:'10.10.5.20',
@@ -354,10 +385,10 @@ var DEMO = {
   findings:{critical:2, high:1, medium:2, low:0, total:5},
   svcCount:6, portsCount:5,
   sources:[
-    {id:'ssh', label:'SSH', collects:'ОС, порты, ПО, конфигурация', lastInv:'23.12 18:50', status:'ok', schedule:'ежедневно 02:00', conn:{protocol:'ssh', host:'10.10.5.20', port:'22', user:'root', authType:'key', key:'~/.ssh/id_rsa'}},
-    {id:'snmp', label:'SNMP', collects:'Интерфейсы, ARP, маршруты', lastInv:'23.12 18:50', status:'ok', schedule:'ежедневно 03:00', conn:{protocol:'snmp', host:'10.10.5.20', port:'161', community:'public'}},
-    {id:'agent', label:'Агент', collects:'Службы, процессы, EDR, инвентарь', lastInv:'23.12 18:50', status:'ok', schedule:'каждые 15 мин', conn:{protocol:'agent', host:'10.10.5.20', port:'8443'}},
-    {id:'wmi', label:'WMI', collects:'Windows-активы, службы, реестр', lastInv:'23.12 18:50', status:'ok', schedule:'ежедневно 04:00', conn:{protocol:'wmi', host:'10.10.5.20', port:'135', domain:'CORP', user:'svc_inventory', password:'••••••••', namespace:'root\\cimv2'}}
+    {id:'ssh',   label:'SSH',   collects:'ОС, порты, ПО, конфигурация', lastInv:'23.12 18:50', status:'ok', schedule:{type:'daily',  value:'02:00'}, conn:{protocol:'ssh',   host:'10.10.5.20', port:'22',  user:'root', authType:'key', key:'~/.ssh/id_rsa'}},
+    {id:'snmp',  label:'SNMP',  collects:'Интерфейсы, ARP, маршруты',   lastInv:'23.12 18:50', status:'ok', schedule:{type:'daily',  value:'03:00'}, conn:{protocol:'snmp',  host:'10.10.5.20', port:'161', community:'public'}},
+    {id:'agent', label:'Агент', collects:'Службы, процессы, EDR, инвентарь', lastInv:'23.12 18:50', status:'ok', schedule:{type:'every',  value:'15'},    conn:{protocol:'agent', host:'10.10.5.20', port:'8443'}},
+    {id:'wmi',   label:'WMI',   collects:'Windows-активы, службы, реестр',   lastInv:'23.12 18:50', status:'ok', schedule:{type:'weekly', value:'04:00', day:'0'}, conn:{protocol:'wmi', host:'10.10.5.20', port:'135', domain:'CORP', user:'svc_inventory', password:'••••••••', namespace:'root\\cimv2'}}
   ],
   ports:[
     {port:22, proto:'tcp', state:'open', service:'ssh', product:'OpenSSH', version:'8.9p1', s:'agent'},
@@ -381,7 +412,8 @@ var STATE = {
   asset:null, mode:'view', tab:'ov', draft:null,
   open:{info:true, os:true, sys:true, tech:true, sec:true, collect:true},
   openDD:null, techAdd:null, connModal:null, kcdModal:null, protoPicker:null,
-  selectedSources:{} // {sourceId: true/false}
+  selectedSources:{},
+  editingSchedule:null
 };
 var TABS = [
   {id:'ov', label:'Общая информация'},{id:'cfg', label:'Конфигурация'},{id:'nets', label:'Сети'},
@@ -401,13 +433,14 @@ function onRoute(){
   if(r.mode === 'list'){ renderList(); return; }
   var asset = (r.mode === 'create') ? emptyAsset() : JSON.parse(JSON.stringify(DEMO));
   STATE.asset = asset; STATE.mode = r.mode; STATE.draft = null;
-  STATE.openDD = null; STATE.techAdd = null; STATE.connModal = null; STATE.kcdModal = null; STATE.protoPicker = null;
-  STATE.selectedSources = {};
+  STATE.openDD = null; STATE.techAdd = null; STATE.connModal = null; STATE.kcdModal = null;
+  STATE.protoPicker = null; STATE.selectedSources = {}; STATE.editingSchedule = null;
   STATE.tab = (r.mode === 'create') ? 'ov' : (sessionStorage.getItem('dev.tab.'+r.id) || 'ov');
   renderDevicePage(asset, STATE.mode);
 }
 function goTab(tab){
-  STATE.tab = tab; STATE.openDD = null; STATE.techAdd = null; STATE.connModal = null; STATE.kcdModal = null; STATE.protoPicker = null;
+  STATE.tab = tab; STATE.openDD = null; STATE.techAdd = null; STATE.connModal = null;
+  STATE.kcdModal = null; STATE.protoPicker = null; STATE.editingSchedule = null;
   if(STATE.asset && STATE.asset.id && STATE.mode !== 'create') sessionStorage.setItem('dev.tab.'+STATE.asset.id, tab);
   renderDevicePage(STATE.draft && STATE.mode==='edit' ? STATE.draft : STATE.asset, STATE.mode);
 }
@@ -582,12 +615,10 @@ function renderOverview(a, mode){
 function renderInfoBody(a, mode){
   var isEdit = mode === 'edit' || mode === 'create';
   var h = '<div class="info-grid">';
-
   h += '<div class="field"><label>Тип устройства</label>';
   if(isEdit){ h += '<select data-f="sub">'; Object.keys(SUBS).forEach(function(k){ h += '<option value="'+k+'"'+(a.sub===k?' selected':'')+'>'+SUBS[k]+'</option>'; }); h += '</select>'; }
   else h += '<div class="val">'+esc(SUBS[a.sub]||'—')+'</div>';
   h += '</div>';
-
   h += '<div class="field"><label>Критичность</label>';
   h += '<div style="display:flex;align-items:center;gap:8px">';
   if(isEdit){
@@ -603,18 +634,15 @@ function renderInfoBody(a, mode){
   if(isEdit) h += '<label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--txt2)"><input type="checkbox" data-f="inheritCrit"'+(a.inheritCrit?' checked':'')+'> Наследовать критичность</label>';
   else if(a.inheritCrit) h += '<span class="chip ind" data-tip="Наследуется" style="margin-top:6px">наследуется</span>';
   h += '</div>';
-
   h += '</div><div class="info-grid">';
   h += '<div class="field full"><label>Описание</label>';
   if(isEdit) h += '<textarea data-f="descr" placeholder="Описание актива…">'+esc(a.descr||'')+'</textarea>';
   else h += '<div class="val'+(a.descr?'':' empty')+'">'+(a.descr?esc(a.descr):'—')+'</div>';
   h += '</div>';
-
   h += '<div class="field"><label>Организация</label>';
   if(isEdit){ h += '<select data-f="org">'; ORGS.forEach(function(o){ h += '<option value="'+o.id+'"'+(a.org===o.id?' selected':'')+'>'+esc(o.label)+'</option>'; }); h += '</select>'; }
   else { var orgLbl=(ORGS.filter(function(o){return o.id===a.org;})[0]||{}).label||'—'; h += '<div class="val'+(a.org?'':' empty')+'">'+esc(orgLbl)+'</div>'; }
   h += '</div>';
-
   h += '<div class="field"><label>Подразделение-владелец</label>';
   if(isEdit){
     var units=UNITS[a.org]||UNITS[''];
@@ -622,21 +650,17 @@ function renderInfoBody(a, mode){
     if(!a.org) h += '<div class="msel-empty" style="margin-top:2px">Сначала выберите организацию</div>';
   } else { var unitLbl='—'; (UNITS[a.org]||[]).forEach(function(u){ if(u.id===a.unit) unitLbl=u.label; }); h += '<div class="val'+(a.unit?'':' empty')+'">'+esc(unitLbl)+'</div>'; }
   h += '</div>';
-
   h += '</div><div class="info-grid">';
   h += renderDropdownMulti(a, mode, 'groups', 'Группы', ['prod','dev','test','db','web','stage']);
   h += renderDropdownMulti(a, mode, 'tags', 'Теги', ['ssh','rdp','db','backup','dmz','legacy','monitored']);
-
   h += '<div class="field"><label>Доступ в Интернет</label>';
   if(isEdit) h += '<select data-f="internet"><option value="false"'+(a.internet?'':' selected')+'>Нет</option><option value="true"'+(a.internet?' selected':'')+'>Да</option></select>';
   else h += '<div class="val"><span class="chip '+(a.internet?'warn':'')+'">'+(a.internet?'Да':'Нет')+'</span></div>';
   h += '</div>';
-
   h += '<div class="field"><label>Инвентарный номер</label>';
   if(isEdit) h += '<input data-f="invno" value="'+esc(a.invno||'')+'" placeholder="Инв. номер">';
   else h += '<div class="val mono'+(a.invno?'':' empty')+'">'+(a.invno?esc(a.invno):'—')+'</div>';
   h += '</div>';
-
   h += '</div>';
   return h;
 }
@@ -674,7 +698,6 @@ function renderOsBody(a, mode){
   var isEdit = mode === 'edit' || mode === 'create';
   var list = a.oses || [];
   var h = '';
-
   if(list.length === 0){
     h += '<div class="msel-empty">Операционные системы не добавлены</div>';
   } else {
@@ -707,7 +730,6 @@ function renderOsBody(a, mode){
 
 function renderTechBody(a, mode){
   var isEdit = mode === 'edit' || mode === 'create'; var h = '';
-
   h += '<div class="tech-pair">';
   h += '<div class="field"><label>Объем оперативной памяти (ГБ)</label>';
   if(isEdit) h += '<input type="number" data-f="ramGb" value="'+esc(a.ramGb==null?'':a.ramGb)+'" placeholder="Сумма CPU">';
@@ -718,7 +740,6 @@ function renderTechBody(a, mode){
   else h += '<div class="val mono'+(a.diskGb?'':' empty')+'">'+(a.diskGb?esc(a.diskGb)+' ГБ':'—')+'</div>';
   h += '</div>';
   h += '</div>';
-
   h += '<div style="font-size:11px;color:var(--label);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Процессоры</div>';
   h += '<div class="msel">';
   (a.cpus||[]).forEach(function(it, idx){
@@ -741,7 +762,6 @@ function renderTechBody(a, mode){
     else h += '<button class="add-row" data-techadd="cpus"><span>+ Процессоры</span>'+I('plus')+'</button>';
   }
   h += '</div>';
-
   h += '<div style="font-size:11px;color:var(--label);text-transform:uppercase;letter-spacing:0.05em;margin:12px 0 6px">Диски (HDD/SSD)</div>';
   h += '<div class="msel">';
   (a.hdds||[]).forEach(function(it, idx){
@@ -764,7 +784,6 @@ function renderTechBody(a, mode){
     else h += '<button class="add-row" data-techadd="hdds"><span>+ Модель(и) HDD/SSD</span>'+I('plus')+'</button>';
   }
   h += '</div>';
-
   return h;
 }
 
@@ -782,7 +801,7 @@ function renderCollectBody(a){
   var srcs = a.sources || []; var h = '';
   if(srcs.length === 0) h += '<div class="field"><div class="val empty">—</div></div>';
   else srcs.forEach(function(s){
-    h += '<div class="sect-row"><span class="nm">'+esc(s.label)+'</span><span class="st '+statusCls(s.status)+'">'+statusText(s.status)+'</span><span class="det">'+esc(s.schedule||'—')+'</span></div>';
+    h += '<div class="sect-row"><span class="nm">'+esc(s.label)+'</span><span class="st '+statusCls(s.status)+'">'+statusText(s.status)+'</span><span class="det">'+esc(formatSchedule(s.schedule)||'—')+'</span></div>';
   });
   return h;
 }
@@ -855,6 +874,47 @@ function renderProtoPicker(){
   $('#modal-root').innerHTML = h;
 }
 
+function renderScheduleEditor(idx, sched){
+  var s = sched || {type:'daily', value:'02:00', day:'0'};
+  var h = '<div class="sched-edit">';
+  h += '<select class="sched-type" data-sched-type="'+idx+'">';
+  SCHED_TYPES.forEach(function(t){ h += '<option value="'+t.id+'"'+(s.type===t.id?' selected':'')+'>'+esc(t.label)+'</option>'; });
+  h += '</select>';
+  if(s.type==='every'){
+    h += '<input type="number" class="sched-val" data-sched-val="'+idx+'" value="'+esc(s.value||'15')+'" placeholder="15" min="1" max="1440">';
+  } else if(s.type==='daily'){
+    h += '<input type="time" class="sched-val" data-sched-val="'+idx+'" value="'+esc(s.value||'02:00')+'">';
+  } else if(s.type==='weekly'){
+    h += '<select class="sched-day" data-sched-day="'+idx+'" style="flex:0 0 120px">';
+    WEEKDAYS.forEach(function(d, i){ h += '<option value="'+i+'"'+(parseInt(s.day||0,10)===i?' selected':'')+'>'+esc(d)+'</option>'; });
+    h += '</select>';
+    h += '<input type="time" class="sched-val" data-sched-val="'+idx+'" value="'+esc(s.value||'02:00')+'">';
+  } else if(s.type==='cron'){
+    h += '<input type="text" class="sched-val" data-sched-val="'+idx+'" value="'+esc(s.value||'')+'" placeholder="0 2 * * *" style="font-family:var(--mono)">';
+  }
+  h += '<button class="ibtn primary sched-save" data-sched-save="'+idx+'" data-tip="Сохранить" aria-label="Сохранить расписание">'+I('save')+'</button>';
+  h += '<button class="ibtn sched-cancel" data-sched-cancel="1" data-tip="Отмена" aria-label="Отмена">'+I('cancel')+'</button>';
+  h += '</div>';
+  return h;
+}
+
+function renderModalSchedValue(sched){
+  if(sched.type==='every'){
+    return '<input type="number" class="sched-val" data-modal-sched-val value="'+esc(sched.value||'15')+'" placeholder="15" min="1" max="1440">';
+  } else if(sched.type==='daily'){
+    return '<input type="time" class="sched-val" data-modal-sched-val value="'+esc(sched.value||'02:00')+'">';
+  } else if(sched.type==='weekly'){
+    var h = '<select class="sched-day" data-modal-sched-day style="flex:0 0 120px">';
+    WEEKDAYS.forEach(function(d, i){ h += '<option value="'+i+'"'+(parseInt(sched.day||0,10)===i?' selected':'')+'>'+esc(d)+'</option>'; });
+    h += '</select>';
+    h += '<input type="time" class="sched-val" data-modal-sched-val value="'+esc(sched.value||'02:00')+'">';
+    return h;
+  } else if(sched.type==='cron'){
+    return '<input type="text" class="sched-val" data-modal-sched-val value="'+esc(sched.value||'')+'" placeholder="0 2 * * *" style="font-family:var(--mono)">';
+  }
+  return '';
+}
+
 function renderConnModal(){
   var m = STATE.connModal;
   if(!m) return;
@@ -899,6 +959,16 @@ function renderConnModal(){
     else if(f==='bindUser') h += '<div class="field"><label>Bind User</label><input data-conn-field="bindUser" value="'+esc(d.bindUser||'')+'" placeholder="cn=admin"></div>';
     else if(f==='bindPassword') h += '<div class="field"><label>Bind Password</label><input type="password" data-conn-field="bindPassword" value="'+esc(d.bindPassword||'')+'" placeholder="••••••••"></div>';
   });
+  if(m.mode === 'add'){
+    var sched = d.schedule || defaultSchedule();
+    h += '<div class="field schedule"><label>Расписание запуска</label>';
+    h += '<div class="sched-edit" style="margin-top:4px">';
+    h += '<select class="sched-type" data-modal-sched-type>';
+    SCHED_TYPES.forEach(function(t){ h += '<option value="'+t.id+'"'+(sched.type===t.id?' selected':'')+'>'+esc(t.label)+'</option>'; });
+    h += '</select>';
+    h += renderModalSchedValue(sched);
+    h += '</div></div>';
+  }
   h += '<div class="field actions"><button class="btn primary" id="btnConnSave">Сохранить</button><button class="btn" id="btnConnCancel">Отмена</button></div>';
   h += '</div></div></div></div>';
   $('#modal-root').innerHTML = h;
@@ -958,7 +1028,6 @@ function renderCollectTab(a, mode){
   var h = '<div class="ovg" style="grid-template-columns:1fr"><div class="ovcol">';
   h += '<div class="collect-block">';
 
-  /* Тулбар */
   h += '<div class="collect-toolbar">';
   h += '<button class="btn sm primary" id="btnCollectAdd" data-tip="Добавить источник" aria-label="Добавить источник">'+I('plus')+' Добавить источник</button>';
   h += '<button class="btn sm" id="btnCollect" data-tip="Запустить сбор по выбранным" aria-label="Запустить сбор">'+I('play')+' Запустить сбор';
@@ -968,7 +1037,6 @@ function renderCollectTab(a, mode){
   h += '<span class="cnt">'+srcs.length+' источн.</span>';
   h += '</div>';
 
-  /* Таблица с чекбоксами */
   h += '<table class="tbl"><thead><tr>';
   h += '<th class="check-col"><input type="checkbox" id="selectAllSources" title="Выбрать все"></th>';
   h += '<th>Источник</th><th>Что собирается</th><th>Расписание</th><th>Последний запуск</th><th>Статус</th><th>Действия</th>';
@@ -979,7 +1047,13 @@ function renderCollectTab(a, mode){
     h += '<tr><td class="check-col"><input type="checkbox" class="source-check" data-src-id="'+s.id+'"'+checked+'></td>';
     h += '<td><span class="chip" style="font-weight:600">'+esc(s.label)+'</span></td>';
     h += '<td>'+esc(s.collects||'—')+'</td>';
-    h += '<td class="mono">'+esc(s.schedule||'—')+'</td>';
+    if(STATE.editingSchedule && STATE.editingSchedule.sourceIndex === idx){
+      h += '<td colspan="1">'+renderScheduleEditor(idx, s.schedule)+'</td>';
+    } else {
+      var schedText = formatSchedule(s.schedule);
+      h += '<td><span class="sched-cell" data-edit-sched="'+idx+'" data-tip="Настроить расписание" aria-label="Настроить расписание">'+
+           (schedText ? esc(schedText) : '<span class="sched-none">не задано</span>')+'</span></td>';
+    }
     h += '<td class="mono">'+esc(s.lastInv||'—')+'</td>';
     h += '<td><span class="chip '+statusCls(s.status)+'">'+statusText(s.status)+'</span></td>';
     h += '<td class="acts"><button class="ibtn" data-src-edit="'+idx+'" data-tip="Настройка подключения" aria-label="Настройка подключения">'+I('edit')+'</button>';
@@ -987,7 +1061,6 @@ function renderCollectTab(a, mode){
   });
   h += '</tbody></table>';
 
-  /* Доступные способы */
   var available = SRC_LIST.filter(function(pid){return activeIds.indexOf(pid)===-1;});
   if(available.length > 0){
     h += '<div class="avail-section"><div class="avail-title">Доступные способы сбора</div>';
@@ -1016,7 +1089,7 @@ function getDefaultConnData(protocol){
   var def = CONN_PROTOCOLS[protocol] || CONN_PROTOCOLS.ssh;
   return {protocol:protocol, host:'', port:def.port, user:'', authType:'password', password:'', key:'', community:'public',
           domain:'', namespace:'root\\cimv2', useSSL:false, authProto:'SHA256', authKey:'', privProto:'AES256', privKey:'',
-          baseDN:'DC=corp,DC=local', bindUser:'', bindPassword:''};
+          baseDN:'DC=corp,DC=local', bindUser:'', bindPassword:'', schedule:defaultSchedule()};
 }
 function getDefaultCollects(proto){
   var map = {ssh:'ОС, порты, ПО, конфигурация', snmp:'Интерфейсы, ARP, маршруты', snmpv3:'Интерфейсы, ARP, маршруты (SNMPv3)',
@@ -1036,6 +1109,17 @@ function syncOsRoot(data){
   }
 }
 
+function collectScheduleFromDOM(prefix){
+  var typeEl = document.querySelector('['+prefix+'sched-type]');
+  if(!typeEl) return defaultSchedule();
+  var type = typeEl.value;
+  var valEl = document.querySelector('['+prefix+'sched-val]');
+  var dayEl = document.querySelector('['+prefix+'sched-day]');
+  var sched = {type:type, value: valEl ? valEl.value : '', day: dayEl ? dayEl.value : '0'};
+  if(type==='none') sched = {type:'none'};
+  return sched;
+}
+
 var bound = false;
 function bindOnce(){
   if(bound) return; bound = true;
@@ -1043,6 +1127,7 @@ function bindOnce(){
   document.addEventListener('click', function(e){
     var data = currentData();
 
+    /* === 1. Закрытие модалок === */
     if(e.target.id === 'modalOverlay' || e.target.closest('#modalClose')){
       STATE.connModal=null; STATE.kcdModal=null; STATE.protoPicker=null;
       renderDevicePage(data, STATE.mode); return;
@@ -1051,21 +1136,49 @@ function bindOnce(){
     if(e.target.id === 'btnKcdCancel'){ STATE.kcdModal=null; renderDevicePage(data, STATE.mode); return; }
     if(e.target.id === 'btnProtoCancel'){ STATE.protoPicker=null; renderDevicePage(data, STATE.mode); return; }
 
+    /* === 2. Специальные кликабельные элементы (НЕ кнопки — div/span) === */
+    /* Карточка протокола в модалке выбора */
+    var protoCard = e.target.closest('[data-proto]');
+    if(protoCard){
+      var pid = protoCard.getAttribute('data-proto');
+      STATE.protoPicker=null;
+      STATE.connModal={mode:'add', sourceIndex:-1, sourceLabel:CONN_PROTOCOLS[pid].label, data:getDefaultConnData(pid)};
+      renderDevicePage(data, STATE.mode); return;
+    }
+    /* Карточка доступного способа во вкладке Сбор данных */
+    var protoAddCard = e.target.closest('[data-proto-add]');
+    if(protoAddCard){
+      var pid2 = protoAddCard.getAttribute('data-proto-add');
+      STATE.connModal={mode:'add', sourceIndex:-1, sourceLabel:CONN_PROTOCOLS[pid2].label, data:getDefaultConnData(pid2)};
+      renderDevicePage(data, STATE.mode); return;
+    }
+    /* Ячейка расписания в таблице */
+    var schedCell = e.target.closest('[data-edit-sched]');
+    if(schedCell){
+      var ei = parseInt(schedCell.getAttribute('data-edit-sched'), 10);
+      STATE.editingSchedule = {sourceIndex: ei};
+      renderDevicePage(data, STATE.mode); return;
+    }
+
+    /* === 3. Кнопки === */
     var btn = e.target.closest('button');
     if(!btn) return;
     var ds = btn.dataset;
 
     if(btn.id === 'btnEdit'){ STATE.draft = JSON.parse(JSON.stringify(STATE.asset)); STATE.mode='edit';
       STATE.openDD=null; STATE.techAdd=null; STATE.connModal=null; STATE.kcdModal=null; STATE.protoPicker=null;
+      STATE.editingSchedule=null;
       renderDevicePage(STATE.draft, 'edit'); return; }
     if(btn.id === 'btnSave'){
       if(STATE.mode==='create'){ toast('Устройство создано (демо)'); location.hash='#/device/a1'; return; }
       STATE.asset = JSON.parse(JSON.stringify(STATE.draft)); STATE.draft=null; STATE.mode='view';
       STATE.openDD=null; STATE.techAdd=null; STATE.connModal=null; STATE.kcdModal=null; STATE.protoPicker=null;
+      STATE.editingSchedule=null;
       toast('Сохранено'); renderDevicePage(STATE.asset, 'view'); return; }
     if(btn.id === 'btnCancel'){
       if(STATE.mode==='create'){ location.hash='#/devices'; return; }
       STATE.draft=null; STATE.mode='view'; STATE.openDD=null; STATE.techAdd=null; STATE.connModal=null; STATE.kcdModal=null; STATE.protoPicker=null;
+      STATE.editingSchedule=null;
       renderDevicePage(STATE.asset, 'view'); return; }
 
     if(ds.tab){ goTab(ds.tab); return; }
@@ -1097,12 +1210,6 @@ function bindOnce(){
     if(ds.kcdField){ if(STATE.kcdModal){ STATE.kcdModal.data[ds.kcdField]=ds.v; renderDevicePage(data, STATE.mode); } return; }
     if(btn.id === 'btnKcdSave'){ if(STATE.kcdModal){ data.kcd=JSON.parse(JSON.stringify(STATE.kcdModal.data)); STATE.kcdModal=null; toast('Вектор КЦД сохранён'); renderDevicePage(data, STATE.mode); } return; }
 
-    if(ds.proto){ STATE.protoPicker=null;
-      STATE.connModal={mode:'add', sourceIndex:-1, sourceLabel:CONN_PROTOCOLS[ds.proto].label, data:getDefaultConnData(ds.proto)};
-      renderDevicePage(data, STATE.mode); return; }
-    if(ds.protoAdd){ STATE.connModal={mode:'add', sourceIndex:-1, sourceLabel:CONN_PROTOCOLS[ds.protoAdd].label, data:getDefaultConnData(ds.protoAdd)};
-      renderDevicePage(data, STATE.mode); return; }
-
     if(ds.connField){
       if(btn.tagName==='BUTTON'){
         if(!STATE.connModal) return;
@@ -1111,16 +1218,37 @@ function bindOnce(){
         renderDevicePage(data, STATE.mode);
       }
       return; }
+
+    if(ds.schedSave !== undefined){
+      var si = parseInt(ds.schedSave, 10);
+      var sched = collectScheduleFromDOM('');
+      if(data.sources[si]){
+        data.sources[si].schedule = sched;
+        toast('Расписание обновлено');
+      }
+      STATE.editingSchedule = null;
+      renderDevicePage(data, STATE.mode);
+      return;
+    }
+    if(ds.schedCancel !== undefined){
+      STATE.editingSchedule = null;
+      renderDevicePage(data, STATE.mode);
+      return;
+    }
+
     if(btn.id === 'btnConnSave'){
       if(!STATE.connModal) return;
       var d=STATE.connModal.data;
       if(!d.host && CONN_PROTOCOLS[d.protocol].port !== '—'){ toast('Заполните хост'); return; }
       var srcIdx=STATE.connModal.sourceIndex;
+      if(STATE.connModal.mode === 'add'){
+        d.schedule = collectScheduleFromDOM('modal-');
+      }
       if(srcIdx>=0){ data.sources[srcIdx].conn=JSON.parse(JSON.stringify(d)); toast('Настройки подключения обновлены'); }
       else if(STATE.connModal.mode==='add'){
         var proto=d.protocol;
         data.sources=data.sources||[];
-        data.sources.push({id:proto, label:CONN_PROTOCOLS[proto].label, collects:getDefaultCollects(proto), lastInv:'—', status:'ok', schedule:'—', conn:JSON.parse(JSON.stringify(d))});
+        data.sources.push({id:proto, label:CONN_PROTOCOLS[proto].label, collects:getDefaultCollects(proto), lastInv:'—', status:'ok', schedule:d.schedule||defaultSchedule(), conn:JSON.parse(JSON.stringify(d))});
         toast('Источник «'+CONN_PROTOCOLS[proto].label+'» добавлен'); }
       STATE.connModal=null; renderDevicePage(data, STATE.mode); return; }
 
@@ -1134,7 +1262,7 @@ function bindOnce(){
     if(ds.srcEdit!==undefined){
       var s=data.sources[parseInt(ds.srcEdit,10)];
       var p=s.conn?s.conn.protocol:s.id;
-      var merged=Object.assign({}, getDefaultConnData(p), s.conn||{});
+      var merged=Object.assign({}, getDefaultConnData(p), s.conn || {});
       STATE.connModal={mode:'edit', sourceIndex:parseInt(ds.srcEdit,10), sourceLabel:s.label, data:merged};
       renderDevicePage(data, STATE.mode); return; }
     if(ds.srcDel!==undefined){
@@ -1195,7 +1323,16 @@ function bindOnce(){
   document.addEventListener('change', function(e){
     var el=e.target; var data=currentData(); if(!data) return;
 
-    /* Чекбоксы источников */
+    if(el.hasAttribute('data-modal-sched-type')){
+      if(!STATE.connModal) return;
+      var newType = el.value;
+      var curSched = STATE.connModal.data.schedule || defaultSchedule();
+      curSched.type = newType;
+      STATE.connModal.data.schedule = curSched;
+      renderDevicePage(data, STATE.mode);
+      return;
+    }
+
     if(el.classList.contains('source-check')){
       var srcId = el.getAttribute('data-src-id');
       STATE.selectedSources[srcId] = el.checked;

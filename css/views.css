@@ -539,6 +539,102 @@ input[type=range]::-moz-range-thumb {
                 }
             }
 
+/* вкладка «Сбор данных» (M12.25, прототип renderCollectTab): заголовок панели —
+   название + счётчик источников, справа иконочные кнопки (добавить / запустить);
+   форма источника (src-form) и меню запуска сбора (collect-menu) — сетка на токенах DS */
+.sect-h {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                margin: 14px 0 8px;
+                font-size: 11px;
+                letter-spacing: .02em;
+                text-transform: uppercase;
+                color: var(--label);
+                font-weight: 700
+            }
+
+.sect-h .sect-t {
+                flex: 0 1 auto
+            }
+
+.sect-h .sect-c {
+                font-size: 11px;
+                padding: 1px 6px;
+                border: 1px solid var(--line);
+                border-radius: 4px;
+                color: var(--txt2)
+            }
+
+.sect-h .sect-a {
+                display: flex;
+                gap: 4px;
+                margin-left: auto
+            }
+
+.src-form,
+.collect-menu {
+                display: grid;
+                grid-template-columns: repeat(4,minmax(0,1fr));
+                gap: 8px;
+                align-items: end;
+                padding: 10px;
+                margin-bottom: 8px;
+                border: 1px solid var(--line);
+                border-radius: var(--r-card);
+                background: var(--surface)
+            }
+
+.src-form .src-fw {
+                grid-column: span 2
+            }
+
+.collect-menu {
+                grid-template-columns: repeat(3,minmax(0,1fr))
+            }
+
+.collect-menu .cm-h {
+                grid-column: 1/-1;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: .02em;
+                color: var(--label);
+                font-weight: 700
+            }
+
+.collect-menu .cm-i {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+                color: var(--txt)
+            }
+
+.collect-menu .cm-e {
+                grid-column: 1/-1;
+                color: var(--label);
+                font-size: 12px
+            }
+
+.src-form .src-fa,
+.collect-menu .src-fa {
+                grid-column: 1/-1;
+                display: flex;
+                gap: 4px;
+                justify-content: flex-end
+            }
+
+@media(max-width: 760px) {
+                .src-form,
+                .collect-menu {
+                    grid-template-columns: 1fr
+                }
+
+                .src-form .src-fw {
+                    grid-column: auto
+                }
+            }
+
 /* вкладка «Сети» (M8.2): панель кнопок реестра сетей над таблицей сетей устройства */
 .net-f {
                 display: flex;
