@@ -225,6 +225,11 @@ function fmMsToggle(el) {
 document.addEventListener('click', e => {
     if (S.rel && !e.target.closest('#rel') && !e.target.closest('.cntb'))
         closeRel();
+    /* M12.30: выпадающий список разделов админки — клик вне закрывает */
+    if (S.anav && !e.target.closest('.admin-nav')) {
+        S.anav = false;
+        render()
+    }
     const nav = e.target.closest('[data-nav]');
     if (nav) {
         const p = nav.dataset.nav.split(':');

@@ -90,6 +90,9 @@ const DSIM = {
                     /* M12.28: активный раздел админки (#/admin): 'risk' | 'profile' | 'about' —
                        состояние сессии, в localStorage не пишется */
                     asec: 'risk',
+                    /* M12.30: раскрыт ли выпадающий список разделов админки (#/admin) —
+                       состояние сессии, в localStorage не пишется */
+                    anav: false,
                     /* M12.25: вкладка «Сбор данных» карточки — состояние сессии, в localStorage
                        не пишется. collectSources — массив источников сбора (null → источники
                        по умолчанию из модели, colSourcesDefault); selectedSources — отмеченные

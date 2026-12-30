@@ -411,18 +411,37 @@ function renderAboutSection() {
         + '</div></div>'
 }
 
-/* ===== Сайдбар навигации разделов ===== */
+/* ===== Навигация разделов: кнопка + выпадающий список (M12.30) =====
+   Кнопка «Раздел: <текущий>» (data-act="anav-tog") раскрывает список разделов
+   (data-act="admin-nav" data-id="<sec>"); выбор пункта → S.asec + main().
+   Раскрытие хранится в S.anav (сессия, в localStorage не пишется). */
+const ADMIN_NAV_ITEMS = [
+    ['risk', 'Оценка риска', 'chart'],
+    ['profile', 'Профиль', 'shield'],
+    ['about', 'О системе', 'gear']
+];
+function adminNavItems() {
+    return ADMIN_NAV_ITEMS
+}
+function adminNavLabel(sec) {
+    const it = ADMIN_NAV_ITEMS.filter(x => x[0] === sec)[0] || ADMIN_NAV_ITEMS[0];
+    return it[1]
+}
 function renderSidebar(active) {
-    const items = [
-        ['risk', 'Оценка риска', 'chart'],
-        ['profile', 'Профиль', 'shield'],
-        ['about', 'О системе', 'gear']
-    ];
-    return '<nav class="admin-sidebar admin-nav" aria-label="Разделы администрирования">'
-        + '<div class="admin-nav-hd">Разделы</div>'
-        + items.map(it => '<button type="button" class="admin-nav-item' + (it[0] === active ? ' on' : '') + '"'
-            + ' data-act="admin-nav" data-id="' + it[0] + '"' + (it[0] === active ? ' aria-current="page"' : '') + '>'
-            + ic(it[2], 15) + '<span>' + H(it[1]) + '</span></button>').join('')
+    const cur = ADMIN_NAV_ITEMS.filter(x => x[0] === active)[0] || ADMIN_NAV_ITEMS[0]
+      , open = !!S.anav;
+    return '<nav class="admin-nav" aria-label="Разделы администрирования">'
+        + '<button type="button" class="admin-nav-btn' + (open ? ' on' : '') + '" data-act="anav-tog"'
+        + ' aria-haspopup="listbox" aria-expanded="' + (open ? 'true' : 'false') + '" data-tip="Выбрать раздел">'
+        + ic(cur[2], 15) + '<span class="admin-nav-cur">' + H(cur[1]) + '</span>'
+        + '<svg class="admin-nav-arrow" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>'
+        + '</button>'
+        + (open ? '<div class="admin-nav-list" role="listbox" aria-label="Разделы администрирования">'
+            + ADMIN_NAV_ITEMS.map(it => '<button type="button" class="admin-nav-item' + (it[0] === active ? ' on' : '') + '"'
+                + ' data-act="admin-nav" data-id="' + it[0] + '" role="option"'
+                + (it[0] === active ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"') + '>'
+                + ic(it[2], 15) + '<span>' + H(it[1]) + '</span></button>').join('')
+            + '</div>' : '')
         + '</nav>'
 }
 
@@ -493,8 +512,15 @@ function pAdmin() {
 
 /* ===== Делегирование обработчиков (js/views/events.js → AdminPage.handlers[act]) ===== */
 const ADMIN_HANDLERS = {
+    /* кнопка списка разделов: раскрыть/свернуть (S.anav) */
+    'anav-tog': () => {
+        S.anav = !S.anav;
+        main()
+    },
+    /* выбор раздела из списка → страница раздела, список закрывается */
     'admin-nav': (id) => {
         S.asec = ADMIN_SECTIONS.indexOf(id) > -1 ? id : 'risk';
+        S.anav = false;
         main()
     },
     'preset-apply': (id) => adminPresetApply(id),

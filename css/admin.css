@@ -4,31 +4,81 @@
    Р Р°РґРёСѓСЃС‹: РєР°СЂС‚РѕС‡РєРё 8px (--r-card), РєРЅРѕРїРєРё 6px (--r-btn), С‡РёРїСЃС‹ 4px (--r-chip). */
 
 .admin-layout {
-    display: grid;
-    grid-template-columns: 208px minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: var(--gap-col);
-    align-items: start
+    align-items: stretch
 }
 
 /* ===== РЎР°Р№РґР±Р°СЂ СЂР°Р·РґРµР»РѕРІ ===== */
-.admin-sidebar {
+/* навигация разделов: кнопка + выпадающий список (M12.30) */
+.admin-nav {
+    position: relative;
+    max-width: 320px
+}
+
+.admin-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line2);
+    border-radius: var(--r-btn);
+    color: var(--txt);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--dur), border-color var(--dur), color var(--dur)
+}
+
+.admin-nav-btn svg {
+    flex: 0 0 auto;
+    opacity: .85
+}
+
+.admin-nav-btn:hover {
+    background: var(--overlay);
+    border-color: var(--accent-line)
+}
+
+.admin-nav-btn.on {
+    border-color: var(--accent-line);
+    background: var(--btn-soft)
+}
+
+.admin-nav-cur {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.admin-nav-arrow {
+    transition: transform var(--dur)
+}
+
+.admin-nav-btn.on .admin-nav-arrow {
+    transform: rotate(180deg)
+}
+
+.admin-nav-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 60;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 8px;
-    background: var(--surface);
-    border: 1px solid var(--line);
+    min-width: 100%;
+    padding: 6px;
+    background: var(--overlay);
+    border: 1px solid var(--line2);
     border-radius: var(--r-card);
-    position: sticky;
-    top: 10px
-}
-
-.admin-nav-hd {
-    padding: 4px 8px 8px;
-    font-size: 10.5px;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    color: var(--label)
+    box-shadow: var(--shadow)
 }
 
 .admin-nav-item {
@@ -44,6 +94,7 @@
     font: inherit;
     font-size: 12.5px;
     text-align: left;
+    white-space: nowrap;
     cursor: pointer;
     transition: background var(--dur), color var(--dur), border-color var(--dur)
 }
@@ -747,22 +798,8 @@
 
 /* ===== РђРґР°РїС‚РёРІ: sidebar СЃРІРµСЂС…Сѓ, content РЅРёР¶Рµ ===== */
 @media(max-width: 768px) {
-    .admin-layout {
-        grid-template-columns: minmax(0, 1fr)
-    }
-
-    .admin-sidebar {
-        position: static;
-        flex-direction: row;
-        flex-wrap: wrap
-    }
-
-    .admin-nav-hd {
-        display: none
-    }
-
-    .admin-nav-item {
-        width: auto
+    .admin-nav {
+        max-width: none
     }
 
     .layout-grid {
