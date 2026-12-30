@@ -59,6 +59,8 @@ const P = {
                     tag: 'M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0l-7-7a2 2 0 01-.6-1.4V4a1 1 0 011-1h8.2a2 2 0 011.4.6l7 7a2 2 0 010 2.8zM7.5 7.5h.01',
                     plug: 'M9 3v6M15 3v6M7 9h10v3a5 5 0 01-10 0V9zM12 17v4',
                     cpu: 'M6 6h12v12H6zM9.5 9.5h5v5h-5zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3',
-                    chev: 'M6 9l6 6 6-6'
+                    chev: 'M6 9l6 6 6-6',
+                    user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20v-1a6 6 0 016-6h4a6 6 0 016 6v1',
+                    info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01'
                 };
                 const ic = (n, s) => '<svg width="' + (s || 16) + '" height="' + (s || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="' + (P[n] || P.grid) + '"/></svg>';

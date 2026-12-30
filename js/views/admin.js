@@ -13,11 +13,6 @@
 
 const RISK_KEYS = ['v', 'a', 'e', 'c'];
 const ADMIN_SECTIONS = ['risk', 'profile', 'about'];
-const ADMIN_TITLES = {
-    risk: ['Оценка риска', 'Веса факторов, сигналы экспозиции и пороги цветов'],
-    profile: ['Профиль', 'Учётная запись, тема оформления, язык'],
-    about: ['О системе', 'Версия, сборка, лицензии и документация']
-};
 
 /* Активный раздел (сессия): S.asec; неизвестное значение → 'risk' */
 function adminSec() {
@@ -432,6 +427,11 @@ function adminNavLabel(sec) {
     const it = ADMIN_NAV_ITEMS.filter(x => x[0] === sec)[0] || ADMIN_NAV_ITEMS[0];
     return it[1]
 }
+/* Учётная запись, отображаемая на кнопке администрирования в шапке */
+const ADMIN_USER_NAME = 'PryahinI';
+function adminUserName() {
+    return ADMIN_USER_NAME
+}
 /* Выпадающий список разделов (рендерится в шапке, под шестерёнкой) */
 function adminNavListHTML() {
     const active = adminSec();
@@ -485,8 +485,9 @@ function renderRiskSection() {
         + '</div>'
         + '</div>';
     return '<div class="admin-sec admin-risk">'
-        + '<div class="admin-sec-hd"><div><h2>' + ic('chart', 18) + 'Оценка риска</h2>'
-        + '<p>Формула: Risk = clamp(V·wV + A·wA + E·wE + C·wC, 0, 10) × M_ctrl · 10. KEV-пол: max(Risk, 6).</p></div></div>'
+        + '<div class="risk-info">' + ic('info', 15)
+        + '<div class="risk-info-t"><b>Формула оценки риска</b>'
+        + '<span class="mono">Risk = clamp(V·wV + A·wA + E·wE + C·wC, 0, 10) × M_ctrl · 10. KEV-пол: max(Risk, 6).</span></div></div>'
         + '<div class="layout-grid">'
         + left + right
         + '<div class="col-full">' + acts + '</div>'
@@ -496,13 +497,11 @@ function renderRiskSection() {
 /* ===== Страница администрирования (#/admin) ===== */
 function pAdmin() {
     const sec = adminSec()
-      , t = ADMIN_TITLES[sec]
       , body = sec === 'profile' ? renderProfileSection() : sec === 'about' ? renderAboutSection() : renderRiskSection();
     return '<div class="ph"><div>' + bc() + '<h1>' + ic('gear', 20) + 'Администрирование</h1>'
         + '<p>Оценка риска, профиль пользователя и сведения о системе.</p></div><div class="sp"></div></div>'
         + '<div class="admin-layout">'
         + '<div class="admin-content" data-sec="' + sec + '">'
-        + '<div class="admin-content-hd"><h2>' + H(t[0]) + '</h2><p>' + H(t[1]) + '</p></div>'
         + body
         + '</div></div>'
 }
