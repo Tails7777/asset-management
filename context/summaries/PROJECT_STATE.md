@@ -499,6 +499,13 @@
     - `css/views.css`: `.conn-grid .inp` / `.conn-row .inp` — `background: var(--input); color: var(--txt)`; новый блок `.modal-overlay .inp / select.inp / textarea.inp` и `.modal-overlay select.inp option` — тёмный фон полей и списка (браузерный белый не допускается); удалено неиспользуемое правило `.collect-toolbar .btn`;
     - `tools/smoke.js`: тест вкладки collect обновлён (иконочные кнопки: `data-tip` вместо текста, `collect-run` в строке `data-id="ssh"`), тест модалки — проверка `class="inp"` у `data-conn-field="host"` / `port`; тестов 120;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 120 ok, 0 FAIL`, `dom: ok`.
+47. **M12.25 (правка) — без «Ручного ввода» в источниках, SNMP объединён (v2c/v3 в одной модалке), хост — выбор из IP устройства** (ветка `dev`; hash — `git log -1 --format=%h`):
+    - `js/views/card-tabs.js`: `COL_SRC` = `['ssh','snmp','agent','collector']` (без `manual`); `colAvail` / `colOk` / `colLast` — ветки `manual` удалены (ручной ввод остаётся только значением источника полей/атрибутов `SRC.manual`); `COL_COLLECTS.manual` удалён; `colConnDefault` — поле `snmpVer: 'v2c'`;
+    - `js/constants.js`: `SRC_LIST` без `snmpv3` (10 протоколов); `CONN_PROTOCOLS.snmpv3` удалён; у `snmp` — `fields` с полями v2c и v3 + `versions: [{id:'v2c', fields:['community']}, {id:'v3', fields:['user','authProto','authKey','privProto','privKey']}]`;
+    - `js/views/card-tabs.js`: `colConnField` — `host` получает `list="colHostList"` (datalist IP устройства, свободный ввод разрешён), новый сегмент `snmpVer` («Версия SNMP», v2c / v3); `colConnModal(m, ips)` — фильтрует поля по выбранной версии SNMP (`pd.versions`, `snmpVer` остаётся всегда) и рендерит `<datalist id="colHostList">`; новый `colIps(a)` — `a.ips` + `a.ip` без дублей; `colModalHTML(c)` передаёт `colIps(c.a)`;
+    - `js/views/events.js`: `collect-edit` — старая запись `snmpv3` открывается как `snmp` + `snmpVer: 'v3'`; `conn-field` уже обрабатывает `snmpVer` общей веткой (`d[f] = v` + `layers()`);
+    - `tools/smoke.js`: тесты вкладки collect (без «Ручной ввод»), ovKpi (без «Ручной ввод»), модалка (datalist `colHostList` + значение IP), `CONN_PROTOCOLS` (10, SNMP объединён), CRUD (через `snmp`); +1 тест «SNMP — одна модалка, переключатель версии v2c / v3 меняет поля» — **тестов 121**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 121 ok, 0 FAIL`, `dom: ok`.
 
 
 
@@ -1018,8 +1025,10 @@ python tools/verify.py
   7 колонок «☑ (`collect-src-all` в заголовке, `data-src-id` / `collect-src` в строках) ·
   Источник · Что собирается · Расписание · Последний запуск · Статус · Действия (edit/del)»
   (исключение DS 4.10 для таблиц карточки — M13), пусто → строка таблицы «Нет источников»
-  (colspan=7), не `empty()` → `.avail-section` / `.proto-grid` / `.proto-card` (11 протоколов
-  `CONN_PROTOCOLS`, уже добавленные скрыты; клик `proto-pick` → модалка подключения).
+  (colspan=7), не `empty()` → `.avail-section` / `.proto-grid` / `.proto-card` (10 протоколов
+  `CONN_PROTOCOLS`, уже добавленные скрыты; клик `proto-pick` → модалка подключения;
+  SNMP — один протокол с переключателем версии v2c / v3; `host` — input с datalist
+  `colHostList` из IP устройства `colIps(a)`, свободный ввод разрешён).
   Inline-расписание: `sched-cell` (`sched-edit`) → `colSchedEdit` (select `SCHED_TYPES` +
   значение по типу + `sched-save` / `sched-cancel`), формат — `colSchedText`
   («каждые 15 мин» / «ежедневно 02:00» / «Понедельник 04:00» / «cron: 0 2 * * *»).

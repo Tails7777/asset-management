@@ -1365,18 +1365,21 @@ T('M12.14a: карточка-просмотр — без disabled-инпутов
 T('M12.25: вкладка «Сбор данных» — тулбар, 7 колонок с чекбоксами, источники, карточки протоколов', function () {
     var a = S.assets[0]
       , h = cardTabs(DEVICE_TABS, 'collect', a, cardCtx(a))
-      , need = ['SSH', 'SNMP', 'Агент', 'Коллектор', 'Ручной ввод']
+      , need = ['SSH', 'SNMP', 'Агент', 'Коллектор']
       , miss = need.filter(function (l) {
             return !has(h, '>' + l + '</span>')
         })
       , cols = ['Источник', 'Что собирается', 'Расписание', 'Последний запуск', 'Статус']
+      , gone = ['Ручной ввод'].filter(function (l) {
+            return has(h, '>' + l + '</span>')
+        })
       , ncol = cols.filter(function (l) {
             return !has(h, '<span class="th">' + l + '</span>')
         })
       , tab = DEVICE_TABS.some(function (t) {
             return t.k === 'collect' && t.l === 'Сбор данных'
         });
-    return tab && !miss.length && !ncol.length && has(h, 'class="collect-block"') && has(h, 'class="collect-toolbar"')
+    return tab && !miss.length && !ncol.length && !gone.length && has(h, 'class="collect-block"') && has(h, 'class="collect-toolbar"')
         && has(h, 'data-act="collect-add"') && has(h, 'data-tip="Добавить источник"')
         && has(h, 'data-act="collect-run"') && has(h, 'data-tip="Запустить сбор по выбранным"')
         && has(h, 'data-act="collect-src-all"') && has(h, 'data-src-id="')
@@ -1390,6 +1393,7 @@ T('M12.25: вкладка «Сбор данных» — тулбар, 7 коло
             tab: tab,
             miss: miss,
             ncol: ncol,
+            gone: gone,
             grid: has(h, 'class="proto-grid"'),
             chk: has(h, 'data-src-id="')
         })
@@ -1426,13 +1430,13 @@ T('M12.25: CRUD источников сбора в сессии — модалк
     /* добавить источник: protoPicker → proto-pick → connModal (mode add) */
     clickAct('collect-add');
     var picker = !!S.protoPicker;
-    clickAct('proto-pick', 'snmpv3');
+    clickAct('proto-pick', 'snmp');
     var cm = S.connModal;
-    var okAdd = !!cm && cm.mode === 'add' && !!cm.data && cm.data.protocol === 'snmpv3';
+    var okAdd = !!cm && cm.mode === 'add' && !!cm.data && cm.data.protocol === 'snmp' && cm.data.snmpVer === 'v2c';
     cm.data.host = '10.10.5.30';
     clickAct('conn-save');
     var added = (S.collectSources || []).filter(function (s) {
-        return s.src === 'snmpv3'
+        return s.src === 'snmp'
     });
     var sid = added.length ? added[0].id : '';
     var saved = !!added.length && added[0].conn && added[0].conn.host === '10.10.5.30' && !!added[0].schedule;
@@ -1486,21 +1490,46 @@ T('M12.25: расписание сбора — формат отображени
         weekly: f({ type: 'weekly', value: '04:00', day: '0' })
     })
 });
-T('M12.25: CONN_PROTOCOLS — 11 протоколов, SCHED_TYPES и WEEKDAYS', function () {
+T('M12.25: CONN_PROTOCOLS — 10 протоколов (SNMP объединён), SCHED_TYPES и WEEKDAYS', function () {
     var n = Object.keys(CONN_PROTOCOLS).length
       , fields = CONN_PROTOCOLS.ssh.fields.join(',') === 'host,port,user,authType,password,key'
-        && CONN_PROTOCOLS.snmp.fields.join(',') === 'host,port,community'
+        && CONN_PROTOCOLS.snmp.fields.indexOf('community') > -1 && CONN_PROTOCOLS.snmp.fields.indexOf('authKey') > -1
         && CONN_PROTOCOLS.winrm.fields.join(',') === 'host,port,user,password,useSSL'
         && CONN_PROTOCOLS.collector.fields.length === 0
-      , ok = n === 11 && fields && SCHED_TYPES.length === 5 && WEEKDAYS.length === 7
+      , ok = n === 10 && fields && !CONN_PROTOCOLS.snmpv3 && SCHED_TYPES.length === 5 && WEEKDAYS.length === 7
         && SRC_LIST.every(function (k) {
             return !!CONN_PROTOCOLS[k]
         });
     return ok ? true : JSON.stringify({
         n: n,
         fields: fields,
+        v3: !!CONN_PROTOCOLS.snmpv3,
         st: SCHED_TYPES.length,
         wd: WEEKDAYS.length
+    })
+});
+T('M12.25: SNMP — одна модалка, переключатель версии v2c / v3 меняет поля', function () {
+    var a = S.assets[0]
+      , v2 = Object.assign(colConnDefault('snmp'), { snmpVer: 'v2c' })
+      , v3 = Object.assign(colConnDefault('snmp'), { snmpVer: 'v3' })
+      , h2 = colConnModal({ mode: 'add', sourceIndex: -1, sourceLabel: 'SNMP', data: v2 }, colIps(a))
+      , h3 = colConnModal({ mode: 'add', sourceIndex: -1, sourceLabel: 'SNMP', data: v3 }, colIps(a))
+      , cards = (colProtoGrid(function (pid) {
+            return pid
+        }).match(/proto-grid/g) || []).length
+      , ok = has(h2, 'data-conn-field="snmpVer"') && has(h2, 'data-conn-field="community"')
+        && !has(h2, 'data-conn-field="authKey"') && !has(h2, 'data-conn-field="privKey"')
+        && has(h3, 'data-conn-field="user"') && has(h3, 'data-conn-field="authProto"')
+        && has(h3, 'data-conn-field="authKey"') && has(h3, 'data-conn-field="privProto"')
+        && has(h3, 'data-conn-field="privKey"') && !has(h3, 'data-conn-field="community"')
+        && SRC_LIST.indexOf('snmpv3') < 0 && cards === 1
+        && has(h2, 'data-conn-field="host"') && has(h3, 'list="colHostList"');
+    return ok ? true : JSON.stringify({
+        v2: has(h2, 'data-conn-field="community"'),
+        v3: has(h3, 'data-conn-field="authKey"'),
+        v2priv: has(h2, 'data-conn-field="privKey"'),
+        v3comm: has(h3, 'data-conn-field="community"'),
+        list: SRC_LIST
     })
 });
 T('M12.21: 5 плиток KPI по прототипу — риск, уязвимости, аудит, СЗИ, сбор данных', function () {
@@ -1528,7 +1557,8 @@ T('M12.21: 5 плиток KPI по прототипу — риск, уязвим
         && circles === 2 && kdots === 0
         && has(h, 'class="c cr"') && has(h, 'class="c ch"') && has(h, 'class="c cm"') && has(h, 'class="c cl"')
         && has(h, 'tool ') && has(h, 'EDR') && has(h, '>AV<') && has(h, '>SIEM<') && has(h, '>Сканер<')
-        && has(h, '>SSH<') && has(h, '>SNMP<') && has(h, '>Агент<') && has(h, '>Коллектор<') && has(h, '>Ручной ввод<')
+        && has(h, '>SSH<') && has(h, '>SNMP<') && has(h, '>Агент<') && has(h, '>Коллектор<')
+        && !has(h, '>Ручной ввод<')
         && tabs === 5
         && !has(h, '/ 5') && !has(h, 'Антивирус') && !has(h, 'Средства защиты')
         && !has(h, 'kdot') && !has(h, 'kch') && !has(h, 'krisk') && !has(h, 'ksm');
@@ -2258,7 +2288,7 @@ T('M12.25: модалка подключения и inline-редактор ра
     var h0 = cardTabs(DEVICE_TABS, 'collect', a, c);
     /* модалка подключения: mode add, ssh */
     S.connModal = { mode: 'add', sourceIndex: -1, sourceLabel: 'SSH', data: colConnDefault('ssh') };
-    var hm = colConnModal(S.connModal);
+    var hm = colConnModal(S.connModal, colIps(a));
     var okAdd = has(hm, 'class="modal-overlay"') && has(hm, 'class="modal conn-modal"')
         && has(hm, 'Настройка подключения — SSH') && has(hm, 'class="modal-hd"') && has(hm, 'class="modal-body"')
         && has(hm, 'class="modal-footer"') && has(hm, 'data-act="conn-save"') && has(hm, 'data-act="conn-cancel"')
@@ -2266,7 +2296,9 @@ T('M12.25: модалка подключения и inline-редактор ра
         && has(hm, 'data-conn-field="host"') && has(hm, 'data-conn-field="port"')
         && has(hm, 'data-conn-field="authType"') && has(hm, 'data-conn-field="password"')
         && has(hm, 'data-conn-field="schedType"') && has(hm, 'data-conn-field="schedVal"')
-        && has(hm, 'class="inp" data-conn-field="host"') && has(hm, 'class="inp mono" data-conn-field="port"');
+        && has(hm, 'class="inp" data-conn-field="host"') && has(hm, 'class="inp mono" data-conn-field="port"')
+        && has(hm, 'list="colHostList"') && has(hm, '<datalist id="colHostList">')
+        && has(hm, 'value="' + a.ips[0].v + '"');
     /* mode edit: без сегментов протокола и без расписания */
     S.connModal = { mode: 'edit', sourceIndex: 0, sourceLabel: 'SSH', data: colConnDefault('ssh') };
     var he = colConnModal(S.connModal);
@@ -2313,8 +2345,9 @@ T('M12.21: плитка «Сбор данных» — дата последне�
       , n = COL_SRC.filter(function (s) {
             return colOk(a, s)
         }).length;
-    return has(h, dt(t)) && has(h, '<span class="n">' + n + '</span>') && has(h, '>' + SRC.manual.l + '<')
-        && has(h, '>SSH<') && has(h, '>SNMP<') && has(h, '>Агент<') && has(h, '>Коллектор<') ? true : JSON.stringify({
+    return has(h, dt(t)) && has(h, '<span class="n">' + n + '</span>')
+        && has(h, '>SSH<') && has(h, '>SNMP<') && has(h, '>Агент<') && has(h, '>Коллектор<')
+        && !has(h, '>Ручной ввод<') ? true : JSON.stringify({
             t: dt(t),
             n: n,
             ok: COL_SRC.map(function (s) {

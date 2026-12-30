@@ -98,7 +98,7 @@ const ST = {
    порядок выбора в форме «Добавить источник» (select id), подписи и цвета — SRC.
    Ключи, которых нет в SRC (snmpv3 / ipmi / redfish / vmware / ad), подписываются
    собственным id; новых цветов нет — C.dim */
-const SRC_LIST = ['ssh', 'snmp', 'snmpv3', 'wmi', 'winrm', 'agent', 'ipmi', 'redfish', 'vmware', 'ad', 'collector'];
+const SRC_LIST = ['ssh', 'snmp', 'wmi', 'winrm', 'agent', 'ipmi', 'redfish', 'vmware', 'ad', 'collector'];
 /* Подпись источника по ключу (fallback — сам ключ) */
 const srcLabel = k => (SRC[k] || {}).l || String(k || '');
 
@@ -116,14 +116,17 @@ const CONN_PROTOCOLS = {
     snmp: {
         label: 'SNMP',
         port: '161',
-        fields: ['host', 'port', 'community'],
-        desc: 'Сетевое оборудование. Интерфейсы, ARP, маршруты.'
-    },
-    snmpv3: {
-        label: 'SNMPv3',
-        port: '161',
-        fields: ['host', 'port', 'user', 'authProto', 'authKey', 'privProto', 'privKey'],
-        desc: 'Безопасный SNMP с шифрованием. Для защищённых контуров.'
+        fields: ['host', 'port', 'snmpVer', 'community', 'user', 'authProto', 'authKey', 'privProto', 'privKey'],
+        versions: [{
+            id: 'v2c',
+            label: 'v2c',
+            fields: ['community']
+        }, {
+            id: 'v3',
+            label: 'v3',
+            fields: ['user', 'authProto', 'authKey', 'privProto', 'privKey']
+        }],
+        desc: 'Сетевое оборудование. Интерфейсы, ARP, маршруты (v2c / v3).'
     },
     wmi: {
         label: 'WMI',

@@ -1593,11 +1593,17 @@ document.addEventListener('click', e => {
             const proto = s.src || s.id;
             S.editingSchedule = null;
             S.protoPicker = null;
+            /* SNMPv3 объединён с SNMP (M12.25): старая запись snmpv3 → протокол snmp + версия v3 */
+            const key = proto === 'snmpv3' ? 'snmp' : (CONN_PROTOCOLS[proto] ? proto : 'collector')
+              , base = colConnDefault(key)
+              , d0 = Object.assign(base, s.conn || {});
+            if (proto === 'snmpv3')
+                d0.snmpVer = 'v3';
             S.connModal = {
                 mode: 'edit',
                 sourceIndex: idx,
                 sourceLabel: s.label,
-                data: Object.assign(colConnDefault(CONN_PROTOCOLS[proto] ? proto : 'collector'), s.conn || {})
+                data: d0
             };
             layers();
             break

@@ -181,21 +181,21 @@ const SEC_F = [['av', 'Антивирус'], ['siem', 'SIEM'], ['scanner', 'Ск
 /* Источники сбора узла (M12.14b; M12.19 — общий расчёт для вкладки «Сбор данных» (colTab),
    плитки «Сбор данных» (ovKpi) и одноимённой панели обзора (ovCollect)): состав — SRC
    (js/constants.js), доступность — из модели: профиль подключения (conn.p), агент (edr),
-   узел сбора (col); ручной ввод доступен всегда */
-const COL_SRC = ['ssh', 'snmp', 'agent', 'collector', 'manual'];
+   узел сбора (col). Ручного ввода среди источников сбора нет (M12.25) — он остаётся
+   только значением источника для полей/атрибутов (SRC.manual) */
+const COL_SRC = ['ssh', 'snmp', 'agent', 'collector'];
 function colAvail(a, k) {
     return k === 'agent' ? (a.edr ? chip(CH.ok, 'Активен', 'check') : chip(CH.warn, 'Не покрыт', 'warn'))
-        : k === 'manual' ? chip(CH.slate, 'Ручной ввод')
         : k === 'collector' ? (COLN(a.col) ? '<span class="mono">' + H(COLN(a.col).n) + '</span>' : '<span class="dim">Не назначен</span>')
         : (a.conn && a.conn.p === k ? chip(CH.info, 'Настроен') : '<span class="dim">Не настроен</span>')
 }
 /* Доступность источника флагом (M12.19): плитка и панель обзора */
 function colOk(a, k) {
-    return k === 'manual' ? true : k === 'agent' ? !!a.edr : k === 'collector' ? !!COLN(a.col) : !!(a.conn && a.conn.p === k)
+    return k === 'agent' ? !!a.edr : k === 'collector' ? !!COLN(a.col) : !!(a.conn && a.conn.p === k)
 }
 /* Последний сбор по источнику (M12.14b): агент — последний ответ (seen), иначе — последняя
    инвентаризация, если узел собирался этим источником (src / invAt) */
-const colLast = (a, k) => k === 'manual' ? '' : k === 'agent' ? a.seen : (a.src === k ? (a.invAt || a.seen) : '');
+const colLast = (a, k) => k === 'agent' ? a.seen : (a.src === k ? (a.invAt || a.seen) : '');
 
 /* ===== Overview страницы устройства (M12.2; состав колонок — M12.10/M12.15) =====
    Один и тот же Overview используется в просмотре (ovTab) и в правке (dModalTabHTML):
@@ -405,8 +405,7 @@ const COL_COLLECTS = {
     redfish: 'BMC, прошивки, конфигурация сервера',
     vmware: 'Виртуальные машины, хосты, хранилища',
     ad: 'Компьютеры домена, пользователи, группы',
-    collector: 'Агрегация данных от коллекторов',
-    manual: '—'
+    collector: 'Агрегация данных от коллекторов'
 };
 /* Статусы источника: подпись и цвет чипа (CH — как у остальных чипов карточки) */
 const COL_ST = {
@@ -463,6 +462,7 @@ function colConnDefault(proto) {
         authType: 'password',
         password: '',
         key: '',
+        snmpVer: 'v2c',
         community: 'public',
         domain: '',
         namespace: 'root\\cimv2',
@@ -586,14 +586,21 @@ function colRow(s, idx) {
         + '</tr>'
 }
 /* Поля формы подключения (прототип renderConnModal): host/port/user/authType/... —
-   значения в S.connModal.data через data-conn-field (js/views/events.js → conn-field) */
+   значения в S.connModal.data через data-conn-field (js/views/events.js → conn-field).
+   'host' — input с datalist IP-адресов устройства (colHostList) и свободным вводом;
+   'snmpVer' — сегмент версии SNMP (v2c / v3): показываются поля только выбранной версии */
 function colConnField(f, d, protoDef) {
-    const i = (k, l, t, ph) => '<div class="field"><label>' + H(l) + '</label><input class="inp' + (t === 'number' ? ' mono' : '') + '"' + (t ? ' type="' + t + '"' : '') + ' data-conn-field="' + k + '" value="' + H(d[k] == null ? '' : d[k]) + '" placeholder="' + H(ph || '') + '" autocomplete="off"></div>'
+    const i = (k, l, t, ph, list) => '<div class="field"><label>' + H(l) + '</label><input class="inp' + (t === 'number' ? ' mono' : '') + '"' + (t ? ' type="' + t + '"' : '') + (list ? ' list="' + list + '"' : '') + ' data-conn-field="' + k + '" value="' + H(d[k] == null ? '' : d[k]) + '" placeholder="' + H(ph || '') + '" autocomplete="off"></div>'
       , seg = (k, l, list, cur) => '<div class="field"><label>' + H(l) + '</label><div class="seg-row">'
         + list.map(o => '<button type="button" class="seg-btn' + (cur === o.v ? ' on' : '') + '" data-act="conn-field" data-id="' + k + '" data-val="' + H(o.v) + '">' + H(o.l) + '</button>').join('')
         + '</div></div>';
     if (f === 'host')
-        return i('host', 'Хост', 'text', '10.10.5.20');
+        return i('host', 'Хост', 'text', '10.10.5.20', 'colHostList');
+    if (f === 'snmpVer')
+        return seg('snmpVer', 'Версия SNMP', (protoDef.versions || []).map(v => ({
+            v: v.id,
+            l: v.label
+        })), d.snmpVer || 'v2c');
     if (f === 'port')
         return i('port', 'Порт', 'number', protoDef.port === '—' ? '' : protoDef.port);
     if (f === 'user')
@@ -656,11 +663,15 @@ function colConnField(f, d, protoDef) {
 /* Модалка настройки подключения (прототип renderConnModal): заголовок
    «Настройка подключения — <протокол>», сегменты протоколов (mode 'add'),
    поля по CONN_PROTOCOLS[proto].fields, расписание (mode 'add'), «Сохранить» / «Отмена» */
-function colConnModal(m) {
+function colConnModal(m, ips) {
     const d = m.data || {}
       , proto = CONN_PROTOCOLS[d.protocol] ? d.protocol : 'ssh'
       , pd = CONN_PROTOCOLS[proto]
+      , ver = pd.versions ? (d.snmpVer || 'v2c') : ''
+      , vf = pd.versions ? ((pd.versions.find(v => v.id === ver) || pd.versions[0]).fields || []) : null
+      , flds = pd.fields.filter(f => !vf || f === 'snmpVer' || vf.indexOf(f) > -1)
       , seg = '<div class="seg-row">' + SRC_LIST.filter(k => CONN_PROTOCOLS[k]).map(k => '<button type="button" class="seg-btn' + (proto === k ? ' on' : '') + '" data-act="conn-field" data-id="protocol" data-val="' + k + '">' + H(CONN_PROTOCOLS[k].label) + '</button>').join('') + '</div>'
+      , dl = '<datalist id="colHostList">' + (ips || []).map(x => '<option value="' + H(x) + '"></option>').join('') + '</datalist>'
       , sched = '<div class="conn-row"><label class="fl">Расписание сбора</label>'
         + '<select class="inp" data-conn-field="schedType" data-act="conn-field" data-id="schedType">'
         + SCHED_TYPES.map(x => opt(x.id, x.label, (d.schedule || {}).type || 'none')).join('') + '</select>'
@@ -672,9 +683,10 @@ function colConnModal(m) {
         + '<div class="modal-body">'
         + '<div class="conn-grid">'
         + '<div class="field"><label>Протокол</label>' + (m.mode === 'add' ? seg : '<span class="seg-btn on conn-fix">' + H(pd.label) + '</span>') + '</div>'
-        + pd.fields.map(f => colConnField(f, d, pd)).join('')
+        + flds.map(f => colConnField(f, d, pd)).join('')
         + '</div>'
         + (m.mode === 'add' ? sched : '')
+        + dl
         + '</div>'
         + '<div class="modal-footer">'
         + '<button type="button" class="btn sm pri" data-act="conn-save">' + ic('save', 15) + ' Сохранить</button>'
@@ -702,10 +714,25 @@ function colProtoPicker(srcs) {
         + '<div class="modal-footer"><button type="button" class="btn sm gh" data-act="proto-cancel">Отмена</button></div>'
         + '</div></div>'
 }
+/* IP-адреса устройства для выбора хоста в модалке подключения (M12.25): a.ips (список
+   [{v, s}]) + a.ip, без дублей и пустых; свободный ввод в поле не запрещён */
+function colIps(a) {
+    const out = [];
+    (Array.isArray(a && a.ips) ? a.ips : []).forEach(x => {
+        const v = String(x && typeof x === 'object' ? x.v : x || '').trim();
+        if (v && out.indexOf(v) < 0)
+            out.push(v)
+    }
+    );
+    const ip = String(a && a.ip || '').trim();
+    if (ip && out.indexOf(ip) < 0)
+        out.unshift(ip);
+    return out
+}
 /* Слой модалок вкладки «Сбор данных» (M12.25): вставляется в #lay (js/views/events.js → layers) */
 function colModalHTML(c) {
     if (S.connModal)
-        return colConnModal(S.connModal);
+        return colConnModal(S.connModal, colIps(c ? c.a : null));
     if (S.protoPicker)
         return colProtoPicker(c ? colSources(c.a, c) : []);
     return ''
