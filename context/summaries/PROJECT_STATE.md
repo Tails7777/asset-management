@@ -538,6 +538,11 @@
     - новый `colLastText(v)` — «дата месяц год время» (дд.мм.гггг чч:мм) для «Последнего запуска» (таблица и список в обзоре);
     - `tools/smoke.js`: тесты обновлены (10 колонок, отдельные «Порт»/«Пользователь», без «Порт · пользователь»; ovCollect без «SSH-хост»/«Активность»); +1 тест `colLastText` — **тестов 124**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 124 ok, 0 FAIL`, `dom: ok`.
+53. **M13 — правило DS 4.10 для таблиц внутри карточки + чистка checkpoint** (ветка `dev`; hash — `git log -1 --format=%h`):
+    - `.clinerules` («Правила правок»): новый пункт — таблицы внутри карточки устройства — исключение из DS 4.10 (не требуют `TL(cfg)` + `tlBar(cfg)`: тулбара, чекбоксов выбора, сортировки, настройки колонок); оформлять через `tbl()`, действия строк — иконочные `B()`; основание — `blueprint/common.md` §2.4 (референс RunZero);
+    - чистка: удалён `_q.txt` (временный grep-результат из checkpoint `8560b5d`); прототип-макет перенесён в `context/summaries/prototypes/Общая инфорация.html` (имя с опечаткой сохранено); `_g.txt` в дереве и индексе отсутствовал — не трогался; `.clinerules` и `context/WORKFLOW.md` — легитимные файлы, не тронуты;
+    - `js/**`, `css/**`, `tools/**` не менялись; `efros-am-ds21` и `DEVICE_SCHEMA_VERSION = 1` не менялись;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 124 ok, 0 FAIL`, `dom: ok`.
 
 
 
@@ -730,7 +735,7 @@
 
 ---
 
-## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M13 (правило DS 4.10 для таблиц в карточке), затем M14 / M15
+## 6. Что дальше: активный план M11–M15 (M_TASKS.md); M13 выполнена (правило DS 4.10 для таблиц в карточке), следующая — M14 (smoke: проверки `dup`, `attrs`, `svc`, `vuln`, счётчиков), затем M15
 **Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
 Сделано в M12.25 (см. §4 п. 44 и 45, hash `496fc78` + доработка): вкладка «Сбор данных» по
 прототипу — тулбар («Добавить источник» / «Запустить сбор (N)» / счётчик), таблица 7 колонок с
@@ -1166,45 +1171,38 @@ python tools/verify.py
 
 ---
 
-## 9. Шаблон промта для следующей задачи (M13)
+## 9. Шаблон промта для следующей задачи (M14)
 
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: M12.25 завершена (496fc78 + доработка) — вкладка «Сбор данных» карточки по
-    прототипу: тулбар («Добавить источник» / «Запустить сбор (N)» / счётчик), таблица 7
-    колонок с чекбоксами (data-src-id), пустое состояние строкой «Нет источников»
-    (colspan=7), карточки 11 протоколов (CONN_PROTOCOLS), модалка настройки подключения
-    (colConnModal) и выбора протокола (colProtoPicker), inline-расписание (SCHED_TYPES /
-    WEEKDAYS), CRUD источников в сессии (S.collectSources / S.selectedSources /
-    S.editingSchedule / S.connModal / S.protoPicker), тестов 120;
-    см. PROJECT_STATE §4 п. 44–45, §5, §8.
+    Контекст: M13 завершена — в .clinerules («Правила правок») зафиксировано исключение из
+    DS 4.10: таблицы ВНУТРИ карточки устройства не требуют TL(cfg) + tlBar(cfg), оформляются
+    через tbl(), действия строк — иконочные B() (основание — blueprint/common.md §2.4);
+    заодно почищен checkpoint 8560b5d (_q.txt удалён, прототип-макет перенесён в
+    context/summaries/prototypes/). Тестов 124 (smoke); см. PROJECT_STATE §4 п. 52–53, §5, §8.
     Активный план — context/summaries/M_TASKS.md.
-    Задача: M13 — правило в .clinerules (+ context/WORKFLOW.md, если нужно): таблицы ВНУТРИ
-    карточки устройства — исключение из DS 4.10 (не требуют TL(cfg) + tlBar(cfg): тулбара,
-    чекбоксов, сортировки, выбора колонок) — таблицы вкладок svc / vuln / dup / attrs / net
-    и вкладки collect сделаны на tbl. Источник — `blueprint/common.md` (§2.4), M_TASKS.md (M13).
+    Задача: M14 — smoke: проверки вкладок карточки: dupTab рендерится (строки = c.dup, 0 → empty),
+    attrsTab (kvCell + empty), svcTab (порты выше служб, строки = данные, счётчик = сумма),
+    vulnTab (секции CVE/ПО, счётчик = число CVE, порядок .al → CVE → ПО), счётчики вкладок =
+    содержимое; существующие 124 проверки сохранить. Источник — cardCtx(a), cardTabs(T, tab, a, c),
+    dFindDuplicates, CNT (js/views/assets.js). Детали — M_TASKS.md (M14).
 
     ИСТОРИЧЕСКИЙ КОНТЕКСТ (M12.24): движок оценки риска (js/schema/risk.js, calcAssetRisk),
     админка весов/порогов (js/views/admin.js, #/admin), «Оценка риска» шкалой 0-10 с разбивкой
     в тултипе, единый read-only дашборд правой колонки (ovSide «Данные по безопасности» +
     ovCollect «Сбор данных»), av/siem/scanner правятся на вкладке формы «Сбор данных»;
     тестов 116; см. PROJECT_STATE §4 п. 43, §5, §8.
-    Активный план — context/summaries/M_TASKS.md.
-    Задача: M13 — правило в .clinerules (+ context/WORKFLOW.md, если нужно): таблицы ВНУТРИ
-    карточки устройства — исключение из DS 4.10 (не требуют TL(cfg) + tlBar(cfg): тулбара,
-    чекбоксов, сортировки, выбора колонок) — таблицы вкладок svc / vuln / dup / attrs / net
-    и вкладки collect сделаны на tbl. Источник — `blueprint/common.md` (§2.4), M_TASKS.md (M13).
 
     Читай только:
-    - .clinerules (раздел «Правила правок», пункт про табличные реестры DS 4.10);
-    - context/summaries/M_TASKS.md → раздел M13;
+    - .clinerules (раздел «Правила правок», пункты про DS 4.10 и исключение для карточки);
+    - context/summaries/M_TASKS.md → раздел M14;
     - context/summaries/PROJECT_STATE.md → §5, §6, этот шаблон;
-    - context/WORKFLOW.md (точечно), context/DESIGN_SYSTEM.md → п. 4.10 (точечно).
+    - tools/smoke.js (точечно), js/views/card-tabs.js (точечно — cardCtx / cardTabs).
     НЕ читай: `context/summaries/blueprint/` целиком (для вкладки X — только `blueprint/common.md` + `blueprint/X.md`), js/**, css/**,
     Concept, roadmap, _legacy/*.
 
-    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 116 ok 0 FAIL, dom: ok).
+    Проверка: ТОЛЬКО `python tools/verify.py` (js: bad 0, smoke: 124 ok 0 FAIL, dom: ok).
     Коммит в dev + push + отчёт с hash и откатом. main не трогать.
 
     После проверки и перед финальным коммитом точечно обнови context/summaries/PROJECT_STATE.md (§4, §5, §6, §9).
