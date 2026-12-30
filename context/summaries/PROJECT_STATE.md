@@ -477,6 +477,14 @@
     - `index.html`: `js/schema/risk.js` (после card-tabs.js), `js/views/admin.js` (после shell.js);
     - `tools/smoke.js`: обновлены M12.16/M12.17 (ovSide read-only в edit, переключатели на табе collect), M12.21 (шкала 0-10); +14 тестов M12.24 (пустой→ok, srv-db-01>4, KEV, ctrl, override, кастомные веса/пороги, ovKpi-шкала/тултип, ovSide view=edit, pAdmin, hashParse, collect-форма, riskOverride, CNT.collect) — **тестов 116**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 116 ok, 0 FAIL`, `dom: ok`.
+44. **M12.25 — вкладка «Сбор данных» по прототипу: панель, 6 колонок, CRUD источников в сессии, меню запуска** (hash `496fc78`, ветка `dev`):
+    - `js/constants.js`: `SRC_LIST` (11 ключей протоколов) + `srcLabel(k)`;
+    - `js/state.js`: сессионные `S.collectSources` (null → источники из модели), `S.collectForm`, `S.collectMenu` (в `localStorage` не пишутся);
+    - `js/views/card-tabs.js`: `COL_COLLECTS`, `COL_ST`/`colStChip`, `colWin`, `colSourcesDefault(a, c)` (из модели: `COL_SRC`, `colOk`, `colLast`, `s.src` служб), `colSources` (сессия), `colRow` (чип источника · что собирается · mono-дата · чип статуса · окно mono · действия play/edit/del), `colTblEmpty` (строка «Нет источников», colspan=6), `colSrcForm` (src-form: select `data-fmsrc="id"` из `SRC_LIST` + label/collects/scanWindow + select status + collect-save/collect-cancel), `colMenu` (collect-menu, чекбоксы `data-collect-src` + play/cancel); `colTab` — заголовок `.sect-h` («Сбор данных» + счётчик + иконочные B `collect-add`/`collect-run`), таблица `tbl(..., 'fx')`; панель **не сворачивается** (решение пользователя), «Параметры подключения» сняты;
+    - `js/views/events.js`: `collect-add`, `collect-edit`, `collect-del`, `collect-save`, `collect-cancel`, `collect-src`; `collect-run` расширен (id → строка; без id → меню S.collectMenu → запуск по выбранным, пусто → тост); `input`/`change` по `data-fmsrc` и `data-collect-src`;
+    - `css/views.css`: `.sect-h/.sect-t/.sect-c/.sect-a`, `.src-form`, `.collect-menu` (+ медиа 760px), только токены DS;
+    - `tools/smoke.js`: тесты M12.14b и M12.19 вкладки collect заменены на M12.25 (3 теста) + форма/меню — **тестов 118**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 118 ok, 0 FAIL`, `dom: ok`.
 
 
 
@@ -669,6 +677,10 @@
 
 ## 6. Что дальше: активный план M11–M15 (M_TASKS.md); следующая — M13 (правило DS 4.10 для таблиц в карточке), затем M14 / M15
 **Активный план — `context/summaries/M_TASKS.md` (M11–M15).**
+Сделано в M12.25 (см. §4 п. 44, hash `496fc78`): вкладка «Сбор данных» по прототипу — панель
+`.sect-h` (счётчик + иконочные кнопки «Добавить источник» / «Запустить сбор»), таблица 6 колонок,
+пустое состояние строкой «Нет источников», CRUD источников в сессии (`S.collectSources` /
+`S.collectForm` / `S.collectMenu`, форма `src-form`, меню чекбоксов `collect-menu`); тестов 118.
 Сделано в M12.24 (см. §4 п. 43): единый read-only дашборд правой колонки («Данные по безопасности» +
 «Сбор данных») в view/edit, «Оценка риска» шкалой 0-10 с разбивкой факторов в тултипе, движок
 `calcAssetRisk` (`js/schema/risk.js`) + админка весов/порогов (`js/views/admin.js`, #/admin),
@@ -981,13 +993,20 @@ python tools/verify.py
   (`discoveredAt`); смена — кнопки `lc-set` (текущая стадия скрыта) → модалка `t: 'life'` →
   `lc-ok`: `snap()` → `DeviceRepo.update(id, {lifecycle})` → `save()` / `main()` / `layers()` + тост;
   прямой записи в `a` нет, только через репозиторий (как `asset-save`).
-- **Вкладка «Сбор данных» (M12.14b — принято):** ключ `collect` в `DEVICE_TABS` (10 вкладок),
-  `colTab` в `js/views/card-tabs.js`; таблица на `tbl` (исключение DS 4.10 для таблиц карточки —
-  M13); кнопка строки `collect-run` (иконка `play`) → `startJob(a.id, src)` + тост, без
-  prompt/confirm; для `manual` кнопка `disabled` (ручной ввод не собирается — подтверждено и в
-  обработчике). `startJob(one, src)`: транспорт задания — `src && SRC[src]`, иначе прежняя логика.
-  Данные — только из модели (`conn.p`, `edr`, `agent`, `col`/`COLN`, `src`, `invAt`, `seen`,
-  `s.src` служб, источник атрибутов `kvRows`); счётчика у вкладки нет.
+- **Вкладка «Сбор данных» (M12.14b → M12.25 — принято):** ключ `collect` в `DEVICE_TABS`
+  (10 вкладок), `colTab` в `js/views/card-tabs.js` — панель по прототипу «Общая информация»
+  (`renderCollectTab`): заголовок `.sect-h` («Сбор данных» + счётчик источников + иконочные
+  кнопки `collect-add` / `collect-run`), **панель не сворачивается** (решение пользователя),
+  таблица `tbl(..., 'fx')` 6 колонок «Источник · Что собирается · Последняя инвентаризация ·
+  Статус · Окно сканирования · Действия» (исключение DS 4.10 для таблиц карточки — M13),
+  пусто → строка таблицы «Нет источников» (colspan=6), не `empty()`. Источники по умолчанию —
+  только из модели (`colSourcesDefault`: `COL_SRC`, `colOk`, `colLast`, `s.src` служб);
+  CRUD — в сессии (`S.collectSources`, `S.collectForm`, `S.collectMenu`; в `localStorage`
+  не пишутся): `collect-add`/`collect-edit`/`collect-save`/`collect-del`/`collect-cancel`,
+  форма `src-form` (`data-fmsrc`), меню запуска `collect-menu` (`data-collect-src`).
+  `collect-run`: с `id` — строка (`startJob(a.id, src)` + тост, `manual` → `disabled`);
+  без `id` — меню чекбоксов → запуск по выбранным. «Параметры подключения» (M12.19) сняты —
+  справа в обзоре остаётся read-only `ovCollect`. Счётчика у вкладки нет.
 - **Панели Overview (M12.15 — принято):** все секции «Общей информации» — один компонент
   `ovSec(key, icon, label, body)` (`js/views/card-tabs.js`): `.ovs` (+ `.off` — свёрнута), заголовок
   `button data-act="dcol" data-id=<key>` с `aria-expanded`, тело `.ovs-b`. Ключи `S.dcol` = ключи
@@ -1082,7 +1101,18 @@ python tools/verify.py
     Новая задача. Ветка dev. Протокол: context/WORKFLOW.md, .clinerules.
     Сначала план (до 60 слов), затем код после моего «ОК».
 
-    Контекст: M12.24 завершена — движок оценки риска (js/schema/risk.js, calcAssetRisk),
+    Контекст: M12.25 завершена (496fc78) — вкладка «Сбор данных» карточки по прототипу:
+    панель .sect-h со счётчиком и иконочными кнопками (collect-add / collect-run),
+    таблица 6 колонок (tbl ... 'fx'), пустое состояние строкой «Нет источников»,
+    CRUD источников в сессии (S.collectSources / S.collectForm / S.collectMenu,
+    src-form, collect-menu), тестов 118; см. PROJECT_STATE §4 п. 44, §5, §8.
+    Активный план — context/summaries/M_TASKS.md.
+    Задача: M13 — правило в .clinerules (+ context/WORKFLOW.md, если нужно): таблицы ВНУТРИ
+    карточки устройства — исключение из DS 4.10 (не требуют TL(cfg) + tlBar(cfg): тулбара,
+    чекбоксов, сортировки, выбора колонок) — таблицы вкладок svc / vuln / dup / attrs / net
+    и вкладки collect сделаны на tbl. Источник — `blueprint/common.md` (§2.4), M_TASKS.md (M13).
+
+    ИСТОРИЧЕСКИЙ КОНТЕКСТ (M12.24): движок оценки риска (js/schema/risk.js, calcAssetRisk),
     админка весов/порогов (js/views/admin.js, #/admin), «Оценка риска» шкалой 0-10 с разбивкой
     в тултипе, единый read-only дашборд правой колонки (ovSide «Данные по безопасности» +
     ovCollect «Сбор данных»), av/siem/scanner правятся на вкладке формы «Сбор данных»;
