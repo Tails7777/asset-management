@@ -231,7 +231,7 @@ function ovKpi(c) {
       , rkL = rr.band
       , rc = 'risk-' + rkL
       , last = a.invAt || a.seen || ''
-      , n = COL_SRC.filter(s => colOk(a, s)).length
+      , n = colSources(a, c).length
       , riskTip = 'Факторы риска · ' + RISK_LABELS.v + ' ' + rr.v.toFixed(1) + ' / ' + RISK_LABELS.a + ' ' + rr.a.toFixed(1)
         + ' / ' + RISK_LABELS.e + ' ' + rr.e.toFixed(1) + ' / ' + RISK_LABELS.c + ' ' + rr.c.toFixed(1)
         + ' · меры ×' + rr.ctrl.toFixed(2) + (rr.kev ? ' · KEV' : '');
@@ -328,17 +328,54 @@ function ovSide(a, c, o) {
    (SSH / SNMP / Агент / Коллектор / Ручной ввод) строками «ключ — значение» — только
    просмотр, без таблицы и контролов. Профиль сбора, окно сканирования и «Параметры
    подключения» (conn.*) правятся на вкладке «Сбор данных» (colTab). */
-function ovCollect(a) {
-    const coln = COLN(a.col)
+/* SSH-хост узла (M12.25): из SSH-источника вкладки «Сбор данных» (conn.host), иначе —
+   профиль подключения модели (a.conn.host / a.ip) → mono; пусто → «—» */
+function sshHost(a, srcs) {
+    const s = (srcs || []).filter(x => (x.src || x.id) === 'ssh')[0]
+      , h = (s && s.conn && String(s.conn.host || '').trim()) || String((a.conn && a.conn.host) || a.ip || '').trim();
+    return h ? '<span class="mono">' + H(h) + '</span>' : ovNo
+}
+/* Активность узла (M12.25): последний запуск сбора — максимум lastInv по источникам
+   вкладки «Сбор данных», иначе invAt / seen узла; chip — статус активности */
+function colAct(a, srcs) {
+    let t = a.invAt || a.seen || ''
+      , best = '';
+    (srcs || []).forEach(s => {
+        const v = String(s.lastInv || '').trim();
+        if (v && v > best)
+            best = v
+    }
+    );
+    if (best)
+        t = best;
+    const live = (srcs || []).some(s => s.status === 'ok');
+    return {
+        t: t,
+        chip: live ? chip(CH.ok, 'Активен', 'check') : chip(CH.slate, 'Нет данных')
+    }
+}
+function ovCollect(a, c) {
+    c = c || cardCtx(a);
+    const srcs = colSources(a, c)
+      , act = colAct(a, srcs)
       , rows = [
-            row('Активный сбор', chip((SRC[a.src] || SRC.manual).c, (SRC[a.src] || SRC.manual).l) + (colLast(a, 'manual') || a.invAt ? ' <span class="dim">·</span> <span class="mono">' + H(dt(a.invAt || a.seen)) + '</span>' : '')),
-            row('SSH', a.conn && a.conn.p === 'ssh' ? chip(CH.info, 'Настроен') : '<span class="dim">Не настроен</span>'),
-            row('SNMP', a.conn && a.conn.p === 'snmp' ? chip(CH.info, 'Настроен') : '<span class="dim">Не настроен</span>'),
-            row('Агент', a.edr ? chip(CH.ok, 'Активен', 'check') : '<span class="dim">Не назначен</span>'),
-            row('Коллектор', coln ? '<span class="mono">' + H(coln.n) + '</span>' : '<span class="dim">Не назначен</span>'),
-            row('Вручную', a.src === 'manual' ? chip(CH.slate, 'Ручной ввод') : '<span class="dim">—</span>')
-        ];
-    return ovSec('collect', 'radar', 'Сбор данных', desc(rows), COL_SRC.filter(k => colOk(a, k)).length)
+            row('Активный сбор', chip((SRC[a.src] || SRC.manual).c, (SRC[a.src] || SRC.manual).l) + (act && act.t ? ' <span class="dim">·</span> <span class="mono">' + H(dt(act.t)) + '</span>' : '')),
+            row('SSH-хост', sshHost(a, srcs)),
+            row('Активность', act.t ? '<span class="mono">' + H(dt(act.t)) + '</span> <span class="dim">·</span> ' + act.chip : ovNd)
+        ]
+      , list = srcs.length
+        ? srcs.map(s => {
+            const x = SRC[s.src || s.id] || {
+                    l: s.label || s.src || s.id
+                }
+              , cn = s.conn || {}
+              , h = String(cn.host || '').trim()
+              , st = s.status === 'ok' ? chip(CH.ok, 'Активен', 'check') : s.status === 'warn' ? chip(CH.warn, 'Предупреждение', 'warn') : chip(CH.slate, 'Отключён');
+            return row(H(s.label || x.l), (h ? '<span class="mono">' + H(h) + '</span> <span class="dim">·</span> ' : '') + st
+                + (s.lastInv ? ' <span class="dim">·</span> <span class="mono">' + H(String(s.lastInv)) + '</span>' : ''))
+        }).join('')
+        : row('Источники', '<span class="dim">не добавлены</span>');
+    return ovSec('collect', 'radar', 'Сбор данных', desc(rows) + '<div class="ovl">' + list + '</div>', srcs.length)
 }
 
 /* Вкладка «Общая информация» = Overview страницы устройства (M12.2; раскладка — M12.15):
@@ -361,7 +398,7 @@ function ovTab(c) {
       , L = ovGroups(a, ['info', 'os', 'rel'])
       , M = ovGroups(a, ['sys', 'tech']);
     return '<div class="grid ovg"><div class="ovc">' + L.map(ovBlock).join('') + '</div><div class="ovc">' + M.map(ovBlock).join('') + '</div>'
-        + '<div class="ovc">' + ovSide(a, c) + ovCollect(a) + '</div></div>'
+        + '<div class="ovc">' + ovSide(a, c) + ovCollect(a, c) + '</div></div>'
 }
 
 /* Вкладка «Конфигурация»: до M15 — только .al (таблицы ушли: порты — на svc в M4,

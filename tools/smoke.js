@@ -2274,16 +2274,57 @@ T('M12.19: состав обзора = состав формы (info 10, os 1, r
 T('M12.19: «Сбор данных» в просмотре — сводка по источникам, без контролов', function () {
     var a = S.assets[0]
       , h = ovCollect(a)
-      , need = ['Активный сбор', 'SSH', 'SNMP', 'Агент', 'Коллектор', 'Вручную']
+      , need = ['Активный сбор', 'SSH-хост', 'Активность']
       , miss = need.filter(function (x) {
             return !has(h, x)
         })
-      , dots = (h.match(/<div class="dr">/g) || []).length;
+      , srcs = colSources(a, cardCtx(a))
+      , nm = srcs.map(function (s) {
+            return has(h, s.label)
+        }).filter(Boolean).length;
     return !miss.length && has(h, 'data-act="dcol" data-id="collect"') && !has(h, '<input') && !has(h, '<select')
-        && has(h, 'ovs-c') && dots === 6 ? true : JSON.stringify({
+        && has(h, 'ovs-c') && nm === srcs.length && has(h, 'class="ovl"') ? true : JSON.stringify({
             miss: miss,
-            dots: dots
+            nm: nm,
+            srcs: srcs.length
         })
+});
+T('M12.25: «Общая информация» синхронизирована со вкладкой «Сбор данных» (новый источник → строка + счётчик)', function () {
+    var a = S.assets[0]
+      , keep = S.collectSources
+      , kips = JSON.stringify(a.ips || [])
+      , n0 = colSources(a, cardCtx(a)).length;
+    S.collectSources = colSources(a, cardCtx(a)).concat([{
+        id: 'src_sync',
+        src: 'ssh',
+        label: 'SSH (второй)',
+        collects: 'ОС',
+        lastInv: '',
+        status: 'ok',
+        schedule: colSchedDef(),
+        conn: {
+            host: '10.99.0.7',
+            protocol: 'ssh'
+        },
+        count: 0
+    }]);
+    var h = ovCollect(a, cardCtx(a))
+      , hn = colSources(a, cardCtx(a)).length
+      , ok = has(h, 'SSH (второй)') && has(h, '10.99.0.7') && hn === n0 + 1
+        && has(h, 'ovs-c mono">' + hn)
+        && has(h, '10.99.0.7') && has(h, 'SSH-хост');
+    /* активность = максимум lastInv по источникам */
+    S.collectSources[0].lastInv = '1990-01-01';
+    var act = colAct(a, S.collectSources);
+    S.collectSources = keep;
+    DeviceRepo.update(a.id, {
+        ips: JSON.parse(kips)
+    });
+    save();
+    return ok && act.t === '1990-01-01' && act.chip.indexOf('Активен') > -1 ? true : JSON.stringify({
+        ok: ok,
+        act: act.t
+    })
 });
 /* ===== M12.19: плитки по макету, версии СЗИ, «Параметры подключения» на вкладке «Сбор данных» ===== */
 T('M12.19: версии СЗИ — аддитивные ключи записи (edrVer / avVer / siemVer / scannerVer)', function () {

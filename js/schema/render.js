@@ -512,7 +512,7 @@ function dModalTabHTML(tab, v, edit, cx) {
             + '<div class="mform-c">' + gHTML(M) + '</div>'
             + (c ? '<div class="mform-c">' + ovSide(v, c, {
                 edit: true
-            }) + ovCollect(v) + '</div>' : '') + '</div>' + extra
+            }) + ovCollect(v, c) + '</div>' : '') + '</div>' + extra
     }
     const gs = DEVICE_FORM.filter(g => g.tab === tab).map(g => dModalGroupHTML(g, v, edit)).join('')
       , fs = dModalTabFields(tab, v);
