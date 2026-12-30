@@ -34,6 +34,122 @@ function getRiskThresholds() {
     return { ...RISK_THRESHOLDS_DEFAULT }
 }
 
+/* ===== Запись настроек риска (M12.28) =====
+   Сохранение — отдельные ключи localStorage (конверт efros-am-ds21 не меняется).
+   Валидация: сумма весов 1.0±0.001, каждый ∈ [0,1]; пороги bad>warn>info ≥ 0.
+   Возврат: true — записано, false — данные не прошли проверку (тост у вызывающего). */
+function riskWeightsOk(w) {
+    return !!w && ['v', 'a', 'e', 'c'].every(k => typeof w[k] === 'number' && isFinite(w[k]) && w[k] >= 0 && w[k] <= 1)
+        && Math.abs(w.v + w.a + w.e + w.c - 1) <= 0.001
+}
+function riskThresholdsOk(t) {
+    return !!t && typeof t.bad === 'number' && typeof t.warn === 'number' && typeof t.info === 'number'
+        && isFinite(t.bad) && isFinite(t.warn) && isFinite(t.info)
+        && t.bad > t.warn && t.warn > t.info && t.info >= 0
+}
+function saveRiskWeights(w) {
+    const n = {
+        v: Number(w && w.v),
+        a: Number(w && w.a),
+        e: Number(w && w.e),
+        c: Number(w && w.c)
+    };
+    if (!riskWeightsOk(n))
+        return false;
+    try {
+        localStorage.setItem('efros-am-ds21.riskWeights', JSON.stringify(n))
+    } catch (e) {
+        return false
+    }
+    return true
+}
+function saveRiskThresholds(t) {
+    const n = {
+        bad: Number(t && t.bad),
+        warn: Number(t && t.warn),
+        info: Number(t && t.info)
+    };
+    if (!riskThresholdsOk(n))
+        return false;
+    try {
+        localStorage.setItem('efros-am-ds21.riskThresholds', JSON.stringify(n))
+    } catch (e) {
+        return false
+    }
+    return true
+}
+
+/* Сигналы экспозиции (M12.28): какие признаки учитывает фактор E при оценке.
+   localStorage 'efros-am-ds21.exposureSignals' — {internet, services, ports, zone} (true/false).
+   Пустой/битый ключ → все включены (дефолт). */
+const EXPOSURE_SIGNALS_DEFAULT = {
+    internet: true,
+    services: true,
+    ports: true,
+    zone: true
+};
+const EXPOSURE_SIGNALS_LABELS = {
+    internet: 'Прямой доступ из интернета',
+    services: 'Запущенные службы узла',
+    ports: 'Открытые порты',
+    zone: 'Недоверенная зона (DMZ / карантин)'
+};
+function getExposureSignals() {
+    const d = EXPOSURE_SIGNALS_DEFAULT;
+    try {
+        const p = JSON.parse(localStorage.getItem('efros-am-ds21.exposureSignals') || 'null');
+        if (p && typeof p === 'object')
+            return {
+                internet: p.internet !== false,
+                services: p.services !== false,
+                ports: p.ports !== false,
+                zone: p.zone !== false
+            }
+    } catch (e) {}
+    return { ...d }
+}
+function saveExposureSignals(e) {
+    const n = {
+        internet: !(e && e.internet === false),
+        services: !(e && e.services === false),
+        ports: !(e && e.ports === false),
+        zone: !(e && e.zone === false)
+    };
+    try {
+        localStorage.setItem('efros-am-ds21.exposureSignals', JSON.stringify(n))
+    } catch (x) {
+        return false
+    }
+    return true
+}
+
+/* Пресеты весов (M12.28): встроенные + пользовательские.
+   Встроенные: сбалансированный (дефолт), «Уязвимости», «Критичность», «Экспозиция».
+   Пользовательские — localStorage 'efros-am-ds21.customPresets': [{id, name, w:{v,a,e,c}}]. */
+const RISK_PRESETS = [
+    { id: 'balanced', name: 'Сбалансированный', w: { v: 0.45, a: 0.30, e: 0.15, c: 0.10 }, builtin: true },
+    { id: 'vuln', name: 'Упор на уязвимости', w: { v: 0.60, a: 0.20, e: 0.10, c: 0.10 }, builtin: true },
+    { id: 'crit', name: 'Упор на критичность', w: { v: 0.25, a: 0.50, e: 0.15, c: 0.10 }, builtin: true },
+    { id: 'exp', name: 'Упор на экспозицию', w: { v: 0.30, a: 0.20, e: 0.40, c: 0.10 }, builtin: true }
+];
+function getCustomPresets() {
+    try {
+        const p = JSON.parse(localStorage.getItem('efros-am-ds21.customPresets') || 'null');
+        if (Array.isArray(p))
+            return p.filter(x => x && typeof x.id === 'string' && x.name && riskWeightsOk(x.w))
+    } catch (e) {}
+    return []
+}
+function saveCustomPresets(p) {
+    const list = (Array.isArray(p) ? p : []).filter(x => x && typeof x.id === 'string' && x.name && riskWeightsOk(x.w));
+    try {
+        localStorage.setItem('efros-am-ds21.customPresets', JSON.stringify(list))
+    } catch (e) {
+        return false
+    }
+    return true
+}
+
 /* Банд по порогам (bad/warn/info/ok) */
 function riskBand(s, th) {
     th = th || getRiskThresholds();

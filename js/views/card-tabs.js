@@ -240,7 +240,7 @@ function ovKpi(c) {
         + ' / ' + RISK_LABELS.e + ' ' + rr.e.toFixed(1) + ' / ' + RISK_LABELS.c + ' ' + rr.c.toFixed(1)
         + ' · меры ×' + rr.ctrl.toFixed(2) + (rr.kev ? ' · KEV' : '');
     return '<div class="grid kpig c5">'
-        + '<div class="kpi risk' + (rkL === 'info' ? '' : ' ' + rkL) + '" data-act="tab" data-id="vuln" data-tip="' + H(riskTip) + '">'
+        + '<div class="kpi risk' + (rkL === 'info' ? '' : ' ' + rkL) + '" data-act="admin" data-tip="' + H(riskTip) + ' · открыть настройки оценки риска">'
         + '<div class="kpi-hd">Оценка риска</div><div class="kpi-val ' + rc + '">' + rk.toFixed(1) + '</div></div>'
         + '<div class="kpi" data-act="tab" data-id="vuln" data-tip="Перейти к уязвимостям">'
         + '<div class="kpi-hd">Уязвимости</div><div class="kpi-val" style="font-size:18px">' + c.vuln.length + '</div>'

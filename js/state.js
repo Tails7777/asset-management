@@ -87,6 +87,9 @@ const DSIM = {
                     /* M12.18: раскрытый конструктор КЦД в строке критичности формы (кнопка
                        data-act="fm-kcd-tog") — состояние сессии, в localStorage не пишется */
                     kcdOpen: false,
+                    /* M12.28: активный раздел админки (#/admin): 'risk' | 'profile' | 'about' —
+                       состояние сессии, в localStorage не пишется */
+                    asec: 'risk',
                     /* M12.25: вкладка «Сбор данных» карточки — состояние сессии, в localStorage
                        не пишется. collectSources — массив источников сбора (null → источники
                        по умолчанию из модели, colSourcesDefault); selectedSources — отмеченные

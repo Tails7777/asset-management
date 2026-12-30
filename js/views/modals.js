@@ -54,6 +54,10 @@ function modal() {
         return mw('trash', C.bad, 'Удалить сеть из реестра', '<div class="al d">' + ic('warn', 16) + '<div><b>Запись реестра сетей сессии</b>Сеть «' + H(m.n) + '» (' + H(m.cidr) + ') будет удалена из реестра до перезагрузки. Устройства эту сеть не используют; отмена действия недоступна.</div></div>', 'trash', 'Удалить из реестра', 'net-del-ok', true);
     if (m.t === 'rounlock')
         return mw('edit', C.warn, 'Изменить поле вручную', '<div class="al w">' + ic('warn', 16) + '<div><b>Поле «' + H(m.l || '') + '» — ' + H(m.why || '') + '</b>Подтвердите ручной ввод: источник данных устройства станет «Вручную», и поля сбора (имя узла, IP, ОС, агент) будут доступны для правки.</div></div>', 'edit', 'Изменить вручную', 'ro-unlock-ok');
+    if (m.t === 'apreset') {
+        const w = m.w || {};
+        return mw('save', C.ind, 'Сохранить пресет весов', '<div class="al i">' + ic('save', 16) + '<div><b>Пресет весов оценки риска</b>Текущие веса: V ' + Number(w.v || 0).toFixed(2) + ' · A ' + Number(w.a || 0).toFixed(2) + ' · E ' + Number(w.e || 0).toFixed(2) + ' · C ' + Number(w.c || 0).toFixed(2) + '</div></div><div><label class="fl" for="apresetName">Наименование пресета</label><input class="inp" id="apresetName" style="width:100%" value="' + H(m.name || '') + '" placeholder="Например, «Упор на интернет-экспозицию»" autocomplete="off"></div>', 'check', 'Сохранить пресет', 'apreset-ok')
+    }
     if (m.t === 'life')
         return mw('hist', C.info, m.title || 'Смена стадии жизненного цикла', '<div class="al i">' + ic('hist', 16) + '<div><b>Подтвердите смену стадии</b>' + H(m.text || '') + ' Стадия жизненного цикла видна в шапке карточки и учитывается при инвентаризации парка.</div></div>', 'check', 'Сменить статус', 'lc-ok');
     if (m.t === 'del')

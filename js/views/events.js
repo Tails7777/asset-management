@@ -266,6 +266,11 @@ document.addEventListener('click', e => {
     if (act !== 'sel' && act !== 'sel-all')
         e.stopPropagation();
     setTimeout(hideTip, 0);
+    /* M12.28: действия админки (#/admin) — через AdminPage.handlers (js/views/admin.js) */
+    if (window.AdminPage && AdminPage.handlers && AdminPage.handlers[act]) {
+        AdminPage.handlers[act](id, t);
+        return
+    }
     switch (act) {
     case 'nav':
         S.nav = !S.nav;
@@ -1602,16 +1607,8 @@ document.addEventListener('click', e => {
         toast('Параметры рандомизированы', '', 's');
         break;
     case 'settings':
+    case 'admin':
         go('admin');
-        break;
-    case 'admin-save':
-        adminSave();
-        break;
-    case 'admin-reset':
-        adminReset();
-        break;
-    case 'admin-export':
-        adminExport();
         break;
     case 'reset':
         S.modal = {
@@ -1678,6 +1675,12 @@ document.addEventListener('click', e => {
 );
 document.addEventListener('input', e => {
     const el = e.target;
+    /* M12.28: пороги цветов в админке (#/admin) — пересчёт подсказки без перерисовки */
+    if (el.id === 'rwbad' || el.id === 'rwwarn' || el.id === 'rwinfo') {
+        if (window.AdminPage && AdminPage.handlers['thr-set'])
+            AdminPage.handlers['thr-set']();
+        return
+    }
     /* M12.25/M12.27: поля модалки подключения вкладки «Сбор данных» (data-conn-field) →
        S.connModal.data (обработчик CollectTab.handlers['conn-input']) */
     if (el.dataset.connField) {
