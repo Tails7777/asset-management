@@ -1469,10 +1469,16 @@ T('M12.25: CRUD источников сбора в сессии — модалк
     var selOk = !!(S.selectedSources || {})['snmp'];
     clickAct('collect-run');
     var job = S.jobs.length > n0 && S.jobs[0] && S.jobs[0].tr === 'snmp';
-    /* inline-расписание */
-    clickAct('sched-edit', '1');
-    var es = S.editingSchedule;
-    S.editingSchedule = null;
+    /* расписание правится в модалке подключения */
+    clickAct('collect-edit', added.length ? added[0].id : '');
+    var em2 = S.connModal
+      , schIn = !!em2 && !!em2.data && !!em2.data.schedule;
+    if (em2 && em2.data)
+        em2.data.schedule = { type: 'every', value: '30', day: '0' };
+    clickAct('conn-save');
+    var es = (S.collectSources || []).some(function (s) {
+        return s.schedule && s.schedule.type === 'every' && s.schedule.value === '30'
+    }) && schIn;
     /* удаление */
     clickAct('collect-del', sid);
     var gone = !(S.collectSources || []).some(function (s) {
@@ -2114,7 +2120,7 @@ T('M12.17: секции «Агент» нет — её данные на вкл�
             tab: 'collect'
         });
     return !has(he, 'data-act="dcol" data-id="agent"') && !has(he, 'Агент')
-        && has(hc, 'Активный сбор') && !has(hc, 'Порт агента')
+        && has(hc, 'Источники сбора данных') && !has(hc, 'Порт агента')
         && has(ht, 'Порт агента') && has(ht, 'Повышение привилегий') && has(ht, 'Обнаружено впервые')
         && has(ht, 'Параметры подключения') ? true : 'agent data not in collect tab'
 });
@@ -2274,7 +2280,7 @@ T('M12.19: состав обзора = состав формы (info 10, os 1, r
 T('M12.19: «Источники сбора данных» в просмотре — сводка по источникам, без контролов', function () {
     var a = S.assets[0]
       , h = ovCollect(a)
-      , need = ['Активный сбор', 'SSH-хост', 'Активность', 'Источники сбора данных']
+      , need = ['SSH-хост', 'Активность', 'Источники сбора данных']
       , miss = need.filter(function (x) {
             return !has(h, x)
         })
@@ -2385,10 +2391,11 @@ T('M12.25: модалка подключения и inline-редактор ра
         && has(hm, 'data-conn-field="schedType"') && has(hm, 'data-conn-field="schedVal"')
         && has(hm, 'class="inp mono" data-conn-field="port"')
         && has(hm, 'value="' + a.ips[0].v + '"') && has(hm, 'Другой адрес…');
-    /* mode edit: без сегментов протокола и без расписания */
+    /* mode edit: без сегментов протокола, расписание — в модалке (M12.25) */
     S.connModal = { mode: 'edit', sourceIndex: 0, sourceLabel: 'SSH', data: colConnDefault('ssh') };
     var he = colConnModal(S.connModal);
-    var okEdit = !has(he, 'data-conn-field="schedType"') && has(he, 'class="seg-btn on conn-fix"');
+    var okEdit = has(he, 'data-conn-field="schedType"') && has(he, 'data-conn-field="schedVal"')
+        && has(he, 'class="seg-btn on conn-fix"');
     /* wmi: namespace + useSSL у winrm */
     S.connModal = { mode: 'add', sourceIndex: -1, sourceLabel: 'WMI', data: colConnDefault('wmi') };
     var hw = colConnModal(S.connModal);
@@ -2404,13 +2411,14 @@ T('M12.25: модалка подключения и inline-редактор ра
     var hp = colProtoPicker(colSources(a, c));
     var okPp = has(hp, 'Выберите способ сбора данных') && has(hp, 'добавлено: 1')
         && !has(hp, 'proto-card off') && has(hp, 'data-act="proto-pick"');
-    /* inline-редактор расписания — отдельной строкой таблицы (широкие поля) */
+    /* расписание правится только в модалке (inline-редактора в строке нет) */
     S.connModal = null;
     S.editingSchedule = { sourceIndex: 0 };
     var h1 = cardTabs(DEVICE_TABS, 'collect', a, c);
-    var okSch = has(h1, 'class="sched-edit"') && has(h1, 'data-sched-type="0"') && has(h1, 'data-act="sched-save"')
-        && has(h1, 'class="sched-row"') && has(h1, 'colspan="9"') && has(h1, 'data-act="sched-cancel"')
-        && has(h0, 'class="sched-cell"') && !has(h0, 'class="sched-edit"');
+    var okSch = !has(h1, 'class="sched-edit"') && !has(h1, 'class="sched-row"')
+        && !has(h1, 'data-act="sched-edit"') && !has(h1, 'data-sched-type')
+        && has(hm, 'data-conn-field="schedType"') && has(hm, 'data-conn-field="schedVal"')
+        && has(he, 'data-conn-field="schedType"') && has(he, 'data-conn-field="schedVal"');
     S.connModal = keepC;
     S.protoPicker = keepP;
     S.editingSchedule = keepE;

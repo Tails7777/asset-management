@@ -1605,6 +1605,9 @@ document.addEventListener('click', e => {
               , d0 = Object.assign(base, s.conn || {});
             if (!String(d0.desc || '').trim())
                 d0.desc = String(s.collects || '').trim();
+            /* расписание строки → в модалку (M12.25: расписание правится только в модалке) */
+            if (s.schedule && s.schedule.type)
+                d0.schedule = Object.assign({}, s.schedule);
             if (proto === 'snmpv3')
                 d0.snmpVer = 'v3';
             S.connModal = {
@@ -1715,6 +1718,7 @@ document.addEventListener('click', e => {
                 break;
             list.splice(m.sourceIndex, 1, Object.assign({}, old, {
                 collects: desc,
+                schedule: sched,
                 conn: Object.assign({}, d, {
                     protocol: proto,
                     schedule: sched

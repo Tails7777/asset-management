@@ -1012,6 +1012,23 @@ table.fx {
                 table-layout: fixed
             }
 
+/* Таблица вкладки «Сбор данных» (M12.25): 9 колонок с фиксированными ширинами; при узком
+   контейнере таблица НЕ сжимает колонки (порт/пользователь читаются), а скроллится .tw */
+table.fx.coltbl {
+                min-width: 1080px
+            }
+
+table.fx.coltbl thead th,
+table.fx.coltbl tbody td {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis
+            }
+
+table.fx.coltbl tbody td:nth-child(5) {
+                white-space: normal
+            }
+
 /* плитки KPI карточки актива (M9): сетка задаётся классом (c5 / c4 / c3 — число плиток),
    значение — .kv размером плитки (моноширинный — .mono), пояснение — .kd;
    цвета значений — CH (js/constants.js), новых токенов нет.

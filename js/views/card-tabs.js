@@ -359,7 +359,6 @@ function ovCollect(a, c) {
     const srcs = colSources(a, c)
       , act = colAct(a, srcs)
       , rows = [
-            row('Активный сбор', chip((SRC[a.src] || SRC.manual).c, (SRC[a.src] || SRC.manual).l) + (act && act.t ? ' <span class="dim">·</span> <span class="mono">' + H(dt(act.t)) + '</span>' : '')),
             row('SSH-хост', sshHost(a, srcs)),
             row('Активность', act.t ? '<span class="mono">' + H(dt(act.t)) + '</span> <span class="dim">·</span> ' + act.chip : ovNd)
         ]
@@ -426,10 +425,10 @@ function cfgTab(c) {
    Блок 2 — карточки протоколов (.proto-grid / .proto-card, data-proto):
    10 протоколов CONN_PROTOCOLS; один протокол можно добавлять несколько раз (разные
    хосты/роли) — карточки не скрываются; клик — модалка настройки подключения.
-   Блок 3 — inline-расписание: клик по ячейке (sched-edit) → строка tr.sched-row под
-   таблицей (полная ширина: select типа SCHED_TYPES + значение + sched-save/sched-cancel);
-   просмотр — formatSchedule («каждые 15 мин» / «ежедневно 02:00» / «Понедельник 04:00» /
-   «cron: 0 2 * * *»).
+   Блок 3 — расписание: в ячейке только текст (formatSchedule: «каждые 15 мин» /
+   «ежедневно 02:00» / «Понедельник 04:00» / «cron: 0 2 * * *»); правится ТОЛЬКО в
+   модалке «Настройка подключения» (кнопка edit строки): select типа SCHED_TYPES +
+   значение (data-conn-field schedType / schedVal). Inline-редактор из строки убран.
    Хост в модалке подключения — выпадающий список IP устройства (colIps) + «Другой адрес…»
    (d.hostSel = '__other__'); введённый вручную хост при сохранении дописывается в a.ips.
    Состояние сессии (localStorage не пишется): S.collectSources (null → из модели,
@@ -524,35 +523,11 @@ function colConnDefault(proto) {
         schedule: colSchedDef()
     }
 }
-/* Редактор расписания в строке таблицы (прототип renderScheduleEditor): select типа
-   (SCHED_TYPES) + значение по типу + сохранить (sched-save) / отмена (sched-cancel) */
-function colSchedEdit(idx, sched) {
-    const s = sched && sched.type ? sched : colSchedDef()
-      , ty = s.type;
-    let val = '';
-    if (ty === 'every')
-        val = '<input type="number" class="inp mono sched-val" data-sched-val="' + idx + '" value="' + H(s.value || '15') + '" placeholder="15" min="1" max="1440" autocomplete="off">';
-    else if (ty === 'daily')
-        val = '<input type="time" class="inp mono sched-val" data-sched-val="' + idx + '" value="' + H(s.value || '02:00') + '">';
-    else if (ty === 'weekly')
-        val = '<select class="inp sched-day" data-sched-day="' + idx + '">'
-            + WEEKDAYS.map((d, i) => opt(String(i), d, String(parseInt(s.day || 0, 10)))).join('')
-            + '</select><input type="time" class="inp mono sched-val" data-sched-val="' + idx + '" value="' + H(s.value || '02:00') + '">';
-    else if (ty === 'cron')
-        val = '<input type="text" class="inp mono sched-val" data-sched-val="' + idx + '" value="' + H(s.value || '') + '" placeholder="0 2 * * *" autocomplete="off">';
-    return '<div class="sched-edit">'
-        + '<select class="inp sched-type" data-sched-type="' + idx + '">'
-        + SCHED_TYPES.map(x => opt(x.id, x.label, ty)).join('')
-        + '</select>' + val
-        + '<button type="button" class="ib pri sm" data-act="sched-save" data-id="' + idx + '" data-tip="Сохранить расписание" aria-label="Сохранить расписание">' + ic('save', 15) + '</button>'
-        + '<button type="button" class="ib gh sm" data-sched-cancel="1" data-act="sched-cancel" data-tip="Отменить" aria-label="Отменить">' + ic('x', 15) + '</button>'
-        + '</div>'
-}
-/* Ячейка «Расписание»: текст (клик → inline-редактор отдельной строкой под таблицей) */
+/* Ячейка «Расписание»: только текст (M12.25 — расписание правится кнопкой «Настройка
+   подключения» в модалке, inline-редактор из строки убран) */
 function colSchedCell(s, idx) {
     const t = colSchedText(s.schedule);
-    return '<span class="sched-cell" data-act="sched-edit" data-id="' + idx + '" role="button" tabindex="0" data-tip="Настроить расписание" aria-label="Настроить расписание">'
-        + (t ? H(t) : '<span class="sched-none">не задано</span>') + '</span>'
+    return t ? '<span class="mono">' + H(t) + '</span>' : '<span class="dim">не задано</span>'
 }
 /* Источники сбора по умолчанию — ТОЛЬКО из модели устройства (M12.25): ключи COL_SRC
    (SSH, SNMP, Агент, Коллектор, Ручной ввод), доступность colOk (conn.p / edr / col),
@@ -758,7 +733,7 @@ function colConnModal(m, ips) {
         + '<div class="field"><label>Протокол</label>' + (m.mode === 'add' ? seg : '<span class="seg-btn on conn-fix">' + H(pd.label) + '</span>') + '</div>'
         + flds.map(f => colConnField(f, d, pd, ips)).join('')
         + '</div>'
-        + (m.mode === 'add' ? sched : '')
+        + sched
         + '</div>'
         + '<div class="modal-footer">'
         + '<button type="button" class="btn sm pri" data-act="conn-save">' + ic('save', 15) + ' Сохранить</button>'
@@ -817,14 +792,14 @@ function colModalHTML(c) {
 /* Пустое состояние — строка таблицы «Нет источников» (colspan=8), не empty() */
 const colTblHead = allSel => '<th class="check-col" style="width:36px"><input type="checkbox" data-act="collect-src-all" data-id="all"' + (allSel ? ' checked' : '') + ' data-tip="Выбрать все" aria-label="Выбрать все"></th>'
     + '<th style="width:140px"><span class="th">Источник</span></th>'
-    + '<th style="width:124px"><span class="th">Хост</span></th>'
-    + '<th style="width:116px"><span class="th">Порт · пользователь</span></th>'
+    + '<th style="width:130px"><span class="th">Хост</span></th>'
+    + '<th style="width:130px"><span class="th">Порт · пользователь</span></th>'
     + '<th><span class="th">Описание</span></th>'
     + '<th style="width:112px"><span class="th">Расписание</span></th>'
     + '<th style="width:124px"><span class="th">Последний запуск</span></th>'
     + '<th style="width:112px"><span class="th">Статус</span></th>'
     + '<th style="width:104px"><span class="th"></span></th>';
-const colTblEmpty = () => '<div class="tw"><table class="fx"><thead><tr>' + colTblHead()
+const colTblEmpty = () => '<div class="tw"><table class="fx coltbl"><thead><tr>' + colTblHead()
     + '</tr></thead><tbody><tr><td colspan="9"><span class="dim">Нет источников</span></td></tr></tbody></table></div>';
 function colTab(c) {
     const a = c.a
@@ -851,9 +826,8 @@ function colTab(c) {
         + '<span class="spacer"></span>'
         + '<span class="cnt mono">' + srcs.length + ' источн.</span>'
         + '</div>'
-      , es = S.editingSchedule && srcs[S.editingSchedule.sourceIndex] ? S.editingSchedule.sourceIndex : -1
-      , rows = srcs.map((s, i) => colRow(s, i) + (i === es ? '<tr class="sched-row"><td colspan="9">' + colSchedEdit(i, s.schedule) + '</td></tr>' : ''))
-      , thead = '<div class="tw"><table class="fx"><thead><tr>' + colTblHead(allSel) + '</tr></thead><tbody>'
+      , rows = srcs.map((s, i) => colRow(s, i))
+      , thead = '<div class="tw"><table class="fx coltbl"><thead><tr>' + colTblHead(allSel) + '</tr></thead><tbody>'
       , tblHTML = rows.length ? thead + rows.join('') + '</tbody></table></div>' : colTblEmpty()
       , grid = '<div class="avail-section"><div class="avail-title">Доступные способы сбора</div>'
         + '<div class="avail-subtitle">Нажмите на карточку, чтобы добавить источник и настроить подключение. Один протокол можно добавлять несколько раз — для разных хостов и ролей.</div>'
