@@ -516,7 +516,15 @@ function dModalTabHTML(tab, v, edit, cx) {
     }
     const gs = DEVICE_FORM.filter(g => g.tab === tab).map(g => dModalGroupHTML(g, v, edit)).join('')
       , fs = dModalTabFields(tab, v);
-    return gs + (fs.length ? '<div class="grid mgrid">' + fs.map(f => dModalCell(f, v, edit)).join('') + '</div>' : '')
+    const formBody = gs + (fs.length ? '<div class="grid mgrid">' + fs.map(f => dModalCell(f, v, edit)).join('') + '</div>' : '');
+    /* M12.24: в режиме редактирования вкладки карточки без полей формы (net/svc/vuln/aud/dup/attrs/cfg)
+       показывают read-only тело карточки (cardTabs), чтобы был полный таб-бар и переходы, как в просмотре */
+    if (edit && !formBody && tab !== 'ov') {
+        const cc = cx || (typeof cardCtx === 'function' ? cardCtx(v) : null);
+        if (cc)
+            return cardTabs(DEVICE_TABS, tab, v, cc)
+    }
+    return formBody
 }
 /* Форма модального окна устройства: состав — DEVICE_FORM (ov) и поля формы вкладок
    DEVICE_TABS; o = {edit — правка записи, tab — активная вкладка формы, c — готовый
@@ -528,7 +536,7 @@ function dModalForm(v, o) {
     v = v || {};
     o = o || {};
     const edit = o.edit !== undefined ? !!o.edit : !!v.id
-      , list = dModalTabs(v)
+      , list = edit ? DEVICE_TABS.filter(t => t.k !== 'rel' && !(t.sub && t.sub.indexOf(subOf(v)) < 0)) : dModalTabs(v)
       , tab = edit && list.some(t => t.k === o.tab) ? o.tab : 'ov';
     return (edit && list.length > 1 ? tabs(list, tab, 'mtab') : '') + '<div role="tabpanel">' + dModalTabHTML(tab, v, edit, o.c) + '</div>'
 }

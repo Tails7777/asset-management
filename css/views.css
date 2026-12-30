@@ -733,12 +733,12 @@ table.fx {
                 user-select: text
             }
 
-/* Поля формы устройства — фон как в просмотре (без тёмного --input), как в прототипе:
-   значения карточки выводятся прозрачным текстом, а не заливкой поля ввода */
+/* Поля формы устройства — тёмный фон var(--input) как у обычных полей ввода;
+   списки значений (dModalList / dModalOsList / dModalTechList) наследуют тот же фон */
 .mform .inp,
 .mform select.inp,
 .mform textarea.inp {
-                background: transparent
+                background: var(--input)
             }
 
 .mo-v {

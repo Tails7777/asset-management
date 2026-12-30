@@ -551,5 +551,5 @@ function pAsset() {
         tip: 'Удалить устройство',
         v: 'dgr',
         key: 'Del'
-    }) + '</div></div>' + (tab === 'ov' ? '<div class="ovk">' + ovKpi(c) + '</div>' : '') + '<div class="pnl"><div class="pnl-b">' + tabs(T, tab) + body + '</div></div>'
+    }) + '</div></div>' + '<div class="ovk">' + ovKpi(c) + '</div>' + '<div class="pnl"><div class="pnl-b">' + tabs(T, tab) + body + '</div></div>'
 }
