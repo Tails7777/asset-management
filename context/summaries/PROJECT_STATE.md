@@ -543,6 +543,15 @@
     - чистка: удалён `_q.txt` (временный grep-результат из checkpoint `8560b5d`); прототип-макет перенесён в `context/summaries/prototypes/Общая инфорация.html` (имя с опечаткой сохранено); `_g.txt` в дереве и индексе отсутствовал — не трогался; `.clinerules` и `context/WORKFLOW.md` — легитимные файлы, не тронуты;
     - `js/**`, `css/**`, `tools/**` не менялись; `efros-am-ds21` и `DEVICE_SCHEMA_VERSION = 1` не менялись;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 124 ok, 0 FAIL`, `dom: ok`.
+54. **M12.29 — раздел «Оценка риска» админки приведён к прототипу `admin-risk.html`** (ветка `dev`, коммит `6cb6500`):
+    - `css/admin.css`: блок «Оценка риска» переписан по прототипу — `.layout-grid` `1fr 1fr` + `.col-full`, `.risk-card`/`.risk-card-h`, `.presets` (auto-fit 220px), `.preset` (`.preset-name/-desc/-weights/-method/-del`, `.custom-badge`), `.preset-add` (dashed), `.weights-grid` 2 колонки + `.weight-box` (подпись/значение/слайдер), `.formula-hd/-body/-row`, `.exp-check` (4 сигнала с `.exp-weight`), `.thr` 3 колонки + `.err-line`, `.admin-acts`/`.a-btn`, `.mw-grid`/`.mw-sum` (модалка профиля); только токены DS v2.3;
+    - `js/views/admin.js`: `renderRiskSection()` — двухколоночный макет (слева пресеты/экспозиция/пороги, справа веса/формула V, внизу `.col-full` с кнопками); пресеты с описанием/методикой (`ADMIN_PRESET_META`) + `.preset-add` + `.preset-del` у своих; экспозиция — 4 сигнала с весами (`ADMIN_EXP_META`); пороги — `.thr` + `.err-line` (`adminThrValid`); формула V — раскрывающаяся панель (`adminFormulaToggle`); `apreset-ok` читает числовые веса из модалки; слайдеры (4 `type=range`), `rwbad/rwwarn/rwinfo`, `rwsum`, `data-act="admin-save|admin-reset|admin-export"` сохранены (контракт smoke M12.24);
+    - `js/views/modals.js`: модалка `apreset` — числовые поля весов V/A/E/C (`type=number`, step 0.01) + сумма;
+    - `js/schema/risk.js`, разделы «Профиль»/«О системе», ключи `localStorage` не менялись; прототип `context/summaries/prototypes/admin-risk.html` добавлен в репозиторий;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 124 ok, 0 FAIL`, `dom: ok`.
+
+---
+
 
 
 
