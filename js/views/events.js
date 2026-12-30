@@ -1549,321 +1549,27 @@ document.addEventListener('click', e => {
     case 'job-one':
         startJob(id);
         break;
-    /* ===== Вкладка «Сбор данных» карточки (M12.25, прототип renderCollectTab /
-       renderConnModal / renderProtoPicker / renderScheduleEditor):
-       источники сбора правятся только в сессии — S.collectSources (localStorage не пишется,
-       как NETS вкладки «Сети» M8.2); состав по умолчанию — из модели (colSourcesDefault);
-       чекбоксы — S.selectedSources, inline-расписание — S.editingSchedule,
-       модалка подключения — S.connModal, выбор протокола — S.protoPicker */
+    /* ===== Вкладка «Сбор данных» карточки (M12.27): обработчики вынесены в
+       js/views/tabs/collect.js (CollectTab.handlers) — здесь только делегирование
+       по префиксу действия. Состояние сессии — S.collectSources / S.selectedSources,
+       S.editingSchedule, S.connModal, S.protoPicker (js/state.js) */
     case 'collect-add':
-        /* «Добавить источник»: открыть модалку выбора протокола (protoPicker) */
-        S.connModal = null;
-        S.protoPicker = {};
-        S.editingSchedule = null;
-        layers();
-        break;
     case 'proto-pick':
-        {
-            /* выбор протокола из карточки/protoPicker → модалка настройки подключения */
-            if (!CONN_PROTOCOLS[id])
-                break;
-            S.protoPicker = null;
-            const d1 = colConnDefault(id)
-              , a1 = A(S.pid);
-            /* предзаполнение: хост — первый IP устройства, описание — из COL_COLLECTS */
-            if (a1 && CONN_PROTOCOLS[id].fields.indexOf('host') > -1)
-                d1.host = (colIps(a1)[0] || '');
-            d1.desc = COL_COLLECTS[id] || '';
-            S.connModal = {
-                mode: 'add',
-                sourceIndex: -1,
-                sourceLabel: CONN_PROTOCOLS[id].label,
-                data: d1
-            };
-            layers();
-            break
-        }
     case 'proto-cancel':
-        S.protoPicker = null;
-        layers();
-        break;
     case 'collect-edit':
-        {
-            /* «Настройка подключения» строки таблицы: модалка mode 'edit' */
-            const a = A(S.pid)
-              , list = a ? colSources(a, cardCtx(a)) : []
-              , idx = list.findIndex(x => x.id === id)
-              , s = idx > -1 ? list[idx] : null;
-            if (!s)
-                break;
-            const proto = s.src || s.id;
-            S.editingSchedule = null;
-            S.protoPicker = null;
-            /* SNMPv3 объединён с SNMP (M12.25): старая запись snmpv3 → протокол snmp + версия v3 */
-            const key = proto === 'snmpv3' ? 'snmp' : (CONN_PROTOCOLS[proto] ? proto : 'collector')
-              , base = colConnDefault(key)
-              , d0 = Object.assign(base, s.conn || {});
-            if (!String(d0.desc || '').trim())
-                d0.desc = String(s.collects || '').trim();
-            /* расписание строки → в модалку (M12.25: расписание правится только в модалке) */
-            if (s.schedule && s.schedule.type)
-                d0.schedule = Object.assign({}, s.schedule);
-            if (proto === 'snmpv3')
-                d0.snmpVer = 'v3';
-            S.connModal = {
-                mode: 'edit',
-                sourceIndex: idx,
-                sourceLabel: s.label,
-                data: d0
-            };
-            layers();
-            break
-        }
     case 'conn-field':
-        {
-            /* выбор сегмента/чекбокса в модалке подключения: data-id — поле (protocol /
-               authType / authProto / privProto / useSSL / schedType), data-val — значение */
-            const m = S.connModal;
-            if (!m)
-                break;
-            const f = id || ''
-              , d = m.data || (m.data = {});
-            if (f === 'protocol') {
-                const nd = colConnDefault(v);
-                m.data = Object.assign(nd, d.schedule ? {
-                    schedule: d.schedule
-                } : {})
-            } else if (f === 'hostSel') {
-                /* выбор хоста из IP устройства (M12.25): '__other__' → своё значение */
-                if (v === '__other__')
-                    d.hostSel = '__other__';
-                else {
-                    d.hostSel = '';
-                    d.host = String(v || '')
-                }
-            } else if (f === 'schedType') {
-                d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
-                    type: v || 'none'
-                })
-            } else if (f === 'useSSL')
-                d.useSSL = !d.useSSL;
-            else if (v != null)
-                d[f] = v;
-            layers();
-            break
-        }
     case 'conn-cancel':
-        S.connModal = null;
-        layers();
-        break;
     case 'conn-save':
-        {
-            /* сохранение подключения: mode 'add' — новый источник в сессии (S.collectSources),
-               mode 'edit' — обновление источника; валидация: host обязателен (кроме collector) */
-            const a = A(S.pid)
-              , m = S.connModal;
-            if (!a || !m)
-                break;
-            const d = m.data || {}
-              , proto = CONN_PROTOCOLS[d.protocol] ? d.protocol : 'ssh'
-              , pd = CONN_PROTOCOLS[proto]
-              , nm = pd.label
-              , host = String(d.host || '').trim();
-            if (proto !== 'collector' && !host) {
-                toast('Укажите хост', 'Поле «Хост» обязательно для протокола ' + nm, 'w');
-                break
-            }
-            /* введённый вручную хост попадает в список IP устройства (a.ips / a.ip) —
-               чтобы был доступен в выпадающем списке других источников (M12.25) */
-            if (host && colIps(a).indexOf(host) < 0) {
-                const ips = (Array.isArray(a.ips) ? a.ips.slice() : []);
-                ips.push({
-                    v: host,
-                    s: 'manual'
-                });
-                DeviceRepo.update(a.id, {
-                    ips: ips,
-                    ip: String(a.ip || '').trim() ? a.ip : host
-                });
-                save()
-            }
-            const sched = d.schedule && d.schedule.type && d.schedule.type !== 'none' ? Object.assign({}, d.schedule) : colSchedDef()
-              , list = colSources(a, cardCtx(a)).slice()
-              , desc = String(d.desc || '').trim() || COL_COLLECTS[proto] || '—';
-            if (m.mode === 'add') {
-                list.push({
-                    id: uid('src'),
-                    src: proto,
-                    label: nm,
-                    collects: desc,
-                    lastInv: '',
-                    status: 'ok',
-                    schedule: sched,
-                    conn: Object.assign({}, d, {
-                        protocol: proto,
-                        schedule: sched
-                    }),
-                    count: 0
-                });
-                S.connModal = null;
-                S.protoPicker = null;
-                S.collectSources = list;
-                layers();
-                main();
-                toast('Источник добавлен', nm + (host ? ' · ' + host : ''), 's');
-                break
-            }
-            const old = list[m.sourceIndex];
-            if (!old)
-                break;
-            list.splice(m.sourceIndex, 1, Object.assign({}, old, {
-                collects: desc,
-                schedule: sched,
-                conn: Object.assign({}, d, {
-                    protocol: proto,
-                    schedule: sched
-                })
-            }));
-            S.collectSources = list;
-            S.connModal = null;
-            layers();
-            main();
-            toast('Подключение сохранено', old.label, 's');
-            break
-        }
     case 'collect-del':
-        {
-            const a = A(S.pid);
-            if (!a)
-                break;
-            const list = colSources(a, cardCtx(a))
-              , s = list.find(x => x.id === id);
-            if (!s)
-                break;
-            const pos = list.indexOf(s);
-            S.collectSources = list.filter(x => x.id !== id);
-            if (S.editingSchedule) {
-                const es = S.editingSchedule;
-                if (+es.sourceIndex === pos)
-                    S.editingSchedule = null;
-                else if (+es.sourceIndex > pos)
-                    S.editingSchedule = {
-                        sourceIndex: +es.sourceIndex - 1
-                    }
-            }
-            if ((S.selectedSources || {})[id]) {
-                const m = Object.assign({}, S.selectedSources);
-                delete m[id];
-                S.selectedSources = m
-            }
-            main();
-            toast('Источник удалён', s.label, 's');
-            break
-        }
     case 'collect-src':
-        {
-            /* чекбокс строки таблицы (data-src-id → id): S.selectedSources */
-            const on = !(v === '0' || v === 'false')
-              , m = Object.assign({}, S.selectedSources || {});
-            if (on)
-                m[id] = true;
-            else
-                delete m[id];
-            S.selectedSources = m;
-            main();
-            break
-        }
     case 'collect-src-all':
-        {
-            /* чекбокс «Выбрать все» в заголовке таблицы источников */
-            const a = A(S.pid)
-              , list = a ? colSources(a, cardCtx(a)) : []
-              , cur = S.selectedSources || {}
-              , on = !list.length || list.some(s => !cur[s.id])
-              , m = {};
-            if (on)
-                list.forEach(s => {
-                    m[s.id] = true
-                }
-                );
-            S.selectedSources = m;
-            main();
-            break
-        }
     case 'sched-edit':
-        /* клик по ячейке расписания: inline-редактор S.editingSchedule = {sourceIndex} */
-        S.editingSchedule = {
-            sourceIndex: parseInt(id, 10) || 0
-        };
-        main();
-        break;
     case 'sched-cancel':
-        S.editingSchedule = null;
-        main();
-        break;
     case 'sched-save':
-        {
-            /* сохранение расписания строки: select типа (data-sched-type) + значение
-               (data-sched-val) + день недели (data-sched-day) из DOM */
-            const a = A(S.pid)
-              , idx = parseInt(id, 10) || 0
-              , list = a ? colSources(a, cardCtx(a)).slice() : []
-              , s = list[idx];
-            if (!s)
-                break;
-            const ty = document.querySelector('[data-sched-type="' + idx + '"]')
-              , vl = document.querySelector('[data-sched-val="' + idx + '"]')
-              , dy = document.querySelector('[data-sched-day="' + idx + '"]')
-              , type = ty ? ty.value : 'none';
-            let sched = {
-                type: type,
-                value: vl ? vl.value : '',
-                day: dy ? dy.value : '0'
-            };
-            if (type === 'none')
-                sched = {
-                    type: 'none'
-                };
-            if ((type === 'every' || type === 'daily' || type === 'weekly') && !String(sched.value || '').trim())
-                sched.value = type === 'every' ? '15' : '02:00';
-            list[idx] = Object.assign({}, s, {
-                schedule: sched
-            });
-            S.collectSources = list;
-            S.editingSchedule = null;
-            main();
-            toast('Расписание сохранено', s.label + ': ' + (colSchedText(sched) || 'не задано'), 's');
-            break
-        }
     case 'collect-run':
-        {
-            /* M12.14b: запуск сбора по источникам вкладки «Сбор данных» — задание с выбранным
-               транспортом (SRC); без prompt/confirm; ручной ввод не собирается.
-               M12.25: id задан (кнопка строки) → этот источник; id не задан → отмеченные
-               чекбоксами источники (S.selectedSources) */
-            const a = A(S.pid)
-              , src = id || '';
-            if (!a)
-                break;
-            if (!src) {
-                const sel = S.selectedSources || {}
-                  , list = colSources(a, cardCtx(a)).filter(s => sel[s.id] && (s.src || s.id) !== 'manual');
-                if (!list.length) {
-                    toast('Нет активных источников', 'Отметьте источники для запуска', 'w');
-                    break
-                }
-                list.forEach(s => startJob(a.id, s.src || s.id));
-                main();
-                toast('Сбор запущен', list.map(s => s.label).join(', ') + ' · ' + a.host, 's');
-                break
-            }
-            const x = SRC[src];
-            if (!x || src === 'manual')
-                break;
-            startJob(a.id, src);
-            toast('Сбор запущен', x.l + ' · ' + a.host, 's');
-            break
-        }
+        if (window.CollectTab && CollectTab.handlers[act])
+            CollectTab.handlers[act](id, v, act);
+        break;
     case 'sim-sw':
         S.sim[id] = !S.sim[id];
         main();
@@ -1972,20 +1678,11 @@ document.addEventListener('click', e => {
 );
 document.addEventListener('input', e => {
     const el = e.target;
-    /* M12.25: поля модалки подключения вкладки «Сбор данных» (data-conn-field) →
-       S.connModal.data; schedVal пишется в data.schedule.value */
+    /* M12.25/M12.27: поля модалки подключения вкладки «Сбор данных» (data-conn-field) →
+       S.connModal.data (обработчик CollectTab.handlers['conn-input']) */
     if (el.dataset.connField) {
-        const m = S.connModal;
-        if (m) {
-            const d = m.data || (m.data = {})
-              , f = el.dataset.connField;
-            if (f === 'schedVal') {
-                d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
-                    value: el.value
-                })
-            } else if (f !== 'useSSL' && f !== 'protocol' && f !== 'authType' && f !== 'authProto' && f !== 'privProto' && f !== 'schedType')
-                d[f] = el.value
-        }
+        if (window.CollectTab && CollectTab.handlers['conn-input'])
+            CollectTab.handlers['conn-input'](el.dataset.connField, el.value, 'conn-input');
         return
     }
     /* M12.1: значения полей формы устройства собираются по data-f в черновик
@@ -2049,32 +1746,11 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
     const el = e.target
       , id = el.id;
-    /* M12.25: селекты модалки подключения вкладки «Сбор данных» (data-conn-field) —
-       schedType пишется в S.connModal.data.schedule.type с перерисовкой слоя */
-    if (el.dataset.connField === 'schedType') {
-        const m = S.connModal;
-        if (m) {
-            const d = m.data || (m.data = {});
-            d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
-                type: el.value
-            });
-            layers()
-        }
-        return
-    }
-    /* M12.25: выбор хоста в модалке подключения — select IP устройства / «Другой адрес…» */
-    if (el.dataset.connField === 'hostSel') {
-        const m = S.connModal;
-        if (m) {
-            const d = m.data || (m.data = {});
-            if (el.value === '__other__')
-                d.hostSel = '__other__';
-            else {
-                d.hostSel = '';
-                d.host = el.value
-            }
-            layers()
-        }
+    /* M12.25/M12.27: селекты модалки подключения вкладки «Сбор данных» (data-conn-field) —
+       schedType и hostSel: CollectTab.handlers['conn-change'] (перерисовка слоя) */
+    if (el.dataset.connField === 'schedType' || el.dataset.connField === 'hostSel') {
+        if (window.CollectTab && CollectTab.handlers['conn-change'])
+            CollectTab.handlers['conn-change'](el.dataset.connField, el.value, 'conn-change');
         return
     }
     if (el.dataset.f) {
