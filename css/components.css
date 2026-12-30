@@ -770,7 +770,7 @@ input[type=checkbox]:checked::after {
                 width: 200px;
                 flex: none;
                 padding: 9px 12px;
-                background: var(--input);
+                background: transparent;
                 font-size: 11px;
                 color: var(--label);
                 font-weight: 700
@@ -1209,6 +1209,10 @@ table.tbl thead th .th {
                 border-radius: var(--r-btn);
                 background: var(--input);
                 transition: border-color var(--dur) ease-out
+            }
+
+.fc.plain {
+                background: transparent
             }
 
 .fc.full {

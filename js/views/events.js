@@ -47,12 +47,21 @@ function fmMvAdd(k) {
     if (!v || !k)
         return;
     const arr = fmMvArr(v, k);
-    /* M12.16: строка списка ОС — составное значение {platform, version} */
+    /* M12.16: строка списка ОС — составное значение {platform, version};
+       M12.24: строка процессора/диска — плоская {v, ramGb|sizeGb, s} */
     arr.push(mvKind(k) === 'os' ? {
         v: {
             platform: '',
             version: ''
         },
+        s: 'manual'
+    } : mvKind(k) === 'cpu' ? {
+        v: '',
+        ramGb: '',
+        s: 'manual'
+    } : mvKind(k) === 'disk' ? {
+        v: '',
+        sizeGb: '',
         s: 'manual'
     } : {
         v: '',
@@ -100,6 +109,15 @@ function fmMvCommit(el) {
     if (mvLock(k, cur)) {
         mvRoToast(k, cur);
         el.value = part ? String((cur.v || {})[part] == null ? '' : (cur.v || {})[part]) : cur.v || '';
+        return
+    }
+    /* M12.24: строка процессора/диска — плоская {v, ramGb|sizeGb, s}; part пишется в cur */
+    if ((k === 'cpus' || k === 'hdds') && part) {
+        cur[part] = val;
+        cur.s = cur.s || 'manual';
+        arr[i] = cur;
+        mvSync(v, k);
+        main();
         return
     }
     if (part) {
@@ -724,7 +742,21 @@ document.addEventListener('click', e => {
               , fqdns = ml('fqdns')
               , domains = ml('domains')
               , oses = mlOs('oses')
-              , osv = oses.length ? oses[0].v : null;
+              , osv = oses.length ? oses[0].v : null
+              /* M12.24: техпараметры — строка {v, ramGb|sizeGb, s}; скаляры — суммы */
+              , mlTech = (k, sizeKey) => (Array.isArray(v[k]) ? v[k] : []).map(x => {
+                    const o = x && typeof x === 'object' ? x : { v: x };
+                    return {
+                        v: String(o.v == null ? '' : o.v).trim(),
+                        [sizeKey]: String(o[sizeKey] == null ? '' : o[sizeKey]).trim(),
+                        s: SRC[o.s] ? o.s : 'manual'
+                    }
+                }
+                ).filter(x => x.v || x[sizeKey])
+              , cpus = mlTech('cpus', 'ramGb')
+              , hdds = mlTech('hdds', 'sizeGb')
+              , ramGbSum = cpus.reduce((s, x) => s + (Number(x.ramGb) || 0), 0)
+              , diskGbSum = hdds.reduce((s, x) => s + (Number(x.sizeGb) || 0), 0);
             const ip = ips.length ? ips[0].v : String(v.ip == null ? '' : v.ip).trim()
               , fqdn = fqdns.length ? fqdns[0].v : (String(v.fqdn || '').trim() || host);
             if (!host) {
@@ -754,10 +786,10 @@ document.addEventListener('click', e => {
                 os: (osv && osv.platform) || v.os || 'linux',
                 osn: (osv && osv.version) || v.osn || '—',
                 hostnames: ml('hostnames'),
-                cpus: ml('cpus'),
-                ramGb: v.ramGb || '',
-                hdds: ml('hdds'),
-                diskGb: v.diskGb || '',
+                cpus: cpus,
+                ramGb: ramGbSum || '',
+                hdds: hdds,
+                diskGb: diskGbSum || '',
                 sub: sub,
                 dev: dev,
                 crit: v.crit || 'medium',

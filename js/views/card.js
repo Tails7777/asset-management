@@ -60,7 +60,7 @@ function fcell(a, o) {
       , unlock = o.ro && !o.roSys && !!o.k && !!o.roWhy
       , tip = o.ro ? (o.roSys ? o.roWhy || o.tip : (o.roWhy || o.tip) + ' · Изменить вручную') : o.tip
       , val = o.v === '' || o.v == null ? '<span class="nonev">не задано</span>' : o.v;
-    return '<div class="fc' + (o.full ? ' full' : '') + (editing ? ' ed' : '') + (can && !editing ? ' clk' : '') + '">'
+    return '<div class="fc' + (o.full ? ' full' : '') + (o.plain ? ' plain' : '') + (editing ? ' ed' : '') + (can && !editing ? ' clk' : '') + '">'
         + '<div class="fc-h"><span class="fk"' + (tip ? ' data-tip="' + H(tip) + '"' : '') + '>' + H(o.l) + '</span>'
         + (unlock ? B({
             act: 'ro-m',
@@ -126,7 +126,7 @@ function mvt(a, k, o) {
 }
 /* Переключатель в просмотре (M12.18): только чтение — чип «Да» или «Нет», без
    кнопки-переключателя (data-act="ed-bool" остался у карточки-конструктора) */
-const boolRO = (a, f) => '<div class="fc"><div class="fc-h"><span class="fk"' + (f.tip ? ' data-tip="' + H(f.tip) + '"' : '') + '>' + H(f.l) + '</span></div>'
+const boolRO = (a, f) => '<div class="fc plain"><div class="fc-h"><span class="fk"' + (f.tip ? ' data-tip="' + H(f.tip) + '"' : '') + '>' + H(f.l) + '</span></div>'
     + '<div class="fv">' + (a[f.k] ? chip(CH.ok, 'Да', 'check') : '<span class="dim">Нет</span>') + '</div></div>';
 /* Мультизначное поле в просмотре (M12.18): только чтение — чипсы «Группы»/«Теги» и строки
    «значение + чип источника»; ввод, селект источника, «Удалить» и «Добавить» — только
@@ -136,14 +136,15 @@ function mvRO(a, f) {
       , kind = f.kind || mvKind(f.k)
       , lab = x => kind === 'group' ? GRP(x) ? GRP(x).n : x : x && x.v != null ? x.v : x || ''
       , none = '<span class="dim">не задано</span>'
+      , sub = x => kind === 'cpu' ? (x && x.ramGb != null && x.ramGb !== '' ? ' <span class="dim">· RAM ' + H(x.ramGb) + ' ГБ</span>' : '') : kind === 'disk' ? (x && x.sizeGb != null && x.sizeGb !== '' ? ' <span class="dim">· ' + H(x.sizeGb) + ' ГБ</span>' : '') : ''
       , body = (kind === 'group' || kind === 'tag')
         ? '<div class="mvc">' + (arr.length ? arr.map(x => '<span class="tag"><b>' + H(lab(x)) + '</b></span>').join('') : none) + '</div>'
         : '<div class="mvl">' + (arr.length ? arr.map(x => {
             const sc = SRC[x && x.s] || SRC.manual
               , t = kind === 'os' ? osLabel(x && x.v) : lab(x);
-            return '<div class="mv-c"><span class="mono">' + H(t || '—') + '</span>' + chip(sc.c, sc.l) + '</div>'
+            return '<div class="mv-c"><span class="mono">' + H(t || '—') + '</span>' + sub(x) + chip(sc.c, sc.l) + '</div>'
         }).join('') : none) + '</div>';
-    return '<div class="fc"><div class="fc-h"><span class="fk"' + (f.tip ? ' data-tip="' + H(f.tip) + '"' : '') + '>' + H(f.l) + '</span></div>' + body + '</div>'
+    return '<div class="fc plain"><div class="fc-h"><span class="fk"' + (f.tip ? ' data-tip="' + H(f.tip) + '"' : '') + '>' + H(f.l) + '</span></div>' + body + '</div>'
 }
 /* Ячейка мультизначного поля */
 const mvCell = (a, k, o) => '<div class="fc"><div class="fc-h"><span class="fk"' + (o.tip ? ' data-tip="' + H(o.tip) + '"' : '') + '>' + H(o.l) + '</span></div>' + mvt(a, k, o) + '</div>';
@@ -467,7 +468,12 @@ function edKcd(v) {
 }
 /* ===== Мультизначные поля: ips / macs / dns / tags / groups ===== */
 const mvArr = (a, k) => a[k] = Array.isArray(a[k]) ? a[k] : [];
-const mvKind = k => k === 'tags' ? 'tag' : k === 'groups' ? 'group' : k === 'oses' ? 'os' : 'val';
+const mvKind = k => {
+    const f = dField(k);
+    if (f && f.kind)
+        return f.kind;
+    return k === 'tags' ? 'tag' : k === 'groups' ? 'group' : k === 'oses' ? 'os' : 'val'
+};
 /* M11.1: значение мультизначного поля из внешнего источника — только просмотр
    (без удаления и смены источника; правка — после ручного ввода) */
 const mvLock = (k, x) => mvKind(k) !== 'tag' && mvKind(k) !== 'group' && !!x && typeof x === 'object' && !!x.s && x.s !== 'manual';
@@ -501,6 +507,15 @@ function mvSync(a, k) {
         const o = x && typeof x === 'object' ? x : {};
         a.os = String(o.platform == null ? '' : o.platform);
         a.osn = String(o.version == null ? '' : o.version);
+        return
+    }
+    /* M12.24: суммы технических параметров — производные скаляры */
+    if (k === 'cpus') {
+        a.ramGb = arr.reduce((s, y) => s + (Number(y && y.ramGb) || 0), 0) || '';
+        return
+    }
+    if (k === 'hdds') {
+        a.diskGb = arr.reduce((s, y) => s + (Number(y && y.sizeGb) || 0), 0) || '';
         return
     }
     const v = x == null ? '' : String(x);

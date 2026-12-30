@@ -1980,9 +1980,10 @@ T('M12.17: «Технические параметры» — только жел
             tab: 'ov'
         })
       , b = he.indexOf('data-id="tech"');
-    return g.f.join(',') === 'cpus,ramGb,hdds,diskGb' && b > -1 && has(he, 'data-f="cpus"')
+    return g.f.join(',') === 'ramGb,diskGb,cpus,hdds' && b > -1 && has(he, 'data-fm="cpus"')
+        && has(he, 'data-fm="hdds"') && has(he, 'data-act="fm-mv-add" data-id="cpus"')
         && !has(he, 'data-f="connp"') && !has(he, 'data-f="connport"') && !has(he, 'data-f="account"')
-        && !has(he, 'data-f="src"') ? true : JSON.stringify({
+        && !has(he, 'data-f="src"') && !has(he, 'data-f="ramGb"') && !has(he, 'data-f="diskGb"') ? true : JSON.stringify({
             b: b,
             f: g.f
         })

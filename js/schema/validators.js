@@ -189,6 +189,21 @@ function dNorm(a) {
         a.os = a.oses[0].v.platform || a.os;
         a.osn = a.oses[0].v.version || a.osn
     }
+    /* Технические параметры (M12.24): процессоры [{v, ramGb, s}] и диски [{v, sizeGb, s}] —
+       составные значения; скаляры ramGb / diskGb — производные (сумма размеров). */
+    const tmv = (arr, sizeKey) => (Array.isArray(arr) ? arr : []).map(x => {
+        const o = x && typeof x === 'object' ? x : { v: x };
+        const sz = o[sizeKey];
+        return {
+            v: o.v != null ? o.v : '',
+            [sizeKey]: sz != null && sz !== '' ? sz : '',
+            s: o.s && SRC[o.s] ? o.s : 'manual'
+        }
+    });
+    a.cpus = tmv(a.cpus, 'ramGb');
+    a.hdds = tmv(a.hdds, 'sizeGb');
+    a.ramGb = a.cpus.reduce((s, x) => s + (Number(x.ramGb) || 0), 0) || '';
+    a.diskGb = a.hdds.reduce((s, x) => s + (Number(x.sizeGb) || 0), 0) || '';
     return a
 }
 /* Прежнее имя нормализации (используется в state.js и events.js) */

@@ -129,7 +129,8 @@ function dViewCell(a, f) {
         full: f.full,
         ro: true,
         roSys: true,
-        roWhy: why
+        roWhy: why,
+        plain: true
     })
 }
 /* Форма вкладки карточки: разделы схемы с ячейками полей */
@@ -235,7 +236,7 @@ function dModalList(f, v) {
                 + '</div>'
         }
         ).join('')
-        + '<button type="button" class="mv-add" data-act="fm-mv-add" data-id="' + f.k + '">' + ic('plus', 12) + '<span>Добавить</span></button></div></div>'
+        + '<button type="button" class="mv-add" data-act="fm-mv-add" data-id="' + f.k + '" data-tip="Добавить" aria-label="Добавить">' + ic('plus', 12) + '</button></div></div>'
 }
 /* Список ОС в форме (M12.16): строка — селект платформы (справочник OS_LIST) + поле
    версии + источник; значение строки — объект {platform, version} (data-fmf — какая
@@ -261,7 +262,33 @@ function dModalOsList(f, v) {
                 + '</div>'
         }
         ).join('')
-        + '<button type="button" class="mv-add" data-act="fm-mv-add" data-id="' + f.k + '">' + ic('plus', 12) + '<span>Добавить</span></button></div></div>'
+        + '<button type="button" class="mv-add" data-act="fm-mv-add" data-id="' + f.k + '" data-tip="Добавить" aria-label="Добавить">' + ic('plus', 12) + '</button></div></div>'
+}
+/* Список технических параметров (M12.24: процессоры / диски) — составное значение строки:
+   модель (v) + размер (ramGb для cpu, sizeGb для disk) + источник; сумма размеров — производное
+   поле (ramGb / diskGb, sys). Правка в черновик (fm-mv-add / fm-mv-del / change по data-fm/data-fmb),
+   запись — кнопкой формы (asset-save) */
+function dModalTechList(f, v) {
+    const arr = fmList(v, f.k)
+      , cpu = f.kind === 'cpu'
+      , sizeKey = cpu ? 'ramGb' : 'sizeGb'
+      , sizePh = cpu ? 'RAM, ГБ' : 'Объём, ГБ';
+    return '<div class="mg-full"><label class="fl">' + H(f.l) + '</label><div class="mvl">'
+        + arr.map((x, j) => {
+            const lock = mvLock(f.k, x)
+              , sc = SRC[x && x.s] || SRC.manual
+              , val = x && x.v != null ? x.v : ''
+              , sz = x && x[sizeKey] != null ? x[sizeKey] : '';
+            if (lock)
+                return '<div class="mv-c"><span class="mono">' + H(val || '—') + '</span>' + (sz !== '' ? ' <span class="dim">· ' + H(sz) + ' ГБ</span>' : '') + chip(sc.c, sc.l, 'lock') + '</div>';
+            return '<div class="mv-c">'
+                + '<input class="inp" data-fm="' + f.k + '" data-fi="' + j + '" data-fmf="v" value="' + H(val) + '" placeholder="' + H(f.ph || f.l) + '" aria-label="' + H(f.l) + ': модель" autocomplete="off">'
+                + '<input class="inp" data-fm="' + f.k + '" data-fi="' + j + '" data-fmf="' + sizeKey + '" value="' + H(sz) + '" placeholder="' + sizePh + '" aria-label="' + H(f.l) + ': ' + sizePh + '" autocomplete="off">'
+                + '<select class="inp mv-src" data-fms="' + f.k + '" data-fi="' + j + '" aria-label="Источник значения">' + Object.keys(SRC).map(y => opt(y, SRC[y].l, x && x.s ? x.s : 'manual')).join('') + '</select>'
+                + '<button type="button" class="ib gh xs" data-act="fm-mv-del" data-id="' + f.k + ':' + j + '" data-tip="Удалить значение" aria-label="Удалить значение">' + ic('x', 13) + '</button>'
+                + '</div>'
+        }).join('')
+        + '<button type="button" class="mv-add" data-act="fm-mv-add" data-id="' + f.k + '" data-tip="Добавить" aria-label="Добавить">' + ic('plus', 12) + '</button></div></div>'
 }
 /* Теги в форме (M12.13): мультиселект-список значений (js/views/ui.js: msel) —
    значениями списка служат текущие теги черновика (снятая галочка удаляет тег,
@@ -401,6 +428,8 @@ function dModalCell(f, v, edit) {
         return dModalList(f, v);
     if (f.comp === 'mv' && f.kind === 'os')
         return dModalOsList(f, v);
+    if (f.comp === 'mv' && (f.kind === 'cpu' || f.kind === 'disk'))
+        return dModalTechList(f, v);
     if (f.comp === 'switch')
         return dModalSwitch(f, v);
     if (f.comp === 'mv')

@@ -187,12 +187,14 @@ const DEVICE_FORM = [{
     i: 'net',
     f: ['seen', 'host', 'hostnames', 'fqdns', 'domains', 'ips', 'macs', 'dns']
 }, {
-    /* M12.16: технические параметры узла — центр колонки обзора, под «Системными настройками» */
+    /* M12.16: технические параметры узла — центр колонки обзора, под «Системными настройками».
+       M12.24 (тех): процессоры и диски — составные значения (модель + размер), суммы — производные
+       поля ramGb / diskGb (sys, read-only); порядок: RAM слева, диски справа, ниже процессоры, ниже диски */
     tab: 'ov',
     k: 'tech',
     l: 'Технические параметры',
     i: 'cpu',
-    f: ['cpus', 'ramGb', 'hdds', 'diskGb']
+    f: ['ramGb', 'diskGb', 'cpus', 'hdds']
 }, {
     /* M12.19: профиль сбора и «Параметры подключения» — вкладка «Сбор данных» формы
        (tab: 'collect'): в «Общей информации» секция «Сбор данных» выводит только список
@@ -605,11 +607,12 @@ const DEVICE_FIELDS = [
         sec: 'collect',
         tab: 'ov',
         comp: 'mv',
-        kind: 'val',
+        kind: 'cpu',
         auto: true,
         view: 'mv',
+        full: true,
         ph: 'Intel Xeon Silver 4314',
-        tip: 'Модели процессоров узла: строка — значение и источник',
+        tip: 'Процессоры узла: модель и объём её оперативной памяти (ГБ); сумма — поле «Оперативная память»',
         api: 'cpus'
     }, {
         k: 'ramGb',
@@ -618,12 +621,13 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'num',
         view: 'mono',
-        form: 'ramGb',
         auto: true,
         mono: true,
+        sys: true,
+        ro: true,
         min: 1,
         max: 1024,
-        tip: 'Объём оперативной памяти узла в гигабайтах',
+        tip: 'Суммарный объём оперативной памяти (сумма по процессорам)',
         api: 'ramGb'
     }, {
         k: 'hdds',
@@ -631,11 +635,12 @@ const DEVICE_FIELDS = [
         sec: 'collect',
         tab: 'ov',
         comp: 'mv',
-        kind: 'val',
+        kind: 'disk',
         auto: true,
         view: 'mv',
+        full: true,
         ph: 'Samsung PM9A3 1.92 ТБ',
-        tip: 'Накопители узла: строка — значение и источник',
+        tip: 'Накопители узла: модель и объём (ГБ); сумма — поле «Объём дисков»',
         api: 'storageDevices'
     }, {
         k: 'diskGb',
@@ -644,12 +649,13 @@ const DEVICE_FIELDS = [
         tab: 'ov',
         comp: 'num',
         view: 'mono',
-        form: 'diskGb',
         auto: true,
         mono: true,
+        sys: true,
+        ro: true,
         min: 1,
         max: 65535,
-        tip: 'Суммарный объём накопителей узла в гигабайтах',
+        tip: 'Суммарный объём накопителей (сумма по дискам)',
         api: 'diskGb'
     },
 
