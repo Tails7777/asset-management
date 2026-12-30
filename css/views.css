@@ -718,10 +718,18 @@ input[type=range]::-moz-range-thumb {
                 color: var(--label)
             }
 
+/* Inline-редактор расписания: показывается отдельной строкой под таблицей
+   (tr.sched-row > td colspan) — поля широкие, время/тип читаются */
+.sched-row > td {
+                background: var(--surface);
+                padding: 8px 10px
+            }
+
 .sched-edit {
                 display: flex;
                 align-items: center;
-                gap: 4px;
+                flex-wrap: wrap;
+                gap: 8px;
                 min-width: 0
             }
 
@@ -731,13 +739,19 @@ input[type=range]::-moz-range-thumb {
             }
 
 .sched-edit .sched-type {
-                flex: 0 0 96px
+                flex: 0 0 210px;
+                width: 210px
             }
 
 .sched-edit .sched-val,
 .sched-edit .sched-day {
-                flex: 1 1 72px;
+                flex: 1 1 160px;
+                min-width: 150px;
                 width: auto
+            }
+
+.sched-edit .sched-day {
+                flex: 0 0 190px
             }
 
 /* Модалка настройки подключения / выбора протокола (M12.25, прототип modal-*) */
@@ -795,10 +809,57 @@ input[type=range]::-moz-range-thumb {
                 border-top: 1px solid var(--line)
             }
 
+/* Кнопки подвала модалок вкладки «Сбор данных» (M12.25): «Сохранить» — синяя заливка
+   (.btn.pri), «Отмена» — только синий контур (.btn.out). Базового .btn в DS нет —
+   класс живёт только внутри .modal-footer (токены DS) */
 .modal-footer .btn {
                 display: inline-flex;
                 align-items: center;
-                gap: 6px
+                gap: 6px;
+                height: 28px;
+                padding: 0 12px;
+                font-size: 12px;
+                font-family: inherit;
+                color: var(--txt);
+                background: var(--surface2);
+                border: 1px solid var(--line2);
+                border-radius: var(--r-btn);
+                cursor: pointer;
+                white-space: nowrap;
+                transition: background var(--dur) ease-out,border-color var(--dur) ease-out,color var(--dur) ease-out
+            }
+
+.modal-footer .btn:hover {
+                background: var(--surface);
+                border-color: var(--line2)
+            }
+
+.modal-footer .btn.sm {
+                height: 26px;
+                padding: 0 10px;
+                font-size: 11px
+            }
+
+.modal-footer .btn.pri {
+                background: var(--btn);
+                border-color: transparent;
+                color: #fff
+            }
+
+.modal-footer .btn.pri:hover {
+                background: var(--btn-hi);
+                color: #fff
+            }
+
+.modal-footer .btn.out {
+                background: transparent;
+                border-color: var(--indigo);
+                color: var(--link-hi)
+            }
+
+.modal-footer .btn.out:hover {
+                background: var(--btn-soft);
+                color: var(--indigo-hi)
             }
 
 .conn-grid {
@@ -848,6 +909,21 @@ input[type=range]::-moz-range-thumb {
 
 .conn-fix {
                 cursor: default
+            }
+
+/* Хост: select из IP устройства + поле «Другой адрес…» (M12.25) */
+.conn-host,
+.conn-host-in {
+                width: 100%
+            }
+
+.conn-host-in {
+                margin-top: 6px
+            }
+
+/* Поле во всю ширину сетки модалки (описание источника) */
+.conn-grid .field.conn-full {
+                grid-column: 1/-1
             }
 
 .conn-hint {

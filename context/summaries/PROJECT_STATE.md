@@ -506,6 +506,13 @@
     - `js/views/events.js`: `collect-edit` — старая запись `snmpv3` открывается как `snmp` + `snmpVer: 'v3'`; `conn-field` уже обрабатывает `snmpVer` общей веткой (`d[f] = v` + `layers()`);
     - `tools/smoke.js`: тесты вкладки collect (без «Ручной ввод»), ovKpi (без «Ручной ввод»), модалка (datalist `colHostList` + значение IP), `CONN_PROTOCOLS` (10, SNMP объединён), CRUD (через `snmp`); +1 тест «SNMP — одна модалка, переключатель версии v2c / v3 меняет поля» — **тестов 121**;
     - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 121 ok, 0 FAIL`, `dom: ok`.
+48. **M12.25 (правка UI/данных) — кнопки модалки, широкое расписание, хост/описание в таблице, несколько источников одного протокола, выбор хоста из IP устройства** (ветка `dev`; hash — `git log -1 --format=%h`):
+    - `css/views.css`: базовый `.modal-footer .btn` (+ `.sm`), `.btn.pri` — синяя заливка, `.btn.out` — только синий контур (`--indigo`, текст `--link-hi`); расписание — отдельная строка `tr.sched-row > td` (фон `--surface`), `.sched-edit` flex-wrap с широкими полями (`sched-type` 210px, `sched-val` min 150px, `sched-day` 190px); `.conn-host` / `.conn-host-in` (select + поле «Другой адрес…»), `.conn-grid .field.conn-full` (во всю ширину);
+    - `js/views/card-tabs.js`: `colConnModal` — «Отмена» `btn sm out`; `colSchedEdit` больше не рендерится в ячейке, а выводится строкой `tr.sched-row` под строкой источника (colspan=8, `colTab`); таблица источников — 8 колонок: ☑ · Источник · **Хост** (mono, `conn.host`) · **Описание** (`conn.desc` || `collects`) · Расписание · Последний запуск · Статус · Действия; пустое состояние colspan=8; `colProtoPicker` / `colTab` — карточки протоколов всегда видны (добавленные с пометкой «добавлено: N»), один протокол можно добавлять несколько раз; `colConnField` — `host` = `<select>` IP устройства (`colIps`) + «Другой адрес…» → текстовое поле `host`, новое поле `desc` («Описание»); `colSourcesDefault` — `conn.host` из `a.conn.host` / `a.ip`, `conn.desc` из `COL_COLLECTS`;
+    - `js/views/events.js`: `conn-field` / `change` — `hostSel` (выбор из списка или `__other__`), `conn-save` — введённый вручную хост дописывается в `a.ips` (`{v, s:'manual'}`) и `a.ip` (если пуст) через `DeviceRepo.update` + `save()`; `desc` пишется в `collects` (и `conn.desc`); `proto-pick` — предзаполнение хоста первым IP устройства и описания из `COL_COLLECTS`; `collect-edit` — `desc` из `collects`;
+    - `js/views/assets.js`: `CNT.collect = colSources(a, c).length` — счётчик вкладки совпадает с «N источн.» тулбара;
+    - `tools/smoke.js`: тесты обновлены (8 колонок/Хост/Описание, 10 карточек, colspan=8, `hostSel`, `desc`, кнопки pri/out), CRUD-тест расширен (новый хост → `a.ips`, два snmp-источника, восстановление `a.ips`) — **тестов 121**;
+    - **Проверки:** `python tools/verify.py` → `js: bad 0`, `smoke: 121 ok, 0 FAIL`, `dom: ok`.
 
 
 
@@ -1022,13 +1029,14 @@ python tools/verify.py
   прототипа «Общая информация» (`renderCollectTab` / `renderProtoPicker` / `renderConnModal` /
   `renderScheduleEditor`): `.collect-block` + `.collect-toolbar` («Добавить источник»
   `collect-add`, «Запустить сбор (N)» `collect-run`, счётчик «N источн.») → таблица `fx`
-  7 колонок «☑ (`collect-src-all` в заголовке, `data-src-id` / `collect-src` в строках) ·
-  Источник · Что собирается · Расписание · Последний запуск · Статус · Действия (edit/del)»
+  8 колонок «☑ (`collect-src-all` в заголовке, `data-src-id` / `collect-src` в строках) ·
+  Источник · Хост · Описание · Расписание · Последний запуск · Статус · Действия (edit/del)»
   (исключение DS 4.10 для таблиц карточки — M13), пусто → строка таблицы «Нет источников»
-  (colspan=7), не `empty()` → `.avail-section` / `.proto-grid` / `.proto-card` (10 протоколов
-  `CONN_PROTOCOLS`, уже добавленные скрыты; клик `proto-pick` → модалка подключения;
-  SNMP — один протокол с переключателем версии v2c / v3; `host` — input с datalist
-  `colHostList` из IP устройства `colIps(a)`, свободный ввод разрешён).
+  (colspan=8), не `empty()` → `.avail-section` / `.proto-grid` / `.proto-card` (10 протоколов
+  `CONN_PROTOCOLS`, карточки всегда видны — протокол можно добавлять несколько раз;
+  клик `proto-pick` → модалка подключения; SNMP — один протокол с переключателем версии
+  v2c / v3; `host` — select IP устройства `colIps(a)` + «Другой адрес…»; введённый хост
+  дописывается в `a.ips`). Inline-расписание — строка `tr.sched-row` под таблицей.
   Inline-расписание: `sched-cell` (`sched-edit`) → `colSchedEdit` (select `SCHED_TYPES` +
   значение по типу + `sched-save` / `sched-cancel`), формат — `colSchedText`
   («каждые 15 мин» / «ежедневно 02:00» / «Понедельник 04:00» / «cron: 0 2 * * *»).

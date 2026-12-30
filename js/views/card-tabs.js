@@ -374,25 +374,29 @@ function cfgTab(c) {
 /* ===== Вкладка «Сбор данных» (M12.14b; M12.25 — по прототипу «Общая информация») =====
    Прототип: renderCollectTab / renderCollectBody / renderProtoPicker / renderConnModal /
    renderScheduleEditor / formatSchedule / bindPage.
-   Блок 1 — таблица источников с чекбоксами: колонки «☑ · Источник · Что собирается ·
+   Блок 1 — таблица источников с чекбоксами: колонки «☑ · Источник · Хост · Описание ·
    Расписание · Последний запуск · Статус · Действия» (tbl, класс fx — таблицы внутри
    карточки исключены из DS 4.10, M13); чекбокс «Выбрать все» в заголовке
    (collect-src-all) и чекбоксы строк (data-src-id, collect-src); пусто → строка
-   «Нет источников» (colspan=7). Тулбар .collect-toolbar: «Добавить источник»
+   «Нет источников» (colspan=8). Тулбар .collect-toolbar: «Добавить источник»
    (collect-add) + «Запустить сбор (N)» (collect-run) + счётчик источников.
-   Блок 2 — карточки доступных протоколов (.proto-grid / .proto-card, data-proto):
-   11 протоколов CONN_PROTOCOLS; уже добавленные (по S.collectSources) не выводятся;
-   клик — модалка настройки подключения (S.connModal).
-   Блок 3 — inline-расписание: клик по ячейке (sched-edit) → select типа (SCHED_TYPES) +
-   значение + сохранение (sched-save) / отмена (sched-cancel); просмотр — formatSchedule
-   («каждые 15 мин» / «ежедневно 02:00» / «Понедельник 04:00» / «cron: 0 2 * * *»).
+   Блок 2 — карточки протоколов (.proto-grid / .proto-card, data-proto):
+   10 протоколов CONN_PROTOCOLS; один протокол можно добавлять несколько раз (разные
+   хосты/роли) — карточки не скрываются; клик — модалка настройки подключения.
+   Блок 3 — inline-расписание: клик по ячейке (sched-edit) → строка tr.sched-row под
+   таблицей (полная ширина: select типа SCHED_TYPES + значение + sched-save/sched-cancel);
+   просмотр — formatSchedule («каждые 15 мин» / «ежедневно 02:00» / «Понедельник 04:00» /
+   «cron: 0 2 * * *»).
+   Хост в модалке подключения — выпадающий список IP устройства (colIps) + «Другой адрес…»
+   (d.hostSel = '__other__'); введённый вручную хост при сохранении дописывается в a.ips.
    Состояние сессии (localStorage не пишется): S.collectSources (null → из модели,
    colSourcesDefault: COL_SRC / colOk / colLast), S.selectedSources, S.editingSchedule,
    S.connModal, S.protoPicker. Модалка подключения — colConnModal / colProtoPicker
    (вставляется в #lay через colModalHTML, см. js/views/events.js → layers()).
    События: collect-add / collect-edit / collect-del / collect-run / collect-src /
    collect-src-all / sched-edit / sched-save / sched-cancel / conn-save / conn-cancel /
-   conn-field / proto-pick / proto-cancel (js/views/events.js). Счётчика у вкладки нет. */
+   conn-field / proto-pick / proto-cancel (js/views/events.js). Счётчик вкладки
+   (CNT.collect) = число строк таблицы источников. */
 /* Что собирается источником по умолчанию (прототип getDefaultCollects) */
 const COL_COLLECTS = {
     ssh: 'ОС, порты, ПО, конфигурация',
@@ -501,10 +505,8 @@ function colSchedEdit(idx, sched) {
         + '<button type="button" class="ib gh sm" data-sched-cancel="1" data-act="sched-cancel" data-tip="Отменить" aria-label="Отменить">' + ic('x', 15) + '</button>'
         + '</div>'
 }
-/* Ячейка «Расписание»: текст (клик → inline-редактор, sched-edit) или редактор */
+/* Ячейка «Расписание»: текст (клик → inline-редактор отдельной строкой под таблицей) */
 function colSchedCell(s, idx) {
-    if (S.editingSchedule && +S.editingSchedule.sourceIndex === idx)
-        return colSchedEdit(idx, s.schedule);
     const t = colSchedText(s.schedule);
     return '<span class="sched-cell" data-act="sched-edit" data-id="' + idx + '" role="button" tabindex="0" data-tip="Настроить расписание" aria-label="Настроить расписание">'
         + (t ? H(t) : '<span class="sched-none">не задано</span>') + '</span>'
@@ -524,6 +526,9 @@ function colSourcesDefault(a, c) {
           , on = colOk(a, k)
           , lt = colLast(a, k)
           , st = on ? 'ok' : k === 'agent' ? 'warn' : 'off';
+        const conn = colConnDefault(CONN_PROTOCOLS[k] ? k : 'collector');
+        conn.host = String((a.conn && a.conn.host) || a.ip || '').trim();
+        conn.desc = COL_COLLECTS[k] || '';
         return {
             id: k,
             src: k,
@@ -532,7 +537,7 @@ function colSourcesDefault(a, c) {
             lastInv: lt ? dt(lt) : '',
             status: st,
             schedule: colSchedDef(),
-            conn: colConnDefault(CONN_PROTOCOLS[k] ? k : 'collector'),
+            conn: conn,
             count: c.sv.filter(s => s.src === k).length,
             auto: true
         }
@@ -540,13 +545,16 @@ function colSourcesDefault(a, c) {
 }
 /* Источники сбора вкладки: сессионный массив S.collectSources, иначе — из модели */
 const colSources = (a, c) => Array.isArray(S.collectSources) ? S.collectSources : colSourcesDefault(a, c);
-/* Строка таблицы: источник (чип) · что собирается · последняя инвентаризация (mono) ·
-   статус (чип) · окно сканирования (mono) · действия (play / edit / del) */
+/* Строка таблицы: ☑ · источник (чип) · хост (mono) · описание · расписание ·
+   последний запуск (mono) · статус (чип) · действия (play / edit / del) */
 function colRow(s, idx) {
     const x = SRC[s.src || s.id] || {
             c: C.dim
         }
       , lt = String(s.lastInv || '').trim()
+      , cn = s.conn || {}
+      , hs = String(cn.host || '').trim()
+      , ds = String(cn.desc || '').trim() || String(s.collects || '').trim()
       , cnt = s.count ? ' <span class="dim">·</span> <span class="mono">' + s.count + '</span> служб' : ''
       , chk = '<input type="checkbox" class="collect-chk" data-src-id="' + H(s.id) + '" data-act="collect-src" data-id="' + H(s.id) + '"' + ((S.selectedSources || {})[s.id] ? ' checked' : '') + ' aria-label="Выбрать источник: ' + H(s.label) + '">'
       , acts = '<div class="att-a">'
@@ -578,7 +586,8 @@ function colRow(s, idx) {
     return '<tr>'
         + '<td class="check-col">' + chk + '</td>'
         + '<td>' + chip(x.c || C.dim, s.label) + '</td>'
-        + '<td>' + H(s.collects || '—') + cnt + '</td>'
+        + '<td class="mono">' + (hs ? H(hs) : '<span class="dim">—</span>') + '</td>'
+        + '<td>' + (ds ? H(ds) : '<span class="dim">—</span>') + cnt + '</td>'
         + '<td>' + colSchedCell(s, idx) + '</td>'
         + '<td class="mono">' + (lt ? H(lt) : '<span class="dim">—</span>') + '</td>'
         + '<td>' + colStChip(s.status) + '</td>'
@@ -587,15 +596,32 @@ function colRow(s, idx) {
 }
 /* Поля формы подключения (прототип renderConnModal): host/port/user/authType/... —
    значения в S.connModal.data через data-conn-field (js/views/events.js → conn-field).
-   'host' — input с datalist IP-адресов устройства (colHostList) и свободным вводом;
+   'host' — select IP-адресов устройства (colIps) + пункт «Другой адрес…» с полем ввода;
+   'desc' — описание источника (во всю ширину сетки);
    'snmpVer' — сегмент версии SNMP (v2c / v3): показываются поля только выбранной версии */
-function colConnField(f, d, protoDef) {
+function colConnField(f, d, protoDef, ips) {
     const i = (k, l, t, ph, list) => '<div class="field"><label>' + H(l) + '</label><input class="inp' + (t === 'number' ? ' mono' : '') + '"' + (t ? ' type="' + t + '"' : '') + (list ? ' list="' + list + '"' : '') + ' data-conn-field="' + k + '" value="' + H(d[k] == null ? '' : d[k]) + '" placeholder="' + H(ph || '') + '" autocomplete="off"></div>'
       , seg = (k, l, list, cur) => '<div class="field"><label>' + H(l) + '</label><div class="seg-row">'
         + list.map(o => '<button type="button" class="seg-btn' + (cur === o.v ? ' on' : '') + '" data-act="conn-field" data-id="' + k + '" data-val="' + H(o.v) + '">' + H(o.l) + '</button>').join('')
         + '</div></div>';
-    if (f === 'host')
-        return i('host', 'Хост', 'text', '10.10.5.20', 'colHostList');
+    if (f === 'host') {
+        /* Хост: select из IP устройства (colIps) + пункт «Другой адрес…» → текстовое поле;
+           состояние выбора — d.hostSel ('__other__' | значение), d.host — итоговое значение */
+        const cur = String(d.host || '').trim()
+          , own = (d.hostSel === '__other__' || (cur && (ips || []).indexOf(cur) < 0)) ? cur : ''
+          , sel = d.hostSel === '__other__' ? '__other__' : (own ? '' : cur);
+        return '<div class="field"><label>Хост</label>'
+            + '<select class="inp conn-host" data-conn-field="hostSel">'
+            + opt('', '— выберите IP устройства —', sel)
+            + (ips || []).map(x => opt(x, x, sel)).join('')
+            + opt('__other__', 'Другой адрес…', sel)
+            + '</select>'
+            + '<input class="inp mono conn-host-in" data-conn-field="host" value="' + H(own) + '" placeholder="10.10.5.20" autocomplete="off"'
+            + (own ? '' : ' hidden') + '>'
+            + '</div>';
+    }
+    if (f === 'desc')
+        return '<div class="field conn-full"><label>Описание</label><input class="inp" data-conn-field="desc" value="' + H(d.desc == null ? '' : d.desc) + '" placeholder="Что собирается: ОС, порты, ПО…" autocomplete="off"></div>';
     if (f === 'snmpVer')
         return seg('snmpVer', 'Версия SNMP', (protoDef.versions || []).map(v => ({
             v: v.id,
@@ -669,9 +695,8 @@ function colConnModal(m, ips) {
       , pd = CONN_PROTOCOLS[proto]
       , ver = pd.versions ? (d.snmpVer || 'v2c') : ''
       , vf = pd.versions ? ((pd.versions.find(v => v.id === ver) || pd.versions[0]).fields || []) : null
-      , flds = pd.fields.filter(f => !vf || f === 'snmpVer' || vf.indexOf(f) > -1)
+      , flds = pd.fields.filter(f => !vf || f === 'snmpVer' || vf.indexOf(f) > -1).concat(['desc'])
       , seg = '<div class="seg-row">' + SRC_LIST.filter(k => CONN_PROTOCOLS[k]).map(k => '<button type="button" class="seg-btn' + (proto === k ? ' on' : '') + '" data-act="conn-field" data-id="protocol" data-val="' + k + '">' + H(CONN_PROTOCOLS[k].label) + '</button>').join('') + '</div>'
-      , dl = '<datalist id="colHostList">' + (ips || []).map(x => '<option value="' + H(x) + '"></option>').join('') + '</datalist>'
       , sched = '<div class="conn-row"><label class="fl">Расписание сбора</label>'
         + '<select class="inp" data-conn-field="schedType" data-act="conn-field" data-id="schedType">'
         + SCHED_TYPES.map(x => opt(x.id, x.label, (d.schedule || {}).type || 'none')).join('') + '</select>'
@@ -683,14 +708,13 @@ function colConnModal(m, ips) {
         + '<div class="modal-body">'
         + '<div class="conn-grid">'
         + '<div class="field"><label>Протокол</label>' + (m.mode === 'add' ? seg : '<span class="seg-btn on conn-fix">' + H(pd.label) + '</span>') + '</div>'
-        + flds.map(f => colConnField(f, d, pd)).join('')
+        + flds.map(f => colConnField(f, d, pd, ips)).join('')
         + '</div>'
         + (m.mode === 'add' ? sched : '')
-        + dl
         + '</div>'
         + '<div class="modal-footer">'
         + '<button type="button" class="btn sm pri" data-act="conn-save">' + ic('save', 15) + ' Сохранить</button>'
-        + '<button type="button" class="btn sm gh" data-act="conn-cancel">Отмена</button>'
+        + '<button type="button" class="btn sm out" data-act="conn-cancel">Отмена</button>'
         + '</div></div></div>'
 }
 /* Внутренности карточки протокола: название · порт · описание */
@@ -700,18 +724,22 @@ const colProtoInner = pid => '<div class="proto-name">' + H(CONN_PROTOCOLS[pid].
 /* Сетка карточек протоколов (fn(pid) → HTML карточки) */
 const colProtoGrid = fn => '<div class="proto-grid">' + SRC_LIST.filter(k => CONN_PROTOCOLS[k]).map(fn).join('') + '</div>';
 /* Модалка выбора протокола (прототип renderProtoPicker): карточки CONN_PROTOCOLS,
-   уже добавленные — недоступны (пометка «добавлен»); выбор — proto-pick */
+   один протокол можно добавлять несколько раз (пометка «добавлено: N»); выбор — proto-pick */
 function colProtoPicker(srcs) {
-    const ids = (srcs || []).map(s => s.src || s.id);
+    const cnt = {};
+    (srcs || []).forEach(s => {
+        const k = s.src || s.id;
+        cnt[k] = (cnt[k] || 0) + 1
+    }
+    );
     return '<div class="modal-overlay" role="dialog" aria-modal="true"><div class="modal conn-modal">'
         + '<div class="modal-hd"><span class="title">Выберите способ сбора данных</span>'
         + '<button type="button" class="ib gh sm" data-act="proto-cancel" data-tip="Закрыть" aria-label="Закрыть">' + ic('x', 15) + '</button></div>'
-        + '<div class="modal-body"><div class="conn-hint">Доступные протоколы подключения. Нажмите на карточку, чтобы настроить подключение.</div>'
-        + colProtoGrid(pid => ids.indexOf(pid) > -1
-            ? '<div class="proto-card off" aria-disabled="true">' + colProtoInner(pid) + '<div class="proto-mark">✓ добавлен</div></div>'
-            : '<div class="proto-card" data-act="proto-pick" data-id="' + pid + '" role="button" tabindex="0">' + colProtoInner(pid) + '</div>')
+        + '<div class="modal-body"><div class="conn-hint">Доступные протоколы подключения. Нажмите на карточку, чтобы добавить источник и настроить подключение. Один протокол можно добавлять несколько раз — для разных хостов и ролей.</div>'
+        + colProtoGrid(pid => '<div class="proto-card" data-act="proto-pick" data-id="' + pid + '" role="button" tabindex="0">'
+            + colProtoInner(pid) + (cnt[pid] ? '<div class="proto-mark">добавлено: ' + cnt[pid] + '</div>' : '') + '</div>')
         + '</div>'
-        + '<div class="modal-footer"><button type="button" class="btn sm gh" data-act="proto-cancel">Отмена</button></div>'
+        + '<div class="modal-footer"><button type="button" class="btn sm out" data-act="proto-cancel">Отмена</button></div>'
         + '</div></div>'
 }
 /* IP-адреса устройства для выбора хоста в модалке подключения (M12.25): a.ips (список
@@ -738,13 +766,17 @@ function colModalHTML(c) {
     return ''
 }
 
-/* Пустое состояние — строка таблицы «Нет источников» (colspan=7), не empty() */
-const colTblEmpty = () => '<div class="tw"><table class="fx"><thead><tr>'
-    + '<th class="check-col" style="width:36px"><input type="checkbox" data-act="collect-src-all" data-id="all" data-tip="Выбрать все" aria-label="Выбрать все"></th>'
-    + '<th style="width:168px"><span class="th">Источник</span></th><th><span class="th">Что собирается</span></th>'
-    + '<th style="width:156px"><span class="th">Расписание</span></th><th style="width:156px"><span class="th">Последний запуск</span></th>'
-    + '<th style="width:136px"><span class="th">Статус</span></th><th style="width:104px"><span class="th"></span></th>'
-    + '</tr></thead><tbody><tr><td colspan="7"><span class="dim">Нет источников</span></td></tr></tbody></table></div>';
+/* Пустое состояние — строка таблицы «Нет источников» (colspan=8), не empty() */
+const colTblHead = allSel => '<th class="check-col" style="width:36px"><input type="checkbox" data-act="collect-src-all" data-id="all"' + (allSel ? ' checked' : '') + ' data-tip="Выбрать все" aria-label="Выбрать все"></th>'
+    + '<th style="width:150px"><span class="th">Источник</span></th>'
+    + '<th style="width:132px"><span class="th">Хост</span></th>'
+    + '<th><span class="th">Описание</span></th>'
+    + '<th style="width:120px"><span class="th">Расписание</span></th>'
+    + '<th style="width:132px"><span class="th">Последний запуск</span></th>'
+    + '<th style="width:120px"><span class="th">Статус</span></th>'
+    + '<th style="width:104px"><span class="th"></span></th>';
+const colTblEmpty = () => '<div class="tw"><table class="fx"><thead><tr>' + colTblHead()
+    + '</tr></thead><tbody><tr><td colspan="8"><span class="dim">Нет источников</span></td></tr></tbody></table></div>';
 function colTab(c) {
     const a = c.a
       , srcs = colSources(a, c)
@@ -770,22 +802,14 @@ function colTab(c) {
         + '<span class="spacer"></span>'
         + '<span class="cnt mono">' + srcs.length + ' источн.</span>'
         + '</div>'
-      , rows = srcs.map(colRow)
-      , thead = '<div class="tw"><table class="fx"><thead><tr>'
-        + '<th class="check-col" style="width:36px"><input type="checkbox" data-act="collect-src-all" data-id="all"' + (allSel ? ' checked' : '') + ' data-tip="Выбрать все" aria-label="Выбрать все"></th>'
-        + '<th style="width:168px"><span class="th">Источник</span></th><th><span class="th">Что собирается</span></th>'
-        + '<th style="width:156px"><span class="th">Расписание</span></th><th style="width:156px"><span class="th">Последний запуск</span></th>'
-        + '<th style="width:136px"><span class="th">Статус</span></th><th style="width:104px"><span class="th"></span></th>'
-        + '</tr></thead><tbody>'
+      , es = S.editingSchedule && srcs[S.editingSchedule.sourceIndex] ? S.editingSchedule.sourceIndex : -1
+      , rows = srcs.map((s, i) => colRow(s, i) + (i === es ? '<tr class="sched-row"><td colspan="8">' + colSchedEdit(i, s.schedule) + '</td></tr>' : ''))
+      , thead = '<div class="tw"><table class="fx"><thead><tr>' + colTblHead(allSel) + '</tr></thead><tbody>'
       , tblHTML = rows.length ? thead + rows.join('') + '</tbody></table></div>' : colTblEmpty()
-      , ids = srcs.map(s => s.src || s.id)
-      , avail = SRC_LIST.filter(k => CONN_PROTOCOLS[k] && ids.indexOf(k) < 0)
-      , grid = avail.length
-        ? '<div class="avail-section"><div class="avail-title">Доступные способы сбора</div>'
-          + '<div class="avail-subtitle">Нажмите на карточку, чтобы добавить источник и настроить подключение</div>'
-          + colProtoGrid(pid => '<div class="proto-card" data-act="proto-pick" data-id="' + pid + '" role="button" tabindex="0">' + colProtoInner(pid) + '</div>')
-          + '</div>'
-        : '<div class="avail-section avail-empty">Все доступные источники уже добавлены</div>';
+      , grid = '<div class="avail-section"><div class="avail-title">Доступные способы сбора</div>'
+        + '<div class="avail-subtitle">Нажмите на карточку, чтобы добавить источник и настроить подключение. Один протокол можно добавлять несколько раз — для разных хостов и ролей.</div>'
+        + colProtoGrid(pid => '<div class="proto-card" data-act="proto-pick" data-id="' + pid + '" role="button" tabindex="0">' + colProtoInner(pid) + '</div>')
+        + '</div>';
     return head + tblHTML + grid + '</div>'
 }
 

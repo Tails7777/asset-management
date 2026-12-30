@@ -482,7 +482,9 @@ function pAsset() {
         aud: c.fail.length,
         dup: c.dup.length,
         attrs: kvRows(a).length,
-        collect: COL_SRC.filter(s => colOk(a, s)).length
+        /* M12.25: счётчик вкладки = число строк таблицы источников (colSources —
+           сессионные источники или источники из модели), совпадает с «N источн.» тулбара */
+        collect: colSources(a, c).length
     };
     const T = DEVICE_TABS.filter(x => !x.sub || x.sub.indexOf(sub) > -1).map(x => CNT[x.k] != null ? Object.assign({}, x, {
         c: CNT[x.k]

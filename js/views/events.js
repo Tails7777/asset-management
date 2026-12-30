@@ -1568,11 +1568,17 @@ document.addEventListener('click', e => {
             if (!CONN_PROTOCOLS[id])
                 break;
             S.protoPicker = null;
+            const d1 = colConnDefault(id)
+              , a1 = A(S.pid);
+            /* предзаполнение: хост — первый IP устройства, описание — из COL_COLLECTS */
+            if (a1 && CONN_PROTOCOLS[id].fields.indexOf('host') > -1)
+                d1.host = (colIps(a1)[0] || '');
+            d1.desc = COL_COLLECTS[id] || '';
             S.connModal = {
                 mode: 'add',
                 sourceIndex: -1,
                 sourceLabel: CONN_PROTOCOLS[id].label,
-                data: colConnDefault(id)
+                data: d1
             };
             layers();
             break
@@ -1597,6 +1603,8 @@ document.addEventListener('click', e => {
             const key = proto === 'snmpv3' ? 'snmp' : (CONN_PROTOCOLS[proto] ? proto : 'collector')
               , base = colConnDefault(key)
               , d0 = Object.assign(base, s.conn || {});
+            if (!String(d0.desc || '').trim())
+                d0.desc = String(s.collects || '').trim();
             if (proto === 'snmpv3')
                 d0.snmpVer = 'v3';
             S.connModal = {
@@ -1622,6 +1630,14 @@ document.addEventListener('click', e => {
                 m.data = Object.assign(nd, d.schedule ? {
                     schedule: d.schedule
                 } : {})
+            } else if (f === 'hostSel') {
+                /* выбор хоста из IP устройства (M12.25): '__other__' → своё значение */
+                if (v === '__other__')
+                    d.hostSel = '__other__';
+                else {
+                    d.hostSel = '';
+                    d.host = String(v || '')
+                }
             } else if (f === 'schedType') {
                 d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
                     type: v || 'none'
@@ -1654,14 +1670,29 @@ document.addEventListener('click', e => {
                 toast('Укажите хост', 'Поле «Хост» обязательно для протокола ' + nm, 'w');
                 break
             }
+            /* введённый вручную хост попадает в список IP устройства (a.ips / a.ip) —
+               чтобы был доступен в выпадающем списке других источников (M12.25) */
+            if (host && colIps(a).indexOf(host) < 0) {
+                const ips = (Array.isArray(a.ips) ? a.ips.slice() : []);
+                ips.push({
+                    v: host,
+                    s: 'manual'
+                });
+                DeviceRepo.update(a.id, {
+                    ips: ips,
+                    ip: String(a.ip || '').trim() ? a.ip : host
+                });
+                save()
+            }
             const sched = d.schedule && d.schedule.type && d.schedule.type !== 'none' ? Object.assign({}, d.schedule) : colSchedDef()
-              , list = colSources(a, cardCtx(a)).slice();
+              , list = colSources(a, cardCtx(a)).slice()
+              , desc = String(d.desc || '').trim() || COL_COLLECTS[proto] || '—';
             if (m.mode === 'add') {
                 list.push({
                     id: uid('src'),
                     src: proto,
                     label: nm,
-                    collects: COL_COLLECTS[proto] || '—',
+                    collects: desc,
                     lastInv: '',
                     status: 'ok',
                     schedule: sched,
@@ -1683,6 +1714,7 @@ document.addEventListener('click', e => {
             if (!old)
                 break;
             list.splice(m.sourceIndex, 1, Object.assign({}, old, {
+                collects: desc,
                 conn: Object.assign({}, d, {
                     protocol: proto,
                     schedule: sched
@@ -2022,6 +2054,21 @@ document.addEventListener('change', e => {
             d.schedule = Object.assign(colSchedDef(), d.schedule || {}, {
                 type: el.value
             });
+            layers()
+        }
+        return
+    }
+    /* M12.25: выбор хоста в модалке подключения — select IP устройства / «Другой адрес…» */
+    if (el.dataset.connField === 'hostSel') {
+        const m = S.connModal;
+        if (m) {
+            const d = m.data || (m.data = {});
+            if (el.value === '__other__')
+                d.hostSel = '__other__';
+            else {
+                d.hostSel = '';
+                d.host = el.value
+            }
             layers()
         }
         return
