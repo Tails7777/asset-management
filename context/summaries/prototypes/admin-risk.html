@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Efros AM — Администрирование: Оценка риска</title>
+<style>
+:root{
+--bg:#0F111A; --surface:#141925; --surface2:#1E2536; --overlay:#1C2333; --input:#0B0D14;
+--txt:#F1F5F9; --txt2:#94A3B8; --label:#64748B; --muted:#475569;
+--line:rgba(241,245,249,.08); --line2:rgba(241,245,249,.15); --line3:rgba(241,245,249,.04);
+--btn:#1E3A8A; --btn-hi:#26479E; --btn-soft:rgba(30,58,138,.22); --indigo:#6366F1;
+--ch-ok:#3F9E7C; --ch-warn:#C0913C; --ch-bad:#C25F6B; --ch-info:#4E90B4; --ch-ind:#6C7BB4;
+--r-card:8px; --r-btn:6px; --r-chip:4px;
+--sans:'Inter',-apple-system,'Segoe UI',sans-serif; --mono:'JetBrains Mono','SF Mono',Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--txt);font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit;color:var(--txt);background:var(--input);border:1px solid var(--line2);border-radius:var(--r-btn);padding:6px 8px;outline:none;min-height:28px}
+input:focus,select:focus{border-color:var(--indigo);box-shadow:0 0 0 2px rgba(99,102,241,.22)}
+.mono{font-family:var(--mono)}
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);
+background:var(--overlay);color:var(--txt);border:1px solid var(--line2);border-radius:var(--r-chip);padding:3px 7px;font:11px/1.3 var(--sans);white-space:nowrap;z-index:90;pointer-events:none}
+.page{display:flex;flex-direction:column;min-height:100vh;background:var(--bg)}
+.page-hd{padding:14px 24px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
+.crumbs{font-size:11px;color:var(--label);margin-bottom:8px}
+.crumbs a{color:var(--txt2);text-decoration:none}
+.crumbs a:hover{color:#A9CDEB}
+.hd-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.host{font-family:var(--mono);font-size:16px;font-weight:600}
+.hd-sub{color:var(--txt2);font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:var(--r-chip);font-size:11px;line-height:1;border:1px solid var(--line);background:var(--surface2);color:var(--txt2)}
+.chip.bad{color:var(--ch-bad);border-color:rgba(194,95,107,.35);background:rgba(194,95,107,.12)}
+.hd-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r-btn);border:1px solid transparent;color:var(--txt2)}
+.ibtn:hover{background:var(--surface2);color:var(--txt);border-color:var(--line)}
+.ibtn svg{width:16px;height:16px}
+.wrap{padding:18px 24px;max-width:100%;width:100%}
+.pg-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.pg-h svg{width:22px;height:22px;color:var(--txt2)}
+.pg-h h1{font-size:18px;margin:0;font-weight:600}
+.pg-sub{color:var(--txt2);font-size:12px;margin:0 0 18px}
+
+/* Двухколоночный макет */
+.layout-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.col-full{grid-column:1 / -1}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px;margin-bottom:14px}
+.card:last-child{margin-bottom:0}
+.card-h{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--txt);margin-bottom:12px}
+.card-h svg{width:14px;height:14px;color:var(--label)}
+
+/* Пресеты */
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.preset{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-card);padding:12px;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
+.preset:hover{border-color:var(--line2);background:#232B3F}
+.preset.on{border-color:var(--indigo);background:var(--btn-soft)}
+.preset-name{font-size:13px;font-weight:600;color:var(--txt);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.preset-name .custom-badge{font-size:9px;color:var(--ch-ind);background:var(--btn-soft);padding:1px 5px;border-radius:3px;font-weight:500}
+.preset-desc{font-size:11px;color:var(--txt2);margin-bottom:8px;min-height:32px}
+.preset-weights{font-family:var(--mono);font-size:11px;color:var(--label);display:flex;gap:8px;flex-wrap:wrap}
+.preset-weights span{display:inline-flex;gap:3px}
+.preset-weights b{color:var(--txt);font-weight:500}
+.preset-method{font-size:10px;color:var(--label);margin-top:6px;font-style:italic}
+.preset-del{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:var(--r-btn);display:none;align-items:center;justify-content:center;color:var(--label)}
+.preset:hover .preset-del{display:flex}
+.preset-del:hover{background:rgba(194,95,107,.2);color:var(--ch-bad)}
+.preset-del svg{width:12px;height:12px}
+.preset-add{background:transparent;border:1px dashed var(--line2);border-radius:var(--r-card);padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;transition:border-color .15s,background .15s}
+.preset-add:hover{border-color:var(--indigo);background:var(--btn-soft)}
+.preset-add svg{width:24px;height:24px;color:var(--indigo)}
+.preset-add span{font-size:12px;color:var(--txt2)}
+
+/* Веса */
+.weights-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:0}
+.weight-box{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn);padding:10px}
+.weight-label{font-size:11px;color:var(--txt2);margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.weight-label small{font-size:10px;color:var(--label)}
+.weight-value{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--txt)}
+
+/* Формула */
+.formula-panel{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn);padding:12px;margin-bottom:0}
+.formula-hd{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--txt);cursor:pointer;user-select:none}
+.formula-hd svg{width:14px;height:14px;color:var(--label);transition:transform .15s}
+.formula-hd.open svg{transform:rotate(90deg)}
+.formula-body{display:none;margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--txt2);line-height:1.6}
+.formula-body.show{display:block}
+.formula-row{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid var(--line3)}
+.formula-row:last-child{border-bottom:0}
+.formula-row .k{color:var(--label);min-width:80px}
+.formula-row .v{color:var(--txt)}
+
+/* Чекбоксы экспозиции */
+.exp-checks{display:flex;flex-direction:column;gap:8px}
+.exp-check{display:flex;align-items:center;gap:10px;padding:8px;background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn)}
+.exp-check input[type=checkbox]{accent-color:var(--indigo);width:16px;height:16px}
+.exp-check label{flex:1;font-size:12px;color:var(--txt);cursor:pointer}
+.exp-check label small{display:block;font-size:10px;color:var(--label);margin-top:2px}
+.exp-weight{font-family:var(--mono);font-size:11px;color:var(--ch-info);min-width:40px;text-align:right}
+
+/* Пороги */
+.thr{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.thr .f label{display:block;font-size:11px;color:var(--txt2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.thr .f input{width:100%}
+.thr .f.bad input{border-color:rgba(194,95,107,.4)}
+.thr .f.warn input{border-color:rgba(192,145,60,.4)}
+.thr .f.info input{border-color:rgba(78,144,180,.4)}
+.err-line{color:var(--ch-bad);font-size:12px;margin-top:8px;display:none}
+.err-line.show{display:block}
+
+/* Кнопки */
+.acts{display:flex;gap:8px;margin-top:0;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--r-btn);border:1px solid var(--line2);background:var(--surface2);font-size:12px;color:var(--txt)}
+.btn:hover{background:#232B3F}
+.btn svg{width:14px;height:14px}
+.btn.primary{background:var(--btn);border-color:var(--btn)}
+.btn.primary:hover{background:var(--btn-hi)}
+.btn.ghost{background:transparent}
+
+/* Модалка */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-card);padding:20px;max-width:480px;width:90%;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.modal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-h h2{font-size:15px;margin:0;font-weight:600}
+.modal-close{width:24px;height:24px;border-radius:var(--r-btn);display:flex;align-items:center;justify-content:center;color:var(--label)}
+.modal-close:hover{background:var(--surface2);color:var(--txt)}
+.modal-close svg{width:14px;height:14px}
+.modal-field{margin-bottom:12px}
+.modal-field label{display:block;font-size:11px;color:var(--txt2);margin-bottom:4px}
+.modal-field input{width:100%}
+.modal-weights{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.modal-weights .mw-field{display:flex;flex-direction:column;gap:4px}
+.modal-weights .mw-field label{font-size:11px;color:var(--txt2)}
+.modal-weights .mw-field input[type=number]{width:100%}
+.modal-sum{display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border-radius:var(--r-btn);margin-bottom:14px;font-size:12px;color:var(--txt2)}
+.modal-sum b{font-family:var(--mono);font-size:14px}
+.modal-sum b.ok{color:var(--ch-ok)}
+.modal-sum b.err{color:var(--ch-bad)}
+.modal-acts{display:flex;gap:8px;justify-content:flex-end}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r-btn);padding:8px 14px;font-size:12px;pointer-events:none;transition:opacity .15s,transform .15s;z-index:95}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Адаптив */
+@media(max-width:1024px){
+  .layout-grid{grid-template-columns:1fr}
+  .presets{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .weights-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+  .weights-grid,.thr,.modal-weights{grid-template-columns:1fr}
+  .presets{grid-template-columns:1fr}
+  .wrap{padding:14px 16px}
+  .page-hd{padding:14px 16px 10px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-hd">
+    <div class="crumbs"><a href="#">Администрирование</a> / Оценка риска</div>
+    <div class="hd-row">
+      <span class="host">Настройка движка оценки риска</span>
+      <span class="hd-sub">Прозрачная формула для ИБ-специалистов</span>
+      <div class="hd-actions">
+        <button class="ibtn" data-tip="Назад" aria-label="Назад">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="pg-h">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+      <h1>Оценка риска актива</h1>
+    </div>
+    <p class="pg-sub">Формула: Risk = clamp(V·wV + A·wA + E·wE + C·wC, 0, 10) × M_ctrl · 10. KEV-пол: max(Risk, 6).</p>
+
+    <div class="layout-grid">
+      <!-- ЛЕВАЯ КОЛОНКА: ввод параметров -->
+      <div class="col">
+        <!-- ПРЕСЕТЫ -->
+        <div class="card">
+          <div class="card-h">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            Профили оценки риска
+          </div>
+          <div class="presets" id="presets">
+            <div class="preset on" data-preset="balanced">
+              <div class="preset-name">Сбалансированный</div>
+              <div class="preset-desc">Универсальный профиль. Уязвимость — главный драйвер риска.</div>
+              <div class="preset-weights">
+                <span>V=<b>0.45</b></span><span>A=<b>0.30</b></span><span>E=<b>0.15</b></span><span>C=<b>0.10</b></span>
+              </div>
+              <div class="preset-method" data-tip="NIST SP 800-30, ISO 27005">Методика: NIST/ISO</div>
+            </div>
+            <div class="preset" data-preset="cii">
+              <div class="preset-name">Критическая инфраструктура</div>
+              <div class="preset-desc">Для КИИ и госсектора. Критичность актива важнее уязвимостей.</div>
+              <div class="preset-weights">
+                <span>V=<b>0.30</b></span><span>A=<b>0.45</b></span><span>E=<b>0.15</b></span><span>C=<b>0.10</b></span>
+              </div>
+              <div class="preset-method" data-tip="ФСТЭК Приказ №21, Приказ №239">Методика: ФСТЭК</div>
+            </div>
+            <div class="preset" data-preset="internet">
+              <div class="preset-name">Internet-facing</div>
+              <div class="preset-desc">Для DMZ и публичных сервисов. Экспозиция — ключевой фактор.</div>
+              <div class="preset-weights">
+                <span>V=<b>0.35</b></span><span>A=<b>0.20</b></span><span>E=<b>0.35</b></span><span>C=<b>0.10</b></span>
+              </div>
+              <div class="preset-method" data-tip="MITRE ATT&CK, OWASP">Методика: MITRE/OWASP</div>
+            </div>
+            <div class="preset" data-preset="compliance">
+              <div class="preset-name">Комплаенс-ориентированный</div>
+              <div class="preset-desc">Для аудита ФСТЭК, ISO 27001. Комплаенс — основной драйвер.</div>
+              <div class="preset-weights">
+                <span>V=<b>0.25</b></span><span>A=<b>0.25</b></span><span>E=<b>0.15</b></span><span>C=<b>0.35</b></span>
+              </div>
+              <div class="preset-method" data-tip="ФСТЭК Кзи, ISO 27001 Annex A">Методика: ФСТЭК Кзи</div>
+            </div>
+            <div class="preset-add" id="btnAddPreset">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+              <span>Создать свой профиль</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ЭКСПОЗИЦИЯ -->
+        <div class="card">
+          <div class="card-h">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+            Сигналы экспозиции (E)
+          </div>
+          <div class="exp-checks">
+            <div class="exp-check">
+              <input type="checkbox" id="expInternet" checked>
+              <label for="expInternet">Internet-facing <small>Поле a.internet = true</small></label>
+              <div class="exp-weight">+4.0</div>
+            </div>
+            <div class="exp-check">
+              <input type="checkbox" id="expPublicIP" checked>
+              <label for="expPublicIP">Публичный IP <small>IP не из RFC1918 (10/172.16/192.168)</small></label>
+              <div class="exp-weight">+1.0</div>
+            </div>
+            <div class="exp-check">
+              <input type="checkbox" id="expHighPorts" checked>
+              <label for="expHighPorts">Открытые порты <small>22, 3389, 445, 1433, 3306 — +0.5 за каждый, max +2.0</small></label>
+              <div class="exp-weight">+0.5/порт</div>
+            </div>
+            <div class="exp-check">
+              <input type="checkbox" id="expZone" checked>
+              <label for="expZone">Недоверенная или пограничная зона <small>Поле netZone ∈ {untrust, quarantine, dmz}</small></label>
+              <div class="exp-weight">+1.5</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;font-size:11px;color:var(--label)">E = clamp(Σ сигналов, 0, 10)</div>
+        </div>
+
+        <!-- ПОРОГИ -->
+        <div class="card">
+          <div class="card-h">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm0 4 7.5 13h-15L12 6zm-1 5v4h2v-4h-2zm0 5v2h2v-2h-2z"/></svg>
+            Пороги цветов (шкала 0–10)
+          </div>
+          <div class="thr">
+            <div class="f bad"><label>BAD (риск ≥)</label><input type="number" id="tBad" value="8" min="0" max="10"></div>
+            <div class="f warn"><label>WARN (риск ≥)</label><input type="number" id="tWarn" value="6" min="0" max="10"></div>
+            <div class="f info"><label>INFO (риск ≥)</label><input type="number" id="tInfo" value="4" min="0" max="10"></div>
+          </div>
+          <div class="err-line" id="thrErr">Пороги должны идти по убыванию: BAD &gt; WARN &gt; INFO.</div>
+        </div>
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА: итоги и формула -->
+      <div class="col">
+        <!-- ТЕКУЩИЕ ВЕСА -->
+        <div class="card">
+          <div class="card-h">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+            Текущие веса факторов
+          </div>
+          <div class="weights-grid">
+            <div class="weight-box">
+              <div class="weight-label" data-tip="CVSS + EPSS + KEV">Уязвимость (V) <small>CVSS/EPSS/KEV</small></div>
+              <div class="weight-value" id="wV">0.45</div>
+            </div>
+            <div class="weight-box">
+              <div class="weight-label" data-tip="Бизнес-важность (ACR)">Критичность (A) <small>ACR</small></div>
+              <div class="weight-value" id="wA">0.30</div>
+            </div>
+            <div class="weight-box">
+              <div class="weight-label" data-tip="Интернет / порты / зона">Экспозиция (E) <small>Internet/Ports/Zone</small></div>
+              <div class="weight-value" id="wE">0.15</div>
+            </div>
+            <div class="weight-box">
+              <div class="weight-label" data-tip="ФСТЭК Кзи = 1 − C/10">Комплаенс (C) <small>ФСТЭК Кзи</small></div>
+              <div class="weight-value" id="wC">0.10</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ФОРМУЛА V -->
+        <div class="card">
+          <div class="card-h">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            Формула уязвимости (V)
+          </div>
+          <div class="formula-panel">
+            <div class="formula-hd" id="formulaToggle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+              Показать формулу расчёта V
+            </div>
+            <div class="formula-body" id="formulaBody">
+              <div class="formula-row"><span class="k">V =</span><span class="v">10 · (1 − Π(1 − p_i · damp(i)))</span></div>
+              <div class="formula-row"><span class="k">p_i =</span><span class="v">clamp((sev/10) · expM / 2, 0, 1)</span></div>
+              <div class="formula-row"><span class="k">damp(i) =</span><span class="v">1 / (1 + 0.5 · i)</span></div>
+              <div class="formula-row"><span class="k">CVSS-пороги:</span><span class="v">≥9 → sev=10, ≥7 → 6, ≥4 → 3, else 1</span></div>
+              <div class="formula-row"><span class="k">EPSS-пороги:</span><span class="v">≥0.9 → expM=2.0, ≥0.75 → 1.5, ≥0.5 → 1.2, else 0.8</span></div>
+              <div class="formula-row"><span class="k">KEV-пол:</span><span class="v">если есть CVE в KEV/БДУ → Risk = max(Risk, 6)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ДЕЙСТВИЯ (на всю ширину) -->
+      <div class="col-full">
+        <div class="acts">
+          <button class="btn primary" id="save"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>Сохранить</button>
+          <button class="btn" id="reset"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>Сброс к дефолту</button>
+          <button class="btn ghost" id="exp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Экспорт JSON</button>
+          <button class="btn ghost" id="imp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 20h14v-2H5v2zM5 10h4v6h6v-6h4l-7-7-7 7z"/></svg>Импорт JSON</button>
+          <input type="file" id="impFile" accept="application/json" style="display:none">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка "Новый профиль" -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-h">
+      <h2>Новый профиль оценки риска</h2>
+      <button class="modal-close" id="modalClose"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-field">
+      <label>Название профиля</label>
+      <input type="text" id="presetName" placeholder="Например: Мой профиль">
+    </div>
+    <div class="modal-weights">
+      <div class="mw-field">
+        <label>Уязвимость (V)</label>
+        <input type="number" id="mV" min="0" max="1" step="0.01" value="0.45">
+      </div>
+      <div class="mw-field">
+        <label>Критичность (A)</label>
+        <input type="number" id="mA" min="0" max="1" step="0.01" value="0.30">
+      </div>
+      <div class="mw-field">
+        <label>Экспозиция (E)</label>
+        <input type="number" id="mE" min="0" max="1" step="0.01" value="0.15">
+      </div>
+      <div class="mw-field">
+        <label>Комплаенс (C)</label>
+        <input type="number" id="mC" min="0" max="1" step="0.01" value="0.10">
+      </div>
+    </div>
+    <div class="modal-sum">Сумма: <b id="mSum" class="ok">1.000</b></div>
+    <div class="modal-acts">
+      <button class="btn primary" id="modalSave">Сохранить</button>
+      <button class="btn" id="modalCancel">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var BUILTIN = {
+  balanced: {v:.45, a:.30, e:.15, c:.10, name:'Сбалансированный', desc:'Универсальный профиль. Уязвимость — главный драйвер риска.', method:'NIST/ISO'},
+  cii: {v:.30, a:.45, e:.15, c:.10, name:'Критическая инфраструктура', desc:'Для КИИ и госсектора. Критичность актива важнее уязвимостей.', method:'ФСТЭК'},
+  internet: {v:.35, a:.20, e:.35, c:.10, name:'Internet-facing', desc:'Для DMZ и публичных сервисов. Экспозиция — ключевой фактор.', method:'MITRE/OWASP'},
+  compliance: {v:.25, a:.25, e:.15, c:.35, name:'Комплаенс-ориентированный', desc:'Для аудита ФСТЭК, ISO 27001. Комплаенс — основной драйвер.', method:'ФСТЭК Кзи'}
+};
+var currentPreset = 'balanced';
+var weights = {v:.45, a:.30, e:.15, c:.10};
+var thresholds = {bad:8, warn:6, info:4};
+var customPresets = [];
+
+function loadCustom(){
+  try{
+    var raw = localStorage.getItem('efros-am-ds21.customPresets');
+    if(raw) customPresets = JSON.parse(raw);
+  }catch(e){customPresets = [];}
+}
+function saveCustom(){
+  localStorage.setItem('efros-am-ds21.customPresets', JSON.stringify(customPresets));
+}
+
+function renderPresets(){
+  var container = document.getElementById('presets');
+  container.querySelectorAll('.preset.custom').forEach(function(el){el.remove();});
+  var addBtn = document.getElementById('btnAddPreset');
+  customPresets.forEach(function(p, idx){
+    var el = document.createElement('div');
+    el.className = 'preset custom' + (currentPreset === 'custom-'+idx ? ' on' : '');
+    el.dataset.preset = 'custom-'+idx;
+    el.innerHTML = '<button class="preset-del" data-del-custom="'+idx+'" data-tip="Удалить профиль" aria-label="Удалить"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>'+
+      '<div class="preset-name">'+esc(p.name)+' <span class="custom-badge">свой</span></div>'+
+      '<div class="preset-desc">'+esc(p.desc||'Пользовательский профиль')+'</div>'+
+      '<div class="preset-weights"><span>V=<b>'+p.v.toFixed(2)+'</b></span><span>A=<b>'+p.a.toFixed(2)+'</b></span><span>E=<b>'+p.e.toFixed(2)+'</b></span><span>C=<b>'+p.c.toFixed(2)+'</b></span></div>'+
+      '<div class="preset-method">Пользовательский</div>';
+    container.insertBefore(el, addBtn);
+  });
+  container.querySelectorAll('[data-del-custom]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var idx = parseInt(btn.dataset.delCustom, 10);
+      if(confirm('Удалить профиль «'+customPresets[idx].name+'»?')){
+        customPresets.splice(idx, 1);
+        saveCustom();
+        if(currentPreset === 'custom-'+idx) currentPreset = 'balanced';
+        renderPresets();
+        applyPreset(currentPreset);
+        toast('Профиль удалён');
+      }
+    });
+  });
+}
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function applyPreset(key){
+  currentPreset = key;
+  if(key.startsWith('custom-')){
+    var idx = parseInt(key.split('-')[1], 10);
+    if(customPresets[idx]) weights = {v:customPresets[idx].v, a:customPresets[idx].a, e:customPresets[idx].e, c:customPresets[idx].c};
+  } else if(BUILTIN[key]){
+    weights = {v:BUILTIN[key].v, a:BUILTIN[key].a, e:BUILTIN[key].e, c:BUILTIN[key].c};
+  }
+  updateWeights();
+  document.querySelectorAll('.preset').forEach(function(x){x.classList.remove('on');});
+  var active = document.querySelector('[data-preset="'+key+'"]');
+  if(active) active.classList.add('on');
+}
+
+function updateWeights(){
+  document.getElementById('wV').textContent = weights.v.toFixed(2);
+  document.getElementById('wA').textContent = weights.a.toFixed(2);
+  document.getElementById('wE').textContent = weights.e.toFixed(2);
+  document.getElementById('wC').textContent = weights.c.toFixed(2);
+}
+
+document.getElementById('presets').addEventListener('click', function(e){
+  var preset = e.target.closest('.preset');
+  if(preset && !e.target.closest('.preset-del')){
+    applyPreset(preset.dataset.preset);
+    toast('Выбран профиль: ' + (preset.querySelector('.preset-name').textContent.split(' ')[0] || preset.dataset.preset));
+  }
+});
+
+document.getElementById('btnAddPreset').addEventListener('click', function(){
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('presetName').value = '';
+  document.getElementById('mV').value = 0.45;
+  document.getElementById('mA').value = 0.30;
+  document.getElementById('mE').value = 0.15;
+  document.getElementById('mC').value = 0.10;
+  updateModalVals();
+});
+
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalCancel').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', function(e){
+  if(e.target === document.getElementById('modalOverlay')) closeModal();
+});
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function updateModalVals(){
+  var v = parseFloat(document.getElementById('mV').value) || 0;
+  var a = parseFloat(document.getElementById('mA').value) || 0;
+  var e = parseFloat(document.getElementById('mE').value) || 0;
+  var c = parseFloat(document.getElementById('mC').value) || 0;
+  var sum = v + a + e + c;
+  var sumEl = document.getElementById('mSum');
+  sumEl.textContent = sum.toFixed(3);
+  sumEl.className = Math.abs(sum - 1) < 0.001 ? 'ok' : 'err';
+}
+['mV','mA','mE','mC'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', updateModalVals);
+});
+
+document.getElementById('modalSave').addEventListener('click', function(){
+  var name = document.getElementById('presetName').value.trim();
+  if(!name){toast('Введите название профиля');return;}
+  var v = parseFloat(document.getElementById('mV').value) || 0;
+  var a = parseFloat(document.getElementById('mA').value) || 0;
+  var e = parseFloat(document.getElementById('mE').value) || 0;
+  var c = parseFloat(document.getElementById('mC').value) || 0;
+  var sum = v + a + e + c;
+  if(Math.abs(sum - 1) >= 0.001){toast('Сумма весов должна быть 1.000');return;}
+  customPresets.push({id:'custom-'+customPresets.length, name:name, v:v, a:a, e:e, c:c, desc:'Пользовательский профиль'});
+  saveCustom();
+  renderPresets();
+  applyPreset('custom-'+(customPresets.length-1));
+  closeModal();
+  toast('Профиль «'+name+'» сохранён');
+});
+
+document.getElementById('formulaToggle').addEventListener('click', function(){
+  var body = document.getElementById('formulaBody');
+  var hd = document.getElementById('formulaToggle');
+  body.classList.toggle('show');
+  hd.classList.toggle('open');
+});
+
+function validThr(){
+  var b=+document.getElementById('tBad').value, w=+document.getElementById('tWarn').value, i=+document.getElementById('tInfo').value;
+  var ok = b>w && w>i;
+  document.getElementById('thrErr').classList.toggle('show', !ok);
+  return ok;
+}
+['tBad','tWarn','tInfo'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', validThr);
+});
+
+document.getElementById('save').addEventListener('click', function(){
+  if(!validThr()){toast('Нельзя сохранить: пороги не по убыванию');return;}
+  toast('Настройки сохранены');
+});
+
+document.getElementById('reset').addEventListener('click', function(){
+  applyPreset('balanced');
+  document.getElementById('tBad').value=8;
+  document.getElementById('tWarn').value=6;
+  document.getElementById('tInfo').value=4;
+  validThr();
+  toast('Сброшено к дефолту');
+});
+
+document.getElementById('exp').addEventListener('click', function(){
+  var data = {
+    preset: currentPreset,
+    weights: weights,
+    thresholds: {bad:+document.getElementById('tBad').value, warn:+document.getElementById('tWarn').value, info:+document.getElementById('tInfo').value},
+    customPresets: customPresets
+  };
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
+  a.download = 'risk-config.json';
+  a.click();
+  toast('Экспортировано');
+});
+
+document.getElementById('imp').addEventListener('click', function(){
+  document.getElementById('impFile').click();
+});
+
+document.getElementById('impFile').addEventListener('change', function(e){
+  var f = e.target.files[0];
+  if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try{
+      var d = JSON.parse(r.result);
+      if(d.weights) weights = d.weights;
+      if(d.thresholds){
+        document.getElementById('tBad').value = d.thresholds.bad;
+        document.getElementById('tWarn').value = d.thresholds.warn;
+        document.getElementById('tInfo').value = d.thresholds.info;
+      }
+      if(d.customPresets){
+        customPresets = d.customPresets;
+        saveCustom();
+        renderPresets();
+      }
+      updateWeights();
+      validThr();
+      toast('Импортировано');
+    }catch(x){toast('Ошибка чтения JSON');}
+  };
+  r.readAsText(f);
+});
+
+function toast(m){
+  var t = document.getElementById('toast');
+  t.textContent = m;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(function(){t.classList.remove('show');}, 1800);
+}
+
+loadCustom();
+renderPresets();
+updateWeights();
+})();
+</script>
+</body>
+</html>

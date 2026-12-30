@@ -55,8 +55,14 @@ function modal() {
     if (m.t === 'rounlock')
         return mw('edit', C.warn, 'Изменить поле вручную', '<div class="al w">' + ic('warn', 16) + '<div><b>Поле «' + H(m.l || '') + '» — ' + H(m.why || '') + '</b>Подтвердите ручной ввод: источник данных устройства станет «Вручную», и поля сбора (имя узла, IP, ОС, агент) будут доступны для правки.</div></div>', 'edit', 'Изменить вручную', 'ro-unlock-ok');
     if (m.t === 'apreset') {
-        const w = m.w || {};
-        return mw('save', C.ind, 'Сохранить пресет весов', '<div class="al i">' + ic('save', 16) + '<div><b>Пресет весов оценки риска</b>Текущие веса: V ' + Number(w.v || 0).toFixed(2) + ' · A ' + Number(w.a || 0).toFixed(2) + ' · E ' + Number(w.e || 0).toFixed(2) + ' · C ' + Number(w.c || 0).toFixed(2) + '</div></div><div><label class="fl" for="apresetName">Наименование пресета</label><input class="inp" id="apresetName" style="width:100%" value="' + H(m.name || '') + '" placeholder="Например, «Упор на интернет-экспозицию»" autocomplete="off"></div>', 'check', 'Сохранить пресет', 'apreset-ok')
+        const w = m.w || {}
+          , sum = Number(w.v || 0) + Number(w.a || 0) + Number(w.e || 0) + Number(w.c || 0)
+          , sumOk = Math.abs(sum - 1) <= 0.001
+          , wf = (k, l) => '<div class="mw-field"><label for="apresetW' + k + '">' + l + '</label>'
+            + '<input class="inp" id="apresetW' + k + '" data-w="' + k + '" type="number" min="0" max="1" step="0.01" value="' + Number(w[k] || 0).toFixed(2) + '"></div>';
+        return mw('save', C.ind, 'Новый профиль оценки риска', '<div><label class="fl" for="apresetName">Название профиля</label><input class="inp" id="apresetName" style="width:100%" value="' + H(m.name || '') + '" placeholder="Например: Мой профиль" autocomplete="off"></div>'
+            + '<div class="mw-grid">' + wf('v', 'Уязвимость (V)') + wf('a', 'Критичность (A)') + wf('e', 'Экспозиция (E)') + wf('c', 'Комплаенс (C)') + '</div>'
+            + '<div class="mw-sum">Сумма: <b class="mono' + (sumOk ? ' ok' : ' err') + '" id="apresetSum">' + sum.toFixed(3) + '</b></div>', 'check', 'Сохранить профиль', 'apreset-ok')
     }
     if (m.t === 'life')
         return mw('hist', C.info, m.title || 'Смена стадии жизненного цикла', '<div class="al i">' + ic('hist', 16) + '<div><b>Подтвердите смену стадии</b>' + H(m.text || '') + ' Стадия жизненного цикла видна в шапке карточки и учитывается при инвентаризации парка.</div></div>', 'check', 'Сменить статус', 'lc-ok');

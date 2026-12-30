@@ -42,35 +42,42 @@ function adminSumHTML(total) {
     return '<b class="mono wsum" id="rwsum" style="color:' + (ok ? C.ok : C.bad) + '">' + total.toFixed(3)
         + '</b><span class="wsum-hint" id="rwsumh">' + (ok ? 'сумма = 1.000' : 'допуск 1.000 ± 0.001') + '</span>'
 }
-/* синхронизация слайдер <-> число + сумма (oninput) */
+/* синхронизация: значение в боксе + цвет/текст суммы (oninput слайдера) */
 function adminSyncW(k) {
     const s = document.getElementById('rwv' + k)
-      , n = document.getElementById('rwvn' + k)
-      , sum = document.getElementById('rwsum');
-    if (n && s)
-        n.value = (parseFloat(s.value) || 0).toFixed(2);
-    if (sum)
-        sum.textContent = adminWeightSum().toFixed(3)
+      , val = document.getElementById('rwval' + k)
+      , sum = document.getElementById('rwsum')
+      , hint = document.getElementById('rwsumh')
+      , total = adminWeightSum()
+      , ok = Math.abs(total - 1) <= 0.001;
+    if (val && s)
+        val.textContent = (parseFloat(s.value) || 0).toFixed(2);
+    if (sum) {
+        sum.textContent = total.toFixed(3);
+        sum.style.color = ok ? C.ok : C.bad
+    }
+    if (hint)
+        hint.textContent = ok ? 'сумма = 1.000' : 'допуск 1.000 ± 0.001'
 }
-function adminSyncN(k) {
-    const s = document.getElementById('rwv' + k)
-      , n = document.getElementById('rwvn' + k)
-      , v = clamp(parseFloat(n && n.value) || 0, 0, 1);
-    if (s)
-        s.value = v;
-    if (n)
-        n.value = v.toFixed(2);
-    adminSyncW(k)
-}
+/* Бокс фактора: подпись + значение + слайдер (слайдер сохранён — контракт M12.24) */
 function adminWeightRow(k) {
-    const v = getRiskWeights()[k];
-    return '<div class="weight-row"><span class="weight-lbl">' + H(RISK_LABELS[k]) + '</span>'
-        + '<input type="range" class="weight-slider" id="rwv' + k + '" min="0" max="1" step="0.01" value="' + v + '" oninput="adminSyncW(\'' + k + '\')" aria-label="Вес фактора ' + H(RISK_LABELS[k]) + '">'
-        + '<input type="number" class="inp" id="rwvn' + k + '" min="0" max="1" step="0.01" value="' + Number(v).toFixed(2) + '" oninput="adminSyncN(\'' + k + '\')" aria-label="Вес фактора ' + H(RISK_LABELS[k]) + '">'
+    const v = Number(getRiskWeights()[k]).toFixed(2)
+      , lbl = H(RISK_LABELS[k]);
+    return '<div class="weight-box">'
+        + '<div class="weight-label" data-tip="' + lbl + '">' + lbl + ' <small>' + k.toUpperCase() + '</small></div>'
+        + '<div class="weight-value" id="rwval' + k + '">' + v + '</div>'
+        + '<input type="range" class="weight-slider" id="rwv' + k + '" min="0" max="1" step="0.01" value="' + v + '" oninput="adminSyncW(\'' + k + '\')" aria-label="Вес фактора ' + lbl + '">'
         + '</div>'
 }
 
-/* ===== Пресеты весов ===== */
+/* ===== Пресеты весов (прототип: 4 встроенных + «+» создать свой) ===== */
+/* Описания/методики встроенных пресетов (из прототипа admin-risk.html) */
+const ADMIN_PRESET_META = {
+    balanced: { desc: 'Универсальный профиль. Уязвимость — главный драйвер риска.', method: 'Методика: NIST/ISO', tip: 'NIST SP 800-30, ISO 27005' },
+    cii: { desc: 'Для КИИ и госсектора. Критичность актива важнее уязвимостей.', method: 'Методика: ФСТЭК', tip: 'ФСТЭК Приказ №21, №239' },
+    internet: { desc: 'Для DMZ и публичных сервисов. Экспозиция — ключевой фактор.', method: 'Методика: MITRE/OWASP', tip: 'MITRE ATT&CK, OWASP' },
+    compliance: { desc: 'Для аудита ФСТЭК, ISO 27001. Комплаенс — основной драйвер.', method: 'Методика: ФСТЭК Кзи', tip: 'ФСТЭК Кзи, ISO 27001 Annex A' }
+};
 function adminPresets() {
     return RISK_PRESETS.concat(getCustomPresets())
 }
@@ -78,9 +85,15 @@ function adminPresetsHTML() {
     const w = getRiskWeights();
     return adminPresets().map(p => {
         const on = RISK_KEYS.every(k => Math.abs(w[k] - p.w[k]) < 0.005)
-          , tip = 'V ' + p.w.v.toFixed(2) + ' · A ' + p.w.a.toFixed(2) + ' · E ' + p.w.e.toFixed(2) + ' · C ' + p.w.c.toFixed(2);
-        return '<button type="button" class="preset' + (on ? ' on' : '') + '" data-act="preset-apply" data-id="' + H(p.id) + '" data-tip="' + H(tip) + '">'
-            + '<b>' + H(p.name) + '</b><span class="mono">' + RISK_KEYS.map(k => p.w[k].toFixed(2)).join(' / ') + '</span></button>'
+          , m = ADMIN_PRESET_META[p.id]
+          , custom = !p.builtin;
+        return '<div class="preset' + (on ? ' on' : '') + '" data-act="preset-apply" data-id="' + H(p.id) + '">'
+            + (custom ? '<button type="button" class="preset-del" data-act="preset-del" data-id="' + H(p.id) + '" data-tip="Удалить профиль" aria-label="Удалить">' + ic('trash', 12) + '</button>' : '')
+            + '<div class="preset-name">' + H(p.name) + (custom ? ' <span class="custom-badge">свой</span>' : '') + '</div>'
+            + '<div class="preset-desc">' + H((m && m.desc) || 'Пользовательский профиль') + '</div>'
+            + '<div class="preset-weights">' + RISK_KEYS.map(k => '<span>' + k.toUpperCase() + '=<b>' + p.w[k].toFixed(2) + '</b></span>').join('') + '</div>'
+            + '<div class="preset-method"' + (m && m.tip ? ' data-tip="' + H(m.tip) + '"' : '') + '>' + H((m && m.method) || 'Пользовательский') + '</div>'
+            + '</div>'
     }).join('')
 }
 /* Применить пресет: веса в слайдеры (без сохранения — сохранение кнопкой) */
@@ -89,23 +102,19 @@ function adminPresetApply(id) {
     if (!p)
         return;
     for (let i = 0; i < RISK_KEYS.length; i++) {
-        const k = RISK_KEYS[i]
-          , s = document.getElementById('rwv' + k)
-          , n = document.getElementById('rwvn' + k);
+        const k = RISK_KEYS[i], s = document.getElementById('rwv' + k);
         if (s)
-            s.value = p.w[k];
-        if (n)
-            n.value = p.w[k].toFixed(2)
+            s.value = p.w[k]
     }
     adminSyncW('v');
-    toast('Пресет выбран', p.name + ' — нажмите «Сохранить»', 's')
+    toast('Профиль выбран', p.name + ' — нажмите «Сохранить»', 's')
 }
-/* Сохранить текущие веса как пользовательский пресет (модалка ввода имени) */
+/* «+» Создать свой профиль: модалка ввода имени и весов (S.modal.t = 'apreset') */
 function adminPresetSaveOpen() {
     const w = adminReadWeights()
       , total = RISK_KEYS.reduce((s, k) => s + w[k], 0);
     if (Math.abs(total - 1) > 0.001) {
-        toast('Сумма весов ≠ 1', 'Итог ' + total.toFixed(3) + ' — пресет требует сумму 1.000', 'w');
+        toast('Сумма весов ≠ 1', 'Итог ' + total.toFixed(3) + ' — профиль требует сумму 1.000', 'w');
         return
     }
     S.modal = {
@@ -120,12 +129,25 @@ function adminPresetSaveOpen() {
     }, 30)
 }
 
-/* ===== Сигналы экспозиции ===== */
+/* ===== Сигналы экспозиции (E): 4 чекбокса с весами (прототип) ===== */
+/* Веса сигналов из прототипа: internet +4.0, public IP +1.0, порты +0.5/порт (max +2.0), зона +1.5 */
+const ADMIN_EXP_META = {
+    internet: ['Internet-facing', 'Поле a.internet = true', '+4.0'],
+    ports: ['Открытые порты', '22, 3389, 445, 1433, 3306 — +0.5 за каждый, max +2.0', '+0.5/порт'],
+    zone: ['Недоверенная или пограничная зона', 'Поле netZone ∈ {untrust, quarantine, dmz}', '+1.5'],
+    services: ['Публичный IP / службы узла', 'IP не из RFC1918 (10/172.16/192.168)', '+1.0']
+};
 function adminExpHTML() {
     const e = getExposureSignals();
-    return '<div class="exp-checks">' + Object.keys(EXPOSURE_SIGNALS_LABELS).map(k => '<label class="exp-chk" data-tip="' + H(EXPOSURE_SIGNALS_LABELS[k]) + '">'
-        + '<input type="checkbox" data-act="exp-toggle" data-id="' + H(k) + '"' + (e[k] ? ' checked' : '') + '>'
-        + '<span>' + H(EXPOSURE_SIGNALS_LABELS[k]) + '</span></label>').join('') + '</div>'
+    return '<div class="exp-checks">' + Object.keys(ADMIN_EXP_META).map(k => {
+        const m = ADMIN_EXP_META[k]
+          , id = 'expc' + k;
+        return '<div class="exp-check">'
+            + '<input type="checkbox" id="' + id + '" data-act="exp-toggle" data-id="' + H(k) + '"' + (e[k] ? ' checked' : '') + '>'
+            + '<label for="' + id + '">' + H(m[0]) + ' <small>' + H(m[1]) + '</small></label>'
+            + '<div class="exp-weight">' + H(m[2]) + '</div>'
+            + '</div>'
+    }).join('') + '</div><div class="exp-foot">E = clamp(Σ сигналов, 0, 10)</div>'
 }
 function adminExpToggle(id) {
     const e = getExposureSignals();
@@ -135,31 +157,56 @@ function adminExpToggle(id) {
     saveExposureSignals(e)
 }
 
-/* ===== Пороги цветов ===== */
+/* ===== Пороги цветов: 3 колонки + err-line (прототип) ===== */
 function adminThresholdsHTML() {
     const th = getRiskThresholds()
       , ok = riskThresholdsOk(th);
     return '<div class="thr">'
-        + '<div class="thr-row"><label class="fl" for="rwbad">bad (риск ≥)</label><input class="inp" id="rwbad" type="number" min="0" max="10" step="0.1" value="' + th.bad + '"><span class="thr-tag bad">критично</span></div>'
-        + '<div class="thr-row"><label class="fl" for="rwwarn">warn (риск ≥)</label><input class="inp" id="rwwarn" type="number" min="0" max="10" step="0.1" value="' + th.warn + '"><span class="thr-tag warn">внимание</span></div>'
-        + '<div class="thr-row"><label class="fl" for="rwinfo">info (риск ≥)</label><input class="inp" id="rwinfo" type="number" min="0" max="10" step="0.1" value="' + th.info + '"><span class="thr-tag info">инфо</span></div>'
-        + '<div class="thr-hint" id="thrhint" style="color:' + (ok ? 'var(--label)' : 'var(--bad)') + '">'
-        + (ok ? 'bad &gt; warn &gt; info ≥ 0' : 'нарушено условие: bad &gt; warn &gt; info ≥ 0') + '</div>'
+        + '<div class="f bad"><label for="rwbad">BAD (риск ≥)</label><input class="inp" id="rwbad" type="number" min="0" max="10" step="0.1" value="' + th.bad + '"></div>'
+        + '<div class="f warn"><label for="rwwarn">WARN (риск ≥)</label><input class="inp" id="rwwarn" type="number" min="0" max="10" step="0.1" value="' + th.warn + '"></div>'
+        + '<div class="f info"><label for="rwinfo">INFO (риск ≥)</label><input class="inp" id="rwinfo" type="number" min="0" max="10" step="0.1" value="' + th.info + '"></div>'
         + '</div>'
+        + '<div class="err-line' + (ok ? '' : ' show') + '" id="thrErr">Пороги должны идти по убыванию: BAD &gt; WARN &gt; INFO.</div>'
 }
-/* Панель формулы: текущая формула с подстановкой весов */
+/* Валидация порогов (oninput): err-line show/hide */
+function adminThrValid() {
+    const b = document.getElementById('rwbad')
+      , w = document.getElementById('rwwarn')
+      , i = document.getElementById('rwinfo')
+      , err = document.getElementById('thrErr');
+    if (!b || !w || !i || !err)
+        return true;
+    const ok = riskThresholdsOk({
+        bad: parseFloat(b.value) || 0,
+        warn: parseFloat(w.value) || 0,
+        info: parseFloat(i.value) || 0
+    });
+    err.classList.toggle('show', !ok);
+    return ok
+}
+/* Панель формулы V: раскрывающаяся (formula-hd + formula-body) — прототип */
 function adminFormulaHTML() {
-    const w = getRiskWeights();
     return '<div class="formula-panel">'
-        + '<div class="fp-hd">' + ic('chart', 13) + '<span>Формула оценки</span></div>'
-        + '<div class="fp-body">'
-        + '<div class="fp-row"><span class="mono">Risk = clamp(</span></div>'
-        + RISK_KEYS.map(k => '<div class="fp-row"><b class="mono">' + w[k].toFixed(2) + '</b><span class="fp-dim">·</span>'
-            + '<span class="mono">' + k.toUpperCase() + '</span><em class="fp-lbl">' + H(RISK_LABELS[k]) + '</em></div>').join('')
-        + '<div class="fp-row"><span class="mono">, 0, 10) × M_ctrl</span></div>'
-        + '</div>'
-        + '<div class="fp-foot">M_ctrl — компенсирующие меры (EDR/AV/SIEM/сканер), ≥ 0.55. CVE с KEV → пол 6.</div>'
-        + '</div>'
+        + '<div class="formula-hd" id="formulaToggle" data-act="formula-toggle" role="button" tabindex="0">'
+        + '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>'
+        + 'Показать формулу расчёта V</div>'
+        + '<div class="formula-body" id="formulaBody">'
+        + '<div class="formula-row"><span class="k">V =</span><span class="v">10 · (1 − Π(1 − p_i · damp(i)))</span></div>'
+        + '<div class="formula-row"><span class="k">p_i =</span><span class="v">clamp((sev/10) · expM / 2, 0, 1)</span></div>'
+        + '<div class="formula-row"><span class="k">damp(i) =</span><span class="v">1 / (1 + 0.5 · i)</span></div>'
+        + '<div class="formula-row"><span class="k">CVSS-пороги:</span><span class="v">≥9 → sev=10, ≥7 → 6, ≥4 → 3, else 1</span></div>'
+        + '<div class="formula-row"><span class="k">EPSS-пороги:</span><span class="v">≥0.9 → expM=2.0, ≥0.75 → 1.5, ≥0.5 → 1.2, else 0.8</span></div>'
+        + '<div class="formula-row"><span class="k">KEV-пол:</span><span class="v">если есть CVE в KEV/БДУ → Risk = max(Risk, 6)</span></div>'
+        + '</div></div>'
+}
+/* Раскрыть/свернуть панель формулы */
+function adminFormulaToggle() {
+    const body = document.getElementById('formulaBody')
+      , hd = document.getElementById('formulaToggle');
+    if (!body || !hd)
+        return;
+    body.classList.toggle('show');
+    hd.classList.toggle('open')
 }
 
 /* ===== Сохранение / сброс / экспорт / импорт (совместимость с M12.24 smoke) ===== */
@@ -379,37 +426,53 @@ function renderSidebar(active) {
         + '</nav>'
 }
 
-/* ===== Раздел «Оценка риска» ===== */
+/* ===== Раздел «Оценка риска» (M12.29 · прототип admin-risk.html) =====
+   Двухколоночный макет .layout-grid 1fr/1fr:
+     слева — пресеты/экспозиция/пороги, справа — веса/формула V,
+     внизу .col-full — кнопки на всю ширину (сохранить/сброс/экспорт/импорт). */
 function renderRiskSection() {
     const w = getRiskWeights()
-      , total = RISK_KEYS.reduce((s, k) => s + w[k], 0)
-      , btns = '<div class="att-f">'
-        + '<button type="button" class="ib gh sm" data-act="admin-save" data-tip="Сохранить настройки">' + ic('check', 15) + '</button>'
-        + '<button type="button" class="ib gh sm" data-act="admin-reset" data-tip="Сброс к дефолту">' + ic('refresh', 15) + '</button>'
-        + '<button type="button" class="ib gh sm" data-act="admin-export" data-tip="Экспорт JSON">' + ic('dl', 15) + '</button>'
-        + '<label class="ib gh sm" data-tip="Импорт JSON" style="cursor:pointer">' + ic('copy', 15) + '<input type="file" accept="application/json" style="display:none" onchange="adminImportFile(this)"></label>'
+      , total = RISK_KEYS.reduce((s, k) => s + w[k], 0);
+    const acts = '<div class="admin-acts">'
+        + '<button type="button" class="a-btn primary" data-act="admin-save" data-tip="Сохранить настройки">' + ic('save', 14) + 'Сохранить</button>'
+        + '<button type="button" class="a-btn" data-act="admin-reset" data-tip="Сброс к дефолту">' + ic('refresh', 14) + 'Сброс к дефолту</button>'
+        + '<button type="button" class="a-btn ghost" data-act="admin-export" data-tip="Экспорт JSON">' + ic('dl', 14) + 'Экспорт JSON</button>'
+        + '<label class="a-btn ghost" data-tip="Импорт JSON" style="cursor:pointer">' + ic('copy', 14) + 'Импорт JSON'
+        + '<input type="file" accept="application/json" style="display:none" onchange="adminImportFile(this)"></label>'
+        + '</div>';
+    const left = '<div class="admin-col">'
+        + '<div class="risk-card">'
+        + '<div class="risk-card-h">' + ic('layers', 14) + '<span>Профили оценки риска</span></div>'
+        + '<div class="presets" id="presets">' + adminPresetsHTML()
+        + '<button type="button" class="preset-add" data-act="preset-save" data-tip="Создать свой профиль">'
+        + ic('plus', 24) + '<span>Создать свой профиль</span></button>'
+        + '</div></div>'
+        + '<div class="risk-card">'
+        + '<div class="risk-card-h">' + ic('shield', 14) + '<span>Сигналы экспозиции (E)</span></div>'
+        + adminExpHTML()
+        + '</div>'
+        + '<div class="risk-card">'
+        + '<div class="risk-card-h">' + ic('warn', 14) + '<span>Пороги цветов (шкала 0–10)</span></div>'
+        + adminThresholdsHTML()
+        + '</div>'
+        + '</div>';
+    const right = '<div class="admin-col">'
+        + '<div class="risk-card">'
+        + '<div class="risk-card-h">' + ic('check', 14) + '<span>Текущие веса факторов</span></div>'
+        + '<div class="weights-grid">' + RISK_KEYS.map(adminWeightRow).join('') + '</div>'
+        + '<div class="weight-sum">Сумма: ' + adminSumHTML(total) + '</div>'
+        + '</div>'
+        + '<div class="risk-card">'
+        + '<div class="risk-card-h">' + ic('chart', 14) + '<span>Формула уязвимости (V)</span></div>'
+        + adminFormulaHTML()
+        + '</div>'
         + '</div>';
     return '<div class="admin-sec admin-risk">'
         + '<div class="admin-sec-hd"><div><h2>' + ic('chart', 18) + 'Оценка риска</h2>'
-        + '<p>Веса факторов формулы, сигналы экспозиции и пороги цветов шкалы 0–10.</p></div><div class="sp"></div>' + btns + '</div>'
+        + '<p>Формула: Risk = clamp(V·wV + A·wA + E·wE + C·wC, 0, 10) × M_ctrl · 10. KEV-пол: max(Risk, 6).</p></div></div>'
         + '<div class="layout-grid">'
-        + '<div class="admin-col">'
-        + '<section class="sect">' + ic('tag', 13) + '<span>Пресеты весов</span></section>'
-        + '<div class="pnl"><div class="pnl-b"><div class="presets">' + adminPresetsHTML() + '</div>'
-        + '<div class="presets-acts"><button type="button" class="ib gh sm" data-act="preset-save" data-tip="Сохранить текущие веса как пресет">' + ic('save', 15) + '</button></div>'
-        + '</div></div>'
-        + '</div>'
-        + '<div class="admin-col">'
-        + '<section class="sect">' + ic('gear', 13) + '<span>Веса факторов</span></section>'
-        + '<div class="pnl"><div class="pnl-b"><div class="weights-grid">' + RISK_KEYS.map(adminWeightRow).join('') + '</div>'
-        + '<div class="weight-row weight-sum"><span class="weight-lbl">Сумма</span><span>' + adminSumHTML(total) + '</span></div>'
-        + '</div></div>'
-        + '<section class="sect">' + ic('zap', 13) + '<span>Сигналы экспозиции (E)</span></section>'
-        + '<div class="pnl"><div class="pnl-b">' + adminExpHTML() + '</div></div>'
-        + '<section class="sect">' + ic('warn', 13) + '<span>Пороги цветов</span></section>'
-        + '<div class="pnl"><div class="pnl-b">' + adminThresholdsHTML() + '</div></div>'
-        + adminFormulaHTML()
-        + '</div>'
+        + left + right
+        + '<div class="col-full">' + acts + '</div>'
         + '</div></div>'
 }
 
@@ -443,24 +506,31 @@ const ADMIN_HANDLERS = {
         if (!m || m.t !== 'apreset')
             return;
         if (!nm) {
-            toast('Укажите имя пресета', '', 'w');
+            toast('Укажите название профиля', '', 'w');
+            return
+        }
+        /* веса из числовых полей модалки (прототип: step 0.01, сумма = 1.000) */
+        const w = {};
+        for (let i = 0; i < RISK_KEYS.length; i++) {
+            const k = RISK_KEYS[i]
+              , el = document.getElementById('apresetW' + k);
+            w[k] = el ? clamp(parseFloat(el.value) || 0, 0, 1) : Number((m.w || {})[k] || 0)
+        }
+        const total = RISK_KEYS.reduce((s, k) => s + w[k], 0);
+        if (!riskWeightsOk(w)) {
+            toast('Сумма весов должна быть 1.000', 'Итог ' + total.toFixed(3), 'w');
             return
         }
         const list = getCustomPresets();
         list.push({
             id: 'cp' + uid('p'),
             name: nm,
-            w: {
-                v: m.w.v,
-                a: m.w.a,
-                e: m.w.e,
-                c: m.w.c
-            }
+            w: w
         });
         saveCustomPresets(list);
         S.modal = null;
         layers();
-        toast('Пресет сохранён', nm, 's');
+        toast('Профиль сохранён', nm, 's');
         main()
     },
     'preset-del': (id) => {
@@ -469,21 +539,10 @@ const ADMIN_HANDLERS = {
         main()
     },
     'exp-toggle': (id) => adminExpToggle(id),
-    'thr-set': () => {
-        const bad = document.getElementById('rwbad')
-          , warn = document.getElementById('rwwarn')
-          , info = document.getElementById('rwinfo')
-          , hint = document.getElementById('thrhint');
-        if (!bad || !warn || !info || !hint)
-            return;
-        const ok = riskThresholdsOk({
-            bad: parseFloat(bad.value) || 0,
-            warn: parseFloat(warn.value) || 0,
-            info: parseFloat(info.value) || 0
-        });
-        hint.style.color = ok ? 'var(--label)' : 'var(--bad)';
-        hint.innerHTML = ok ? 'bad &gt; warn &gt; info ≥ 0' : 'нарушено условие: bad &gt; warn &gt; info ≥ 0'
-    },
+    /* валидация порогов «на лету» (err-line show/hide) */
+    'thr-set': () => adminThrValid(),
+    /* раскрыть/свернуть панель формулы V (formula-hd + formula-body) */
+    'formula-toggle': () => adminFormulaToggle(),
     'profile-save': () => profileSave(),
     'profile-reset': () => profileReset(),
     'profile-lang': (id) => profileLang(id),

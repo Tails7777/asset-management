@@ -1,7 +1,7 @@
-/* ===== Efros AM · администрирование (M12.28) =====
-   Страница #/admin: .admin-layout (sidebar + content), разделы «Оценка риска»,
-   «Профиль», «О системе». Только токены css/tokens.css (DS v2.3) — новых цветов нет.
-   Радиусы: карточки 8px (--r-card), кнопки 6px (--r-btn), чипсы 4px (--r-chip). */
+﻿/* ===== Efros AM В· Р°РґРјРёРЅРёСЃС‚СЂРёСЂРѕРІР°РЅРёРµ (M12.28) =====
+   РЎС‚СЂР°РЅРёС†Р° #/admin: .admin-layout (sidebar + content), СЂР°Р·РґРµР»С‹ В«РћС†РµРЅРєР° СЂРёСЃРєР°В»,
+   В«РџСЂРѕС„РёР»СЊВ», В«Рћ СЃРёСЃС‚РµРјРµВ». РўРѕР»СЊРєРѕ С‚РѕРєРµРЅС‹ css/tokens.css (DS v2.3) вЂ” РЅРѕРІС‹С… С†РІРµС‚РѕРІ РЅРµС‚.
+   Р Р°РґРёСѓСЃС‹: РєР°СЂС‚РѕС‡РєРё 8px (--r-card), РєРЅРѕРїРєРё 6px (--r-btn), С‡РёРїСЃС‹ 4px (--r-chip). */
 
 .admin-layout {
     display: grid;
@@ -10,7 +10,7 @@
     align-items: start
 }
 
-/* ===== Сайдбар разделов ===== */
+/* ===== РЎР°Р№РґР±Р°СЂ СЂР°Р·РґРµР»РѕРІ ===== */
 .admin-sidebar {
     display: flex;
     flex-direction: column;
@@ -68,7 +68,7 @@
     opacity: 1
 }
 
-/* ===== Основная область ===== */
+/* ===== РћСЃРЅРѕРІРЅР°СЏ РѕР±Р»Р°СЃС‚СЊ ===== */
 .admin-content {
     min-width: 0
 }
@@ -109,10 +109,13 @@
     font-size: 14px
 }
 
-/* ===== Раздел «Оценка риска»: двухколоночный макет ===== */
+/* ===== Р Р°Р·РґРµР» В«РћС†РµРЅРєР° СЂРёСЃРєР°В» (M12.29 В· РїСЂРѕС‚РѕС‚РёРї admin-risk.html) =====
+   Р”РІСѓС…РєРѕР»РѕРЅРѕС‡РЅС‹Р№ РјР°РєРµС‚ 1fr/1fr: СЃР»РµРІР° вЂ” РїСЂРµСЃРµС‚С‹/СЌРєСЃРїРѕР·РёС†РёСЏ/РїРѕСЂРѕРіРё,
+   СЃРїСЂР°РІР° вЂ” РІРµСЃР°/С„РѕСЂРјСѓР»Р° V; РІРЅРёР·Сѓ вЂ” .col-full СЃ РєРЅРѕРїРєР°РјРё РЅР° РІСЃСЋ С€РёСЂРёРЅСѓ.
+   РўРѕР»СЊРєРѕ С‚РѕРєРµРЅС‹ css/tokens.css (DS v2.3) вЂ” РЅРѕРІС‹С… С†РІРµС‚РѕРІ РЅРµС‚. */
 .layout-grid {
     display: grid;
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 1fr 1fr;
     gap: var(--gap-col);
     align-items: start
 }
@@ -123,219 +126,489 @@
     flex-direction: column
 }
 
-/* пресеты весов */
-.presets {
-    display: flex;
-    flex-direction: column;
-    gap: 6px
+.col-full {
+    grid-column: 1 / -1
 }
 
-.preset {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 8px 10px;
-    background: var(--surface2);
+.risk-card {
+    background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-btn);
-    color: var(--txt2);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color var(--dur), background var(--dur), color var(--dur)
+    border-radius: var(--r-card);
+    padding: 14px;
+    margin-bottom: 14px
 }
 
-.preset b {
-    font-size: 12.5px;
-    font-weight: 500;
+.risk-card:last-child {
+    margin-bottom: 0
+}
+
+.risk-card-h {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--txt)
 }
 
-.preset span {
+.risk-card-h svg {
+    flex: 0 0 auto;
+    color: var(--label)
+}
+
+/* РїСЂРµСЃРµС‚С‹ РІРµСЃРѕРІ */
+.presets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px
+}
+
+.preset {
+    position: relative;
+    padding: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    color: var(--txt);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--dur), background var(--dur)
+}
+
+.preset:hover {
+    border-color: var(--line2);
+    background: var(--overlay)
+}
+
+.preset.on {
+    border-color: var(--indigo);
+    background: var(--btn-soft)
+}
+
+.preset-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--txt)
+}
+
+.custom-badge {
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--ch-ind);
+    background: var(--btn-soft);
+    padding: 1px 5px;
+    border-radius: 3px
+}
+
+.preset-desc {
+    font-size: 11px;
+    color: var(--txt2);
+    margin-bottom: 8px;
+    min-height: 32px
+}
+
+.preset-weights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--mono);
     font-size: 11px;
     color: var(--label)
 }
 
-.preset:hover {
-    border-color: var(--line2)
+.preset-weights span {
+    display: inline-flex;
+    gap: 3px
 }
 
-.preset.on {
-    border-color: var(--accent-line);
-    background: var(--btn-soft);
-    color: var(--txt)
-}
-
-.presets-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-    margin-top: 8px
-}
-
-/* веса факторов */
-.weights-grid {
-    display: flex;
-    flex-direction: column
-}
-
-.weight-row {
-    display: grid;
-    grid-template-columns: 120px 1fr 88px;
-    gap: 12px;
-    align-items: center;
-    padding: 7px 0;
-    border-bottom: 1px solid var(--line3)
-}
-
-.weight-row:last-child {
-    border-bottom: 0
-}
-
-.weight-lbl {
-    font-size: 12.5px;
-    color: var(--label);
+.preset-weights b {
+    color: var(--txt);
     font-weight: 500
 }
 
+.preset-method {
+    margin-top: 6px;
+    font-size: 10px;
+    font-style: italic;
+    color: var(--label)
+}
+
+.preset-del {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--r-btn);
+    color: var(--label);
+    cursor: pointer
+}
+
+.preset:hover .preset-del {
+    display: flex
+}
+
+.preset-del:hover {
+    background: var(--surface2);
+    color: var(--ch-bad)
+}
+
+.preset-add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 120px;
+    padding: 12px;
+    background: transparent;
+    border: 1px dashed var(--line2);
+    border-radius: var(--r-card);
+    color: var(--txt2);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color var(--dur), background var(--dur)
+}
+
+.preset-add:hover {
+    border-color: var(--indigo);
+    background: var(--btn-soft)
+}
+
+.preset-add svg {
+    color: var(--indigo)
+}
+
+.preset-add span {
+    font-size: 12px;
+    color: var(--txt2)
+}
+
+/* РІРµСЃР° С„Р°РєС‚РѕСЂРѕРІ: 2 РєРѕР»РѕРЅРєРё, РІ РєР°Р¶РґРѕР№ вЂ” РїРѕРґРїРёСЃСЊ, Р·РЅР°С‡РµРЅРёРµ, СЃР»Р°Р№РґРµСЂ */
+.weights-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px
+}
+
+.weight-box {
+    padding: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn)
+}
+
+.weight-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: var(--txt2)
+}
+
+.weight-label small {
+    font-size: 10px;
+    color: var(--label)
+}
+
+.weight-value {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--txt)
+}
+
 .weight-slider {
+    display: block;
     width: 100%;
+    margin: 6px 0 2px;
     accent-color: var(--indigo)
 }
 
 .weight-sum {
-    grid-template-columns: 120px 1fr;
-    border-top: 1px solid var(--line);
-    border-bottom: 0;
-    margin-top: 2px
-}
-
-.wsum {
-    font-size: 13px
-}
-
-.wsum-hint {
-    margin-left: 8px;
-    font-size: 11px;
-    color: var(--label)
-}
-
-/* сигналы экспозиции */
-.exp-checks {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 6px 12px
-}
-
-.exp-chk {
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 4px 0;
-    font-size: 12.5px;
-    color: var(--txt2);
-    cursor: pointer
-}
-
-.exp-chk input {
-    accent-color: var(--indigo);
-    cursor: pointer
-}
-
-/* пороги цветов */
-.thr {
-    display: flex;
-    flex-direction: column;
     gap: 8px;
-    max-width: 420px
-}
-
-.thr-row {
-    display: grid;
-    grid-template-columns: 110px 1fr auto;
-    gap: 10px;
-    align-items: center
-}
-
-.thr-tag {
-    font-size: 11px;
-    padding: 2px 6px;
-    border-radius: var(--r-chip);
-    border: 1px solid var(--line2);
-    color: var(--txt2)
-}
-
-.thr-tag.bad {
-    color: var(--ch-bad);
-    border-color: var(--ch-bad)
-}
-
-.thr-tag.warn {
-    color: var(--ch-warn);
-    border-color: var(--ch-warn)
-}
-
-.thr-tag.info {
-    color: var(--ch-info);
-    border-color: var(--ch-info)
-}
-
-.thr-hint {
-    font-size: 11px
-}
-
-/* панель формулы */
-.formula-panel {
     margin-top: 10px;
-    padding: 10px 12px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-card)
-}
-
-.fp-hd {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin-bottom: 8px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--label)
-}
-
-.fp-body {
-    display: flex;
-    flex-direction: column;
-    gap: 2px
-}
-
-.fp-row {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    color: var(--txt)
-}
-
-.fp-dim {
-    color: var(--label)
-}
-
-.fp-lbl {
-    font-size: 11px;
-    font-style: normal;
-    color: var(--label)
-}
-
-.fp-foot {
-    margin-top: 8px;
     padding-top: 8px;
     border-top: 1px solid var(--line3);
     font-size: 11px;
     color: var(--label)
 }
 
-/* ===== Профиль ===== */
+.wsum {
+    font-family: var(--mono);
+    font-size: 13px
+}
+
+.wsum-hint {
+    font-size: 11px;
+    color: var(--label)
+}
+
+/* СЃРёРіРЅР°Р»С‹ СЌРєСЃРїРѕР·РёС†РёРё: 4 С‡РµРєР±РѕРєСЃР° СЃ РІРµСЃР°РјРё */
+.exp-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px
+}
+
+.exp-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn)
+}
+
+.exp-check input[type=checkbox] {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--indigo);
+    cursor: pointer
+}
+
+.exp-check label {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--txt);
+    cursor: pointer
+}
+
+.exp-check label small {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    color: var(--label)
+}
+
+.exp-weight {
+    flex: 0 0 auto;
+    min-width: 40px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ch-info);
+    text-align: right
+}
+
+.exp-foot {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--label)
+}
+
+/* РїРѕСЂРѕРіРё С†РІРµС‚РѕРІ: 3 РєРѕР»РѕРЅРєРё + err-line */
+.thr {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px
+}
+
+.thr .f label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: var(--txt2);
+    text-transform: uppercase;
+    letter-spacing: .3px
+}
+
+.thr .f .inp {
+    width: 100%
+}
+
+.thr .f.bad .inp {
+    border-color: var(--ch-bad)
+}
+
+.thr .f.warn .inp {
+    border-color: var(--ch-warn)
+}
+
+.thr .f.info .inp {
+    border-color: var(--ch-info)
+}
+
+.err-line {
+    display: none;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--ch-bad)
+}
+
+.err-line.show {
+    display: block
+}
+
+/* С„РѕСЂРјСѓР»Р° V: СЂР°СЃРєСЂС‹РІР°СЋС‰Р°СЏСЃСЏ РїР°РЅРµР»СЊ (formula-hd + formula-body) */
+.formula-panel {
+    padding: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn)
+}
+
+.formula-hd {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--txt);
+    cursor: pointer;
+    user-select: none
+}
+
+.formula-hd svg {
+    flex: 0 0 auto;
+    color: var(--label);
+    transition: transform var(--dur)
+}
+
+.formula-hd.open svg {
+    transform: rotate(90deg)
+}
+
+.formula-body {
+    display: none;
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--txt2)
+}
+
+.formula-body.show {
+    display: block
+}
+
+.formula-row {
+    display: flex;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--line3)
+}
+
+.formula-row:last-child {
+    border-bottom: 0
+}
+
+.formula-row .k {
+    min-width: 80px;
+    color: var(--label)
+}
+
+.formula-row .v {
+    color: var(--txt)
+}
+
+/* РґРµР№СЃС‚РІРёСЏ РЅР° РІСЃСЋ С€РёСЂРёРЅСѓ (col-full) */
+.admin-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line)
+}
+
+.a-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    background: var(--surface2);
+    border: 1px solid var(--line2);
+    border-radius: var(--r-btn);
+    color: var(--txt);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background var(--dur), border-color var(--dur)
+}
+
+.a-btn:hover {
+    background: var(--overlay)
+}
+
+.a-btn.primary {
+    background: var(--btn);
+    border-color: var(--btn)
+}
+
+.a-btn.primary:hover {
+    background: var(--btn-hi)
+}
+
+.a-btn.ghost {
+    background: transparent
+}
+
+/* модалка «Новый профиль оценки риска» (прототип admin-risk.html) */
+.mw-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 12px 0
+}
+
+.mw-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px
+}
+
+.mw-field label {
+    font-size: 11px;
+    color: var(--txt2)
+}
+
+.mw-field input[type=number] {
+    width: 100%
+}
+
+.mw-sum {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: var(--surface2);
+    border-radius: var(--r-btn);
+    font-size: 12px;
+    color: var(--txt2)
+}
+
+.mw-sum b {
+    font-size: 14px
+}
+
+.mw-sum b.ok {
+    color: var(--ch-ok)
+}
+
+.mw-sum b.err {
+    color: var(--ch-bad)
+}
+
+
+/* ===== РџСЂРѕС„РёР»СЊ ===== */
 .profile-hd {
     display: flex;
     align-items: center;
@@ -426,7 +699,7 @@
     margin-top: 12px
 }
 
-/* ===== О системе ===== */
+/* ===== Рћ СЃРёСЃС‚РµРјРµ ===== */
 .about-card {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -472,7 +745,7 @@
     color: var(--link-hi)
 }
 
-/* ===== Адаптив: sidebar сверху, content ниже ===== */
+/* ===== РђРґР°РїС‚РёРІ: sidebar СЃРІРµСЂС…Сѓ, content РЅРёР¶Рµ ===== */
 @media(max-width: 768px) {
     .admin-layout {
         grid-template-columns: minmax(0, 1fr)
@@ -496,11 +769,30 @@
         grid-template-columns: minmax(0, 1fr)
     }
 
-    .weight-row {
-        grid-template-columns: 96px 1fr 76px
+    .about-row {
+        grid-template-columns: minmax(0, 1fr)
+    }
+}
+
+/* ===== Адаптив раздела «Оценка риска» (прототип admin-risk.html) ===== */
+@media(max-width: 1024px) {
+    .layout-grid {
+        grid-template-columns: minmax(0, 1fr)
     }
 
-    .about-row {
+    .presets {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))
+    }
+}
+
+@media(max-width: 600px) {
+
+    .weights-grid,
+    .thr {
+        grid-template-columns: minmax(0, 1fr)
+    }
+
+    .presets {
         grid-template-columns: minmax(0, 1fr)
     }
 }
