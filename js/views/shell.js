@@ -130,13 +130,13 @@ function render() {
         tip: 'Экспорт снимка JSON',
         v: 'gh',
         sz: 'sm'
-    }) + B({
-        act: 'settings',
+    }) + '<div class="admin-nav">' + B({
+        act: 'anav-tog',
         i: 'gear',
-        tip: 'Администрирование',
-        v: 'gh',
+        tip: 'Администрирование' + (S.anav ? ' — список разделов' : ''),
+        v: (S.anav ? 'gh on' : 'gh'),
         sz: 'sm'
-    }) + '</div></header><div class="body"><aside class="side' + (S.nav ? ' open' : '') + '"><div class="brand"><div class="mark">' + ic('shield', 16) + '</div><div><b>Efros AM</b><span>DS v2.1</span></div></div><nav class="nav" aria-label="Основная навигация">' + nav.map(n => n.g ? '<div class="ng">' + H(n.g) + '</div>' : '<div class="ni' + (S.page === n.k ? ' on' : '') + '" data-act="page" data-id="' + n.k + '" role="button" tabindex="0"><i>' + ic(n.i, 15) + '</i><span>' + H(n.l) + '</span>' + (n.b ? '<em>' + n.b + '</em>' : '') + '</div>').join('') + '</nav><div class="sf"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="dot"></span>SSoT · реестр устройств</div><div class="mono" style="font-size:11px">БП → ОКИИ → ИС → Устройство → Сеть</div></div></aside>' + (S.nav ? '<div class="scrim" data-act="nav" style="z-index:70"></div>' : '') + '<main class="main"><div class="page" id="page">' + page() + '</div></main></div></div>';
+    }) + (S.anav ? adminNavListHTML() : '') + '</div>' + '</div></header><div class="body"><aside class="side' + (S.nav ? ' open' : '') + '"><div class="brand"><div class="mark">' + ic('shield', 16) + '</div><div><b>Efros AM</b><span>DS v2.1</span></div></div><nav class="nav" aria-label="Основная навигация">' + nav.map(n => n.g ? '<div class="ng">' + H(n.g) + '</div>' : '<div class="ni' + (S.page === n.k ? ' on' : '') + '" data-act="page" data-id="' + n.k + '" role="button" tabindex="0"><i>' + ic(n.i, 15) + '</i><span>' + H(n.l) + '</span>' + (n.b ? '<em>' + n.b + '</em>' : '') + '</div>').join('') + '</nav><div class="sf"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="dot"></span>SSoT · реестр устройств</div><div class="mono" style="font-size:11px">БП → ОКИИ → ИС → Устройство → Сеть</div></div></aside>' + (S.nav ? '<div class="scrim" data-act="nav" style="z-index:70"></div>' : '') + '<main class="main"><div class="page" id="page">' + page() + '</div></main></div></div>';
     layers();
     a11y($('#app'))
 }

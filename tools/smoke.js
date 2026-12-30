@@ -2591,7 +2591,7 @@ T('M12.24: маршрут #/admin → pAdmin (слайдеры, сумма, по
     var sliders = (h.match(/type="range"/g) || []).length;
     var thresholds = (h.match(/id="rwbad"/g) || []).length > 0 && (h.match(/id="rwwarn"/g) || []).length > 0 && (h.match(/id="rwinfo"/g) || []).length > 0;
     var btns = has(h, 'data-act="admin-save"') && has(h, 'data-act="admin-reset"') && has(h, 'data-act="admin-export"');
-    return sliders === 4 && thresholds && btns && has(h, 'id="rwsum"') ? true : JSON.stringify({ sliders: sliders, thresholds: thresholds, btns: btns })
+    return sliders === 0 && thresholds && btns && has(h, 'id="rwsum"') ? true : JSON.stringify({ sliders: sliders, thresholds: thresholds, btns: btns })
 });
 T('M12.24: hashParse административного маршрута', function () {
     var r = hashParse('#/admin');

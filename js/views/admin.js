@@ -1,5 +1,6 @@
 /* ===== Efros AM · views: администрирование (M12.24 → M12.28) =====
-   pAdmin() — страница #/admin: 3 раздела с боковой навигацией (renderSidebar):
+   pAdmin() — страница #/admin: 3 раздела; список разделов — adminNavListHTML()
+   под шестерёнкой администрирования в шапке (shell.js, data-act="anav-tog"):
    1) risk — оценка риска: пресеты весов, 4 фактора V/A/E/C, сигналы экспозиции,
       пороги цветов, панель формулы;
    2) profile — профиль пользователя (имя, email, подразделение, тема, язык);
@@ -23,13 +24,11 @@ function adminSec() {
     return ADMIN_SECTIONS.indexOf(S.asec) > -1 ? S.asec : 'risk'
 }
 
-/* ===== Веса (слайдеры) ===== */
+/* ===== Веса (M12.31: без слайдеров — только чтение пресета) ===== */
 function adminReadWeights() {
-    const out = {};
-    for (let i = 0; i < RISK_KEYS.length; i++) {
-        const k = RISK_KEYS[i], el = document.getElementById('rwv' + k);
-        out[k] = el ? clamp(parseFloat(el.value) || 0, 0, 1) : getRiskWeights()[k]
-    }
+    const w = getRiskWeights(), out = {};
+    for (let i = 0; i < RISK_KEYS.length; i++)
+        out[RISK_KEYS[i]] = clamp(Number(w[RISK_KEYS[i]]) || 0, 0, 1);
     return out
 }
 function adminWeightSum() {
@@ -42,16 +41,18 @@ function adminSumHTML(total) {
     return '<b class="mono wsum" id="rwsum" style="color:' + (ok ? C.ok : C.bad) + '">' + total.toFixed(3)
         + '</b><span class="wsum-hint" id="rwsumh">' + (ok ? 'сумма = 1.000' : 'допуск 1.000 ± 0.001') + '</span>'
 }
-/* синхронизация: значение в боксе + цвет/текст суммы (oninput слайдера) */
-function adminSyncW(k) {
-    const s = document.getElementById('rwv' + k)
-      , val = document.getElementById('rwval' + k)
+/* синхронизация представления весов (значения боксов + сумма) с getRiskWeights() */
+function adminSyncW() {
+    const w = getRiskWeights()
+      , total = RISK_KEYS.reduce((s, k) => s + Number(w[k] || 0), 0)
       , sum = document.getElementById('rwsum')
       , hint = document.getElementById('rwsumh')
-      , total = adminWeightSum()
       , ok = Math.abs(total - 1) <= 0.001;
-    if (val && s)
-        val.textContent = (parseFloat(s.value) || 0).toFixed(2);
+    for (let i = 0; i < RISK_KEYS.length; i++) {
+        const k = RISK_KEYS[i], val = document.getElementById('rwval' + k);
+        if (val)
+            val.textContent = Number(w[k] || 0).toFixed(2)
+    }
     if (sum) {
         sum.textContent = total.toFixed(3);
         sum.style.color = ok ? C.ok : C.bad
@@ -59,14 +60,14 @@ function adminSyncW(k) {
     if (hint)
         hint.textContent = ok ? 'сумма = 1.000' : 'допуск 1.000 ± 0.001'
 }
-/* Бокс фактора: подпись + значение + слайдер (слайдер сохранён — контракт M12.24) */
+/* Бокс фактора: подпись + значение (M12.31 — только информация для ИБ-сотрудника,
+   без слайдеров; веса меняются выбором профиля/пресета) */
 function adminWeightRow(k) {
     const v = Number(getRiskWeights()[k]).toFixed(2)
       , lbl = H(RISK_LABELS[k]);
     return '<div class="weight-box">'
         + '<div class="weight-label" data-tip="' + lbl + '">' + lbl + ' <small>' + k.toUpperCase() + '</small></div>'
         + '<div class="weight-value" id="rwval' + k + '">' + v + '</div>'
-        + '<input type="range" class="weight-slider" id="rwv' + k + '" min="0" max="1" step="0.01" value="' + v + '" oninput="adminSyncW(\'' + k + '\')" aria-label="Вес фактора ' + lbl + '">'
         + '</div>'
 }
 
@@ -96,18 +97,22 @@ function adminPresetsHTML() {
             + '</div>'
     }).join('')
 }
-/* Применить пресет: веса в слайдеры (без сохранения — сохранение кнопкой) */
+/* Применить пресет: веса сохраняются сразу (M12.31 — слайдеров нет,
+   веса меняются только выбором профиля) */
 function adminPresetApply(id) {
     const p = adminPresets().filter(x => x.id === id)[0];
     if (!p)
         return;
-    for (let i = 0; i < RISK_KEYS.length; i++) {
-        const k = RISK_KEYS[i], s = document.getElementById('rwv' + k);
-        if (s)
-            s.value = p.w[k]
+    const w = {};
+    for (let i = 0; i < RISK_KEYS.length; i++)
+        w[RISK_KEYS[i]] = clamp(Number(p.w[RISK_KEYS[i]]) || 0, 0, 1);
+    if (!saveRiskWeights(w)) {
+        toast('Профиль не применён', 'Веса профиля некорректны', 'w');
+        return
     }
-    adminSyncW('v');
-    toast('Профиль выбран', p.name + ' — нажмите «Сохранить»', 's')
+    adminSyncW();
+    toast('Профиль применён', p.name, 's');
+    main()
 }
 /* «+» Создать свой профиль: модалка ввода имени и весов (S.modal.t = 'apreset') */
 function adminPresetSaveOpen() {
@@ -411,10 +416,10 @@ function renderAboutSection() {
         + '</div></div>'
 }
 
-/* ===== Навигация разделов: кнопка + выпадающий список (M12.30) =====
-   Кнопка «Раздел: <текущий>» (data-act="anav-tog") раскрывает список разделов
-   (data-act="admin-nav" data-id="<sec>"); выбор пункта → S.asec + main().
-   Раскрытие хранится в S.anav (сессия, в localStorage не пишется). */
+/* ===== Навигация разделов: список под кнопкой-шестерёнкой администрирования (M12.30 → M12.31) =====
+   Шестерёнка в шапке (shell.js, data-act="anav-tog") раскрывает список разделов
+   (adminNavListHTML, пункты data-act="admin-nav" data-id="<sec>"); выбор пункта →
+   S.asec + main(). Раскрытие — S.anav (сессия, в localStorage не пишется). */
 const ADMIN_NAV_ITEMS = [
     ['risk', 'Оценка риска', 'chart'],
     ['profile', 'Профиль', 'shield'],
@@ -427,22 +432,15 @@ function adminNavLabel(sec) {
     const it = ADMIN_NAV_ITEMS.filter(x => x[0] === sec)[0] || ADMIN_NAV_ITEMS[0];
     return it[1]
 }
-function renderSidebar(active) {
-    const cur = ADMIN_NAV_ITEMS.filter(x => x[0] === active)[0] || ADMIN_NAV_ITEMS[0]
-      , open = !!S.anav;
-    return '<nav class="admin-nav" aria-label="Разделы администрирования">'
-        + '<button type="button" class="admin-nav-btn' + (open ? ' on' : '') + '" data-act="anav-tog"'
-        + ' aria-haspopup="listbox" aria-expanded="' + (open ? 'true' : 'false') + '" data-tip="Выбрать раздел">'
-        + ic(cur[2], 15) + '<span class="admin-nav-cur">' + H(cur[1]) + '</span>'
-        + '<svg class="admin-nav-arrow" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>'
-        + '</button>'
-        + (open ? '<div class="admin-nav-list" role="listbox" aria-label="Разделы администрирования">'
-            + ADMIN_NAV_ITEMS.map(it => '<button type="button" class="admin-nav-item' + (it[0] === active ? ' on' : '') + '"'
-                + ' data-act="admin-nav" data-id="' + it[0] + '" role="option"'
-                + (it[0] === active ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"') + '>'
-                + ic(it[2], 15) + '<span>' + H(it[1]) + '</span></button>').join('')
-            + '</div>' : '')
-        + '</nav>'
+/* Выпадающий список разделов (рендерится в шапке, под шестерёнкой) */
+function adminNavListHTML() {
+    const active = adminSec();
+    return '<div class="admin-nav-list" role="listbox" aria-label="Разделы администрирования">'
+        + ADMIN_NAV_ITEMS.map(it => '<button type="button" class="admin-nav-item' + (it[0] === active ? ' on' : '') + '"'
+            + ' data-act="admin-nav" data-id="' + it[0] + '" role="option"'
+            + (it[0] === active ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"') + '>'
+            + ic(it[2], 15) + '<span>' + H(it[1]) + '</span></button>').join('')
+        + '</div>'
 }
 
 /* ===== Раздел «Оценка риска» (M12.29 · прототип admin-risk.html) =====
@@ -503,7 +501,6 @@ function pAdmin() {
     return '<div class="ph"><div>' + bc() + '<h1>' + ic('gear', 20) + 'Администрирование</h1>'
         + '<p>Оценка риска, профиль пользователя и сведения о системе.</p></div><div class="sp"></div></div>'
         + '<div class="admin-layout">'
-        + renderSidebar(sec)
         + '<div class="admin-content" data-sec="' + sec + '">'
         + '<div class="admin-content-hd"><h2>' + H(t[0]) + '</h2><p>' + H(t[1]) + '</p></div>'
         + body
@@ -512,16 +509,25 @@ function pAdmin() {
 
 /* ===== Делегирование обработчиков (js/views/events.js → AdminPage.handlers[act]) ===== */
 const ADMIN_HANDLERS = {
-    /* кнопка списка разделов: раскрыть/свернуть (S.anav) */
+    /* шестерёнка администрирования в шапке: раскрыть/свернуть список разделов;
+       вне #/admin — сначала переход в админку, список сразу раскрыт */
     'anav-tog': () => {
+        if (S.page !== 'admin') {
+            S.anav = true;
+            go('admin');
+            return
+        }
         S.anav = !S.anav;
-        main()
+        render()
     },
     /* выбор раздела из списка → страница раздела, список закрывается */
     'admin-nav': (id) => {
         S.asec = ADMIN_SECTIONS.indexOf(id) > -1 ? id : 'risk';
         S.anav = false;
-        main()
+        if (S.page !== 'admin')
+            go('admin');
+        else
+            render()
     },
     'preset-apply': (id) => adminPresetApply(id),
     'preset-save': () => adminPresetSaveOpen(),
